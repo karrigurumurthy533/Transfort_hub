@@ -1,5 +1,5 @@
 import React from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink } from 'react-router-dom'
 import { useState } from 'react'
 
 const userLinks = [
@@ -35,7 +35,6 @@ function Icon({ name }: { name: string }) {
 }
 
 export function Sidebar() {
-  const navigate = useNavigate()
   const [usersOpen, setUsersOpen] = useState(false)
   const [servicesOpen, setServicesOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -59,7 +58,6 @@ export function Sidebar() {
         <NavLink className="nav-item" to="/leaves"><Icon name="leaves" />Leaves</NavLink>
         <NavLink className="nav-item" to="/attendances"><Icon name="attendance" />Attendances</NavLink>
       </nav>
-      <button className="nav-item sidebar-logout" type="button" onClick={() => navigate('/login')}><Icon name="logout" />Logout</button>
     </aside>
   )
 }
