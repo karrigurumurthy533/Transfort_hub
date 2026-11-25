@@ -3,16 +3,14 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 
 const userLinks = [
-  ['Delivery Agents', 'delivery-agents'],
+  ['Drivers', 'delivery-agents'],
   ['Supervisors', 'supervisors'],
   ['Staff', 'staff'],
-  ['Customers', 'customers'],
 ]
 
 const serviceLinks = [
   ['Dmart', 'dmart'],
-  ['Ramaco', 'ramaco'],
-  ['Cement Limited', 'cement-limited'],
+  ['Ramco Cement Limited', 'ramco-cement-limited'],
   ['Hostel Services', 'hostel-services'],
   ['TBS Service', 'tbs-service'],
 ]

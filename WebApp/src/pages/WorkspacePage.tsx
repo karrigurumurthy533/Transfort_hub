@@ -3,8 +3,8 @@ import { useLocation } from 'react-router-dom'
 import { DataTablePage } from './DataTablePage'
 
 const labels: Record<string, string> = {
-  'delivery-agents': 'Delivery Agents', supervisors: 'Supervisors', staff: 'Staff', customers: 'Customers',
-  dmart: 'Dmart', ramaco: 'Ramaco', 'cement-limited': 'Cement Limited', 'hostel-services': 'Hostel Services',
+  'delivery-agents': 'Drivers', supervisors: 'Supervisors', staff: 'Staff',
+  dmart: 'Dmart', 'ramco-cement-limited': 'Ramco Cement Limited', 'hostel-services': 'Hostel Services',
   'tbs-service': 'TBS Service', notifications: 'Notifications', reports: 'Reports', payments: 'Payments', invoices: 'Invoices', documents: 'Documents', leaves: 'Leaves', attendances: 'Attendances',
 }
 
@@ -12,8 +12,8 @@ export function WorkspacePage() {
   const { pathname } = useLocation()
   const key = pathname.split('/').filter(Boolean).at(-1) ?? ''
   const title = labels[key] ?? 'Workspace'
-  const isUserPage = ['Delivery Agents', 'Supervisors', 'Staff', 'Customers'].includes(title)
-  const isServicePage = ['Dmart', 'Ramaco', 'Cement Limited', 'Hostel Services', 'TBS Service'].includes(title)
+  const isUserPage = ['Drivers', 'Supervisors', 'Staff'].includes(title)
+  const isServicePage = ['Dmart', 'Ramco Cement Limited', 'Hostel Services', 'TBS Service'].includes(title)
   const isMoneyPage = ['Payments', 'Invoices'].includes(title)
   const isNotifications = title === 'Notifications'
   const summaries = isNotifications
