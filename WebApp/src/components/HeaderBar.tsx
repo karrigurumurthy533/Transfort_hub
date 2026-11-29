@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 const pageNames: Record<string, string> = {
   users: 'Users', profile: 'Profile', notifications: 'Notifications', settings: 'Settings', reports: 'Reports', payments: 'Payments', invoices: 'Invoices', documents: 'Documents', leaves: 'Leaves', attendances: 'Attendances',
-  'delivery-agents': 'Drivers', supervisors: 'Supervisors', staff: 'Staff', dmart: 'Dmart', 'ramco-cement-limited': 'Ramco Cement Limited', 'hostel-services': 'Hostel Services', 'tbs-service': 'TBS Service',
+  'delivery-agents': 'Drivers', supervisors: 'Project Managers', staff: 'Unit Managers', dmart: 'Dmart', 'ramco-cement-limited': 'Ramco Cement Limited', 'hostel-services': 'Hostel Services', 'tbs-service': 'TBS Service',
 }
 
 export function HeaderBar() {

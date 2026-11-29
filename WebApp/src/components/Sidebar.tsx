@@ -4,8 +4,8 @@ import { useState } from 'react'
 
 const userLinks = [
   ['Drivers', 'delivery-agents'],
-  ['Supervisors', 'supervisors'],
-  ['Staff', 'staff'],
+  ['Project Managers', 'supervisors'],
+  ['Unit Managers', 'staff'],
 ]
 
 const serviceLinks = [
@@ -45,18 +45,18 @@ export function Sidebar() {
       <div className="workspace"><span><b>TTransfortHub</b><small>Business workspace</small></span></div>
       <nav aria-label="Main navigation">
         <NavLink end className="nav-item" to="/"><Icon name="dashboard" />Dashboard</NavLink>
-        <NavLink className="nav-item" to="/notifications"><Icon name="notification" />Notifications</NavLink>
         <button className="nav-item nav-group-toggle" type="button" aria-expanded={usersOpen} onClick={() => setUsersOpen((open) => !open)}><Icon name="users" />Users <span className="nav-chevron">{usersOpen ? '−' : '+'}</span></button>
         {usersOpen && <div className="nav-submenu">{userLinks.map(([label, path]) => <NavLink className="nav-item nav-subitem" to={`/users/${path}`} key={path}>{label}</NavLink>)}</div>}
         <button className="nav-item nav-group-toggle" type="button" aria-expanded={servicesOpen} onClick={() => setServicesOpen((open) => !open)}><Icon name="services" />Services <span className="nav-chevron">{servicesOpen ? '−' : '+'}</span></button>
         {servicesOpen && <div className="nav-submenu">{serviceLinks.map(([label, path]) => <NavLink className="nav-item nav-subitem" to={`/services/${path}`} key={path}>{label}</NavLink>)}</div>}
-        <NavLink className="nav-item" to="/settings"><Icon name="settings" />Settings</NavLink>
-        <NavLink className="nav-item" to="/reports"><Icon name="reports" />Reports</NavLink>
         <NavLink className="nav-item" to="/payments"><Icon name="payments" />Payments</NavLink>
         <NavLink className="nav-item" to="/invoices"><Icon name="invoices" />Invoices</NavLink>
         <NavLink className="nav-item" to="/documents"><Icon name="documents" />Documents</NavLink>
         <NavLink className="nav-item" to="/leaves"><Icon name="leaves" />Leaves</NavLink>
         <NavLink className="nav-item" to="/attendances"><Icon name="attendance" />Attendances</NavLink>
+        <NavLink className="nav-item" to="/reports"><Icon name="reports" />Reports</NavLink>
+        <NavLink className="nav-item" to="/notifications"><Icon name="notification" />Notifications</NavLink>
+        <NavLink className="nav-item" to="/settings"><Icon name="settings" />Settings</NavLink>
       </nav>
     </aside>
   )

@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { DataTablePage } from './DataTablePage'
 
 const labels: Record<string, string> = {
-  'delivery-agents': 'Drivers', supervisors: 'Supervisors', staff: 'Staff',
+  'delivery-agents': 'Drivers', supervisors: 'Project Managers', staff: 'Unit Managers',
   dmart: 'Dmart', 'ramco-cement-limited': 'Ramco Cement Limited', 'hostel-services': 'Hostel Services',
   'tbs-service': 'TBS Service', notifications: 'Notifications', reports: 'Reports', payments: 'Payments', invoices: 'Invoices', documents: 'Documents', leaves: 'Leaves', attendances: 'Attendances',
 }
@@ -12,7 +12,7 @@ export function WorkspacePage() {
   const { pathname } = useLocation()
   const key = pathname.split('/').filter(Boolean).at(-1) ?? ''
   const title = labels[key] ?? 'Workspace'
-  const isUserPage = ['Drivers', 'Supervisors', 'Staff'].includes(title)
+  const isUserPage = ['Drivers', 'Project Managers', 'Unit Managers'].includes(title)
   const isServicePage = ['Dmart', 'Ramco Cement Limited', 'Hostel Services', 'TBS Service'].includes(title)
   const isMoneyPage = ['Payments', 'Invoices'].includes(title)
   const isNotifications = title === 'Notifications'
