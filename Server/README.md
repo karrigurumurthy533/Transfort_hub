@@ -34,4 +34,4 @@ All user endpoints are mounted under `/api/v1/user`:
 - `POST /signin`: Send `email` and `password`; the response includes a bearer access token.
 - `POST /signout`: Send `Authorization: Bearer <access_token>` to revoke the active session.
 
-Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` in `.env` for manager credentials and password reset emails. Set `WEB_APP_URL` to the frontend origin used in reset links. Run `npm run migrate` to create the password reset token table. A signed-in Admin bearer token is required to create Project Managers; Admin or Project Manager credentials can create Unit Managers.
+Configure `RESEND_API_KEY` and `RESEND_FROM` in `.env` for manager credentials and password reset emails. Create a Resend API key and use a sender address on a verified Resend domain. Set `WEB_APP_URL` to the frontend origin used in reset links. Run `npm run migrate` to create the password reset token table. A signed-in Admin bearer token is required to create Project Managers; Admin or Project Manager credentials can create Unit Managers.

@@ -20,13 +20,9 @@ const env = {
   webAppUrl: process.env.WEB_APP_URL || 'http://localhost:5173',
   databaseUrl: process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET || '',
-  smtp: {
-    host: process.env.SMTP_HOST || '',
-    port: numberFromEnv('SMTP_PORT', 587),
-    secure: process.env.SMTP_SECURE === 'true',
-    user: process.env.SMTP_USER || '',
-    password: process.env.SMTP_PASSWORD || '',
-    from: process.env.SMTP_FROM || process.env.SMTP_USER || '',
+  resend: {
+    apiKey: process.env.RESEND_API_KEY || '',
+    from: process.env.RESEND_FROM || '',
   },
   database: {
     host: process.env.DB_HOST || 'localhost',
