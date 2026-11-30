@@ -15,8 +15,12 @@ export function HeaderBar() {
   const dispatch = useDispatch<AppDispatch>();
   const user = useSelector((state: RootState) => state.auth.user);
   useEffect(() => {
-    document.documentElement.dataset.theme = window.localStorage.getItem('transforthub-theme') === 'dark' ? 'dark' : 'light';
-  }, []);
+    const theme = user?.role === 'admin'
+      ? 'light'
+      : window.localStorage.getItem('transforthub-theme') === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+    if (user?.role === 'admin') window.localStorage.setItem('transforthub-theme', 'light');
+  }, [user?.role]);
 
   async function handleSignOut() {
     try {

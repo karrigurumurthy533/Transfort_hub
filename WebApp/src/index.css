@@ -1664,4 +1664,12 @@ body { color: #14213b; background: #f4f7fb; }
 .role-admin .profile-page-heading p,.role-admin .profile-workspace-chip small { color:#71829a !important; }
 .role-admin .profile-role-label,.role-admin .profile-eyebrow { color:#155bb3 !important; }
 .role-admin .profile-page-avatar,.role-admin .profile-workspace-icon,.role-admin .profile-info-icon,.role-admin .settings-card-icon { background:#e7effd !important;color:#155bb3 !important;border-color:#d5e2f6 !important; }
+.role-admin .main-content :not(svg):not(path) { color:#111 !important; }
+.role-admin .main-content svg,.role-admin .analytics-stat-icon,.role-admin .analytics-heading h2 svg,.role-admin .analytics-activity-icon { color:#155bb3 !important; }
+.role-admin .topbar .profile-avatar { color:#fff !important; }
+.role-admin .main-content a { color:#155bb3 !important; }
+.role-admin .main-content button,.role-admin .main-content .data-page-action,.role-admin .main-content .users-create-actions>a,.role-admin .main-content .create-pm-actions>button:not(.create-pm-cancel),.role-admin .main-content .settings-save-button,.role-admin .main-content .data-add-button,.role-admin .main-content .button-primary { color:#fff !important; }
+.role-admin .analytics-dashboard .analytics-stat-icon { background:#e7effd !important;border-color:#d5e2f6 !important; }
+.role-admin .analytics-dashboard .overview-table th,.role-admin .main-content .data-overview-table th { background:#e7effd !important;color:#111 !important; }
+.role-admin .analytics-dashboard .overview-table td,.role-admin .main-content .data-overview-table td { color:#111 !important; }
 
