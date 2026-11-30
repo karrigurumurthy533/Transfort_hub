@@ -1704,3 +1704,10 @@ body { color: #14213b; background: #f4f7fb; }
 .role-admin .quick-bolt { display:grid;width:23px;height:23px;place-items:center;overflow:hidden;font-size:0 !important;color:#155bb3 !important; }
 .role-admin .quick-bolt::before { content:'✦';font-size:21px; }
 
+
+/* Keep dashboard icons consistent across roles and themes. */
+.dashboard-page :is(.metric-icon,.section-icon,.rocket-icon,.activity-symbol,.quick-action > span,.overview-stat-icon,.analytics-stat-icon,.analytics-heading h2 svg,.unit-stat-icon,.unit-shortcut-icon) { color:#3156d9 !important; }
+.dashboard-page :is(.metric-icon,.section-icon,.activity-symbol,.quick-action,.overview-stat-icon,.analytics-stat-icon,.unit-stat-icon,.unit-shortcut-icon) { background:#edf1ff !important; }
+.dashboard-page .quick-action { color:#3156d9 !important; }
+.dashboard-page .quick-action:hover { background:#e2e9ff !important; }
+
