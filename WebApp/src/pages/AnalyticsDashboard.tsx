@@ -13,6 +13,9 @@ const metrics = [
   { label: 'Active Staff', value: '86', change: '5.4%', icon: 'staff', tone: 'blue' },
 ]
 
+metrics[2].value = '\u20B94,82,500'
+metrics[3].value = '\u20B928,400'
+
 const monthlyRevenue = [
   ['Jan', 35], ['Feb', 48], ['Mar', 42], ['Apr', 65], ['May', 58], ['Jun', 82],
 ]
@@ -36,6 +39,7 @@ function Icon({ name }: { name: string }) {
     bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></>,
     file: <><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h7"/></>,
+    sparkle: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></>,
   }
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 }
