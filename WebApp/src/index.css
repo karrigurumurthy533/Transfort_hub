@@ -1651,4 +1651,17 @@ body { color: #14213b; background: #f4f7fb; }
 .role-admin .analytics-dashboard .analytics-quick-action:hover { background:#d5e5fb; }
 .role-admin .analytics-dashboard .status-pill:not(.pending),.role-admin .analytics-dashboard .status-pill.pending { background:#e7effd;color:#155bb3; }
 .role-admin .main-content .data-add-button,.role-admin .main-content .button-primary { border-color:#1c67c5 !important;background:linear-gradient(100deg,#3288e8,#155bb3) !important;color:#fff !important; }
+.role-admin * { box-shadow:none !important;text-shadow:none !important; }
+.role-admin :is([class*="-card"],[class*="-panel"],.analytics-stat,.overview-stat,.data-table-panel,.create-pm-form,.settings-section-nav) { background:#fff !important;border-color:#dce6f5 !important; }
+.role-admin .analytics-dashboard .analytics-quick-action,.role-admin .analytics-dashboard .analytics-quick-action:nth-child(n) { border:1px solid #dce6f5 !important;background:#fff !important;color:#155bb3 !important; }
+.role-admin .main-content :is(input,select,textarea) { border-color:#d5e2f6 !important;background:#e7effd !important;color:#142b4d !important; }
+.role-admin .main-content :is(input,select,textarea):focus { border-color:#3288e8 !important;outline-color:#3288e8 !important; }
+.role-admin .main-content :is(h1,h2,h3,h4,strong,b) { color:#142b4d; }
+.role-admin .main-content :is(.data-page-action,.users-create-actions>a,.create-pm-actions>button:not(.create-pm-cancel),.settings-save-button) { border-color:#1c67c5 !important;background:linear-gradient(100deg,#3288e8,#155bb3) !important;color:#fff !important; }
+.role-admin .main-content :is(.data-page-heading>div>span,.feature-page-heading>div>span,.create-pm-heading>div>span,.users-admin-heading>div>span) { color:#155bb3 !important; }
+.role-admin .profile-hero-card { background:#fff !important;border-color:#dce6f5 !important; }
+.role-admin .profile-page-heading h3,.role-admin .profile-workspace-chip strong { color:#142b4d !important; }
+.role-admin .profile-page-heading p,.role-admin .profile-workspace-chip small { color:#71829a !important; }
+.role-admin .profile-role-label,.role-admin .profile-eyebrow { color:#155bb3 !important; }
+.role-admin .profile-page-avatar,.role-admin .profile-workspace-icon,.role-admin .profile-info-icon,.role-admin .settings-card-icon { background:#e7effd !important;color:#155bb3 !important;border-color:#d5e2f6 !important; }
 
