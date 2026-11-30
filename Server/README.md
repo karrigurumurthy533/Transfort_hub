@@ -1,4 +1,4 @@
-﻿# TransfortHub Server
+# TransfortHub Server
 
 TypeScript Express 5 REST API backed by PostgreSQL. Requires Node.js 18 or newer and PostgreSQL.
 
@@ -12,7 +12,7 @@ TypeScript Express 5 REST API backed by PostgreSQL. Requires Node.js 18 or newer
 
 The API listens on port `8000` by default. Health check: `GET http://localhost:8000/api/health`.
 
-The two creation-only SQL migrations create the users/session schema and the error logs table. Run `npm run migrate` to apply them.
+The creation-only SQL migrations create the users/session schema, error logs, and services table. Run `npm run migrate` to apply them.
 
 ## Structure
 
@@ -25,9 +25,13 @@ The two creation-only SQL migrations create the users/session schema and the err
 
 All user endpoints are mounted under `/api/v1/user`:
 
-- `POST /signup`: body fields include `full_name`, `email`, `password`, and `role` (`Admin`, `PM`, `UM`, or `Driver`). Optional fields: `user_code`, `gender`, `mobile_number`, `full_address`, `document_proofs`.
-- `POST /signin`: body fields `email` and `password`. Returns a bearer access token.
-- `POST /signout`: send `Authorization: Bearer <access_token>` to revoke the active session.
+- `POST /project-managers`: Admin-only. Send `full_name`, `email`, and optionally `gender`, `mobile_number`, and `full_address`. The server generates a PRO user code and temporary password, then emails the password to the entered address.
+- `POST /unit-managers`: Admin or Project Manager. Send `full_name`, `email`, and optionally `gender`, `mobile_number`, `full_address`, and up to four `document_proofs` (Aadhaar, PAN, or other supporting files). The server generates a UM user code and temporary password, then emails the password to the entered address.
+- `POST /change-password`: Authenticated. Send `current_password` and `new_password` to change your password.
+- `POST /password-reset/request`: Send `email` to request a 30-minute password reset link. The response does not reveal whether the email belongs to an account.
+- `POST /password-reset/confirm`: Send `token` and `new_password` from the reset link to set a new password.
+- `POST /signup`: Creates an account with `full_name`, `email`, `password`, and `role` (`Admin`, `PM`, `UM`, or `Driver`).
+- `POST /signin`: Send `email` and `password`; the response includes a bearer access token.
+- `POST /signout`: Send `Authorization: Bearer <access_token>` to revoke the active session.
 
-The first admin can sign up. A signed-in admin is required to create subsequent Admin, PM, UM, or Driver accounts. Passwords are stored as scrypt hashes, and JWT access tokens are signed with `JWT_SECRET`; their SHA-256 hashes are stored in the sessions table so sign-out can revoke them.
-
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` in `.env` for manager credentials and password reset emails. Set `WEB_APP_URL` to the frontend origin used in reset links. Run `npm run migrate` to create the password reset token table. A signed-in Admin bearer token is required to create Project Managers; Admin or Project Manager credentials can create Unit Managers.

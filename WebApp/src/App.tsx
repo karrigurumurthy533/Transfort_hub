@@ -1,7 +1,20 @@
 import React from "react";
+import { useSelector } from "react-redux";
 import "./index.css";
 import { AppRoutes } from "./routes/AppRoutes";
+import type { RootState } from "./store/store";
 
 export function App() {
-  return <AppRoutes />;
+  const role = useSelector((state: RootState) => state.auth.user?.role);
+  const className =
+    role === "project_manager"
+      ? "role-project-manager"
+      : role === "unit_manager"
+        ? "role-unit-manager"
+        : undefined;
+  return (
+    <div className={className}>
+      <AppRoutes />
+    </div>
+  );
 }

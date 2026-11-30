@@ -9,7 +9,8 @@ const labels: Record<string, string> = {
 }
 
 export function WorkspacePage() {
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
   const key = pathname.split('/').filter(Boolean).at(-1) ?? ''
   const title = labels[key] ?? 'Workspace'
   const isUserPage = ['Drivers', 'Project Managers', 'Unit Managers'].includes(title)
@@ -35,10 +36,13 @@ export function WorkspacePage() {
       : isMoneyPage
         ? [['INV-2048', 'Northstar Foods', 'LKR 42,500', 'Paid'], ['INV-2047', 'Ceylon Textiles', 'LKR 28,000', 'Pending'], ['INV-2046', 'Lanka Hardware', 'LKR 36,800', 'Paid'], ['INV-2045', 'Greenleaf Produce', 'LKR 51,200', 'Pending']]
         : title === 'Leaves'
-          ? [['Ravi Kumar', 'Annual leave', 'Nov 26 - Nov 28', 'Pending'], ['Priya Sharma', 'Sick leave', 'Nov 24', 'Approved'], ['Arun Kumar', 'Personal leave', 'Nov 30', 'Pending']]
+          ? [
+            ...((location.state as { createdLeave?: string[] } | null)?.createdLeave ? [(location.state as { createdLeave: string[] }).createdLeave] : []),
+            ['Ravi Kumar', 'Annual leave', 'Nov 26 - Nov 28', 'Pending'], ['Priya Sharma', 'Sick leave', 'Nov 24', 'Approved'], ['Arun Kumar', 'Personal leave', 'Nov 30', 'Pending'],
+          ]
           : title === 'Attendances'
             ? [['Ravi Kumar', 'Nov 25, 2025', '08:42 AM', 'Present'], ['Suresh Reddy', 'Nov 25, 2025', '08:55 AM', 'Present'], ['Priya Sharma', 'Nov 25, 2025', '--', 'Absent']]
             : [[`${title} Overview`, 'Operations', 'Nov 25, 2025', 'Active'], [`Monthly ${title}`, 'Finance', 'Nov 24, 2025', 'Completed'], [`${title} Summary`, 'Workspace', 'Nov 22, 2025', 'Pending']]
 
-  return <DataTablePage key={title} title={title} description={`Manage ${title.toLowerCase()} in your workspace.`} summaries={summaries} columns={columns} rows={rows} />
+  return <DataTablePage key={title} title={title} description={`Manage ${title.toLowerCase()} in your workspace.`} summaries={summaries} columns={columns} rows={rows} addHref={title === 'Leaves' ? '/leaves/new' : undefined} />
 }

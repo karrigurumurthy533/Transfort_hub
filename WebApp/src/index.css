@@ -349,6 +349,7 @@ body { color: #14213b; background: #f4f7fb; }
 .data-table-actions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
 .data-search,.data-filter-select { width: 130px; height: 30px; border: 1px solid #dce5ee; border-radius: 7px; padding: 0 8px; background: #fff; color: #334761; font: inherit; font-size: 9px; }
 .data-add-button,.data-add-form button { min-height: 30px; border: 0; border-radius: 7px; padding: 0 10px; background: #1767bd; color: #fff; font: inherit; font-size: 9px; font-weight: 600; white-space: nowrap; }
+.data-table-actions .data-add-button { display:inline-flex;align-items:center;text-decoration:none; }
 .data-add-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 12px; border-bottom: 1px solid #eaf0f6; background: #f8fbff; }
 .data-add-form label { display: grid; gap: 4px; color: #50647e; font-size: 9px; }
 .data-add-form input { width: 145px; height: 29px; border: 1px solid #dce5ee; border-radius: 6px; padding: 0 7px; font: inherit; font-size: 10px; }
@@ -888,3 +889,744 @@ body { color: #14213b; background: #f4f7fb; }
 .signin-submit { background: linear-gradient(100deg,#3788e8,#155ab4); box-shadow: 0 5px 11px #2773df30; }
 .signin-secure { border-color: #a8c8f0; color: #173b69; }
 .signin-secure span { color: #2773df; }
+
+.signin-error { margin: 0 0 10px; color: #c62828; font-size: 12px; line-height: 1.45; }
+.signin-submit:disabled { cursor: wait; opacity: .7; }
+.signout-button { border: 1px solid #e5e9f0; border-radius: 7px; background: #fff; color: #42516a; padding: 8px 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.signout-button:hover { border-color: #cbd8e9; color: #155ab4; }
+@media(max-width:760px) { .searchbox { display: none; } .signout-button { padding: 7px; font-size: 10px; } }
+
+/* Project Manager view: monochrome workspace and project-focused panels. */
+.role-project-manager { min-height: 100vh; color: #202020; background: #f7f7f7; }
+.role-project-manager .sidebar, .role-project-manager .topbar { background: #fff !important; border-color: #d7d7d7 !important; box-shadow: none !important; }
+.role-project-manager .main-content { background: #f7f7f7 !important; filter: grayscale(1); } .role-project-manager .sidebar { filter: grayscale(1); }
+.role-project-manager .nav-item.active { background: #e8e8e8 !important; color: #111 !important; border-color: #bdbdbd !important; box-shadow: none !important; }
+.role-project-manager .nav-icon, .role-project-manager .brand-light { color: #222 !important; }
+.role-project-manager .theme-toggle-button, .role-project-manager .notification-button, .role-project-manager .signout-button { color: #222 !important; border-color: #d0d0d0 !important; background: #fff !important; box-shadow: none !important; }
+.pm-dashboard { display: grid; gap: 18px; color: #202020; }
+.pm-welcome { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+.pm-eyebrow { color: #707070; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+.pm-welcome h2 { margin: 8px 0 5px; color: #171717; font: 700 26px Manrope,sans-serif; }
+.pm-welcome p, .pm-panel-heading p, .pm-manager-callout p { margin: 0; color: #737373; font-size: 12px; }
+.pm-view-managers, .pm-manager-callout > a { color: #171717; font-size: 12px; font-weight: 700; text-decoration: none; }
+.pm-view-managers { border: 1px solid #bdbdbd; border-radius: 7px; background: #fff; padding: 10px 13px; }
+.pm-stat-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
+.pm-stat, .pm-panel, .pm-manager-callout { border: 1px solid #dedede; border-radius: 10px; background: #fff; box-shadow: 0 2px 7px #00000008; }
+.pm-stat { display: grid; gap: 9px; padding: 17px; }
+.pm-stat > span, .pm-stat small { color: #777; font-size: 11px; }
+.pm-stat strong { color: #151515; font: 700 25px Manrope,sans-serif; }
+.pm-panel { overflow: hidden; }
+.pm-panel-heading { display: flex; align-items: center; justify-content: space-between; padding: 17px 18px; border-bottom: 1px solid #e5e5e5; }
+.pm-panel-heading h3, .pm-manager-callout h3 { margin: 0 0 5px; color: #191919; font: 700 15px Manrope,sans-serif; }
+.pm-panel-heading > span { color: #555; font-size: 11px; }
+.pm-table-scroll { overflow-x: auto; }
+.pm-table { width: 100%; border-collapse: collapse; text-align: left; }
+.pm-table th { padding: 12px 18px; background: #f5f5f5; color: #666; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
+.pm-table td { padding: 14px 18px; border-top: 1px solid #ededed; color: #333; font-size: 12px; }
+.pm-table td:nth-child(3) { min-width: 150px; }
+.pm-table td:nth-child(3) small { display: inline-block; width: 35px; margin-left: 9px; color: #555; }
+.pm-progress { display: inline-block; width: 100px; height: 6px; border-radius: 5px; background: #e8e8e8; vertical-align: middle; }
+.pm-progress i { display: block; height: 100%; border-radius: inherit; background: #222; }
+.pm-status { display: inline-block; border: 1px solid #bfbfbf; border-radius: 20px; padding: 4px 8px; color: #333; font-size: 10px; }
+.pm-status.is-complete { background: #ededed; color: #111; }
+.pm-manager-callout { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 19px; }
+.pm-manager-callout h3 { margin-top: 7px; }
+.role-project-manager .analytics-stat, .role-project-manager .analytics-panel, .role-project-manager .data-table-panel { background: #fff !important; border: 1px solid #dedede !important; box-shadow: 0 2px 7px #00000008 !important; }
+.role-project-manager .analytics-heading, .role-project-manager .analytics-stat-copy strong, .role-project-manager .analytics-heading h2 { color: #171717 !important; }
+.role-project-manager .data-add-button { background: #222 !important; color: #fff !important; box-shadow: none !important; }
+@media(max-width:800px) { .pm-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:560px) { .pm-welcome, .pm-manager-callout { align-items: flex-start; flex-direction: column; } .pm-welcome h2 { font-size: 22px; } .pm-stat-grid { gap: 9px; } .pm-stat { padding: 13px; } }
+.users-admin-heading, .create-pm-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.users-admin-heading > div > span, .create-pm-heading > div > span { color: #7b8494; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+.users-admin-heading h1, .create-pm-heading h1 { margin: 6px 0 4px; color: #17243b; font: 700 24px Manrope,sans-serif; }
+.users-admin-heading p, .create-pm-heading p { margin: 0; color: #7b8494; font-size: 12px; }
+.users-admin-heading > a, .create-pm-back { border: 1px solid #dce3ec; border-radius: 7px; background: #fff; color: #174f8e; padding: 10px 13px; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.users-create-actions { display:flex;flex-wrap:wrap;gap:8px }
+.users-admin-heading .users-create-actions>a { border:1px solid #dce3ec;border-radius:7px;background:#fff;color:#174f8e;padding:10px 13px;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap }
+.create-pm-page { max-width: 900px; margin: 0 auto; }
+.create-um-page { max-width:1240px; }
+.create-pm-form, .create-pm-success { border: 1px solid #e1e6ee; border-radius: 12px; background: #fff; padding: 24px; box-shadow: 0 4px 15px #14213b08; }
+.create-pm-form { display: grid; gap: 16px; }
+.create-pm-form-heading { display: flex; justify-content: space-between; align-items: center; padding-bottom: 15px; border-bottom: 1px solid #edf0f4; }
+.create-pm-form-heading h2, .create-pm-success h2 { margin: 0; color: #17243b; font: 700 16px Manrope,sans-serif; }
+.create-pm-form-heading span { color: #536174; font-size: 12px; }
+.create-pm-form label { display: grid; gap: 7px; color: #414c60; font-size: 11px; font-weight: 600; }
+.create-pm-form input, .create-pm-form select, .create-pm-form textarea { width: 100%; border: 1px solid #dce2eb; border-radius: 7px; background: #fff; color: #202a3b; padding: 10px 11px; font: 12px 'DM Sans',sans-serif; outline: none; }
+.create-pm-form input:focus, .create-pm-form select:focus, .create-pm-form textarea:focus { border-color: #2773df; box-shadow: 0 0 0 3px #2773df18; }
+.create-pm-form textarea { resize: vertical; }
+.create-pm-two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.create-um-columns { display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:22px;align-items:start; }
+.create-um-form { padding:28px; }
+.create-um-form-heading { display:flex;align-items:center;gap:14px;padding-bottom:16px;border-bottom:1px solid #edf0f4; }
+.create-um-form-heading h2 { margin:0;color:#173c3c;font:700 18px Manrope,sans-serif; }
+.create-um-form-heading span { display:block;margin-top:3px;color:#718180;font-size:11px; }
+.create-um-back-arrow { display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #dce8e5;border-radius:9px;background:#fff;color:#075d60;cursor:pointer; }
+.create-um-back-arrow:hover { background:#e5f3f1; }
+.create-um-back-arrow svg { width:19px;height:19px; }
+.create-um-details,.create-um-documents { display:grid;gap:14px;align-content:start; }
+.create-um-details h3,.create-um-documents h3 { margin:0;color:#173c3c;font:700 14px Manrope,sans-serif; }
+.create-um-documents { padding:17px;border:1px solid #e0ebe8;border-radius:11px;background:#f7fbfa; }
+.create-um-documents>p { margin:-7px 0 0;color:#718180;font-size:10px;line-height:1.5; }
+.create-pm-form .create-um-dropzone { position:relative;display:flex;align-items:center;gap:11px;min-height:62px;padding:10px;border:1px dashed #b8d0ca;border-radius:9px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s; }
+.create-pm-form .create-um-dropzone:hover,.create-pm-form .create-um-dropzone.is-dragging { border-color:#087176;background:#eaf5f2; }
+.create-um-upload-icon { display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:8px;background:#e5f3f1;color:#087176; }
+.create-um-upload-icon svg { width:18px;height:18px; }
+.create-um-drop-copy { display:grid;gap:3px;min-width:0; }
+.create-um-drop-copy b { color:#244440;font-size:11px; }
+.create-um-drop-copy small { overflow:hidden;color:#778986;font-size:9px;font-weight:400;text-overflow:ellipsis;white-space:nowrap; }
+.create-pm-form .create-um-dropzone input[type=file] { position:absolute;inset:0;width:100%;height:100%;padding:0;opacity:0;cursor:pointer; }
+.create-pm-form .create-um-documents label { gap:6px; }
+.create-pm-form .create-um-documents input[type=file] { padding:8px;background:#fff;font-size:10px; }
+.create-um-document-list { display:grid;gap:7px;margin:0;padding:0;list-style:none; }
+.create-um-document-list li { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;border:1px solid #e2ece9;border-radius:7px;background:#fff; }
+.create-um-document-list li>span { display:grid;gap:2px;min-width:0; }
+.create-um-document-list b { color:#244440;font-size:10px;text-transform:capitalize; }
+.create-um-document-list small { overflow:hidden;color:#778986;font-size:9px;text-overflow:ellipsis;white-space:nowrap; }
+.create-um-document-list button { padding:5px 7px;border:1px solid #d4e4e0;border-radius:5px;background:#fff;color:#345d57;font-size:9px;white-space:nowrap; }
+.create-leave-page { max-width:1100px; }
+.create-leave-period { min-height:100%; }
+.create-leave-duration-options { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+.create-pm-form .create-leave-duration-options label { display:flex;align-items:center;gap:7px;padding:9px;border:1px solid #dce8e5;border-radius:8px;background:#fff;color:#405653;font-size:10px;cursor:pointer; }
+.create-pm-form .create-leave-duration-options label.selected { border-color:#087176;background:#eaf5f2;color:#075d60; }
+.create-pm-form .create-leave-duration-options input { width:14px;height:14px;margin:0;padding:0;border:0;background:transparent;accent-color:#087176; }
+.create-pm-code-note { margin: -3px 0 0; color: #677387; font-size: 11px; }
+.create-pm-code-note strong { color: #17243b; }
+.create-pm-error { margin: 0; color: #c62828; font-size: 12px; }
+.create-pm-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 5px; }
+.create-pm-actions button, .create-pm-success button { border: 1px solid #dce2eb; border-radius: 7px; background: #fff; color: #465267; padding: 10px 14px; font-size: 11px; font-weight: 700; }
+.create-pm-actions button[type=submit], .create-pm-success button { border-color: #175eb5; background: #175eb5; color: #fff; }
+.create-pm-actions button:disabled { cursor: wait; opacity: .65; }
+.create-pm-success { display: flex; align-items: center; gap: 14px; }
+.create-pm-success-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: #e9f5ee; color: #20854c; font-size: 20px; }
+.create-pm-success > div { flex: 1; }
+.create-pm-success p { margin: 7px 0 0; color: #677387; font-size: 12px; }
+@media(max-width:850px) { .create-um-columns { grid-template-columns:1fr; } }
+@media(max-width:620px) { .users-admin-heading, .create-pm-heading { align-items: flex-start; flex-direction: column; } .create-pm-form, .create-pm-success { padding: 17px; } .create-pm-two-columns { grid-template-columns: 1fr; } .create-pm-success { flex-wrap: wrap; } }
+/* Deep charcoal Project Manager workspace and compact overview cards. */
+.role-project-manager { min-height: 100vh; color: #f4f5f7; background: #090a0c !important; }
+.role-project-manager .sidebar, .role-project-manager .topbar { background: #0e1013 !important; border-color: #24272c !important; box-shadow: none !important; filter: none !important; }
+.role-project-manager .main-content { background: #090a0c !important; color: #f4f5f7 !important; filter: none !important; }
+.role-project-manager .header-page-title, .role-project-manager .profile-copy b, .role-project-manager .profile-copy small { color: #e9ebef !important; }
+.role-project-manager .brand, .role-project-manager .brand-light, .role-project-manager .nav-item, .role-project-manager .nav-icon { color: #c5c8ce !important; }
+.role-project-manager .nav-item:hover, .role-project-manager .nav-item.active { background: #1c1f24 !important; color: #fff !important; border-color: #34383f !important; box-shadow: none !important; }
+.role-project-manager .brand small, .role-project-manager .workspace small { color: #767b84 !important; }
+.role-project-manager .workspace { background: #141619 !important; border-color: #282c32 !important; color: #e2e4e8 !important; }
+.role-project-manager .theme-toggle-button, .role-project-manager .notification-button, .role-project-manager .signout-button { color: #e4e6ea !important; border-color: #30343b !important; background: #15171b !important; box-shadow: none !important; }
+.role-project-manager .searchbox { background: #15171b !important; border-color: #30343b !important; }
+.role-project-manager .searchbox input { color: #e8eaed !important; }
+.pm-dashboard { display: grid; gap: 25px; color: #f4f5f7; }
+.pm-welcome { display: grid; gap: 7px; }
+.pm-eyebrow { color: #858a93; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; }
+.pm-welcome h2 { margin: 0; color: #f6f7f8; font: 700 27px Manrope,sans-serif; letter-spacing: -.5px; }
+.pm-card-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+.pm-overview-card { min-height: 220px; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; border: 1px solid #2a2d33; border-radius: 15px; background: linear-gradient(145deg,#17191d 0%,#101114 70%,#0c0d0f 100%); box-shadow: 0 18px 42px #0008, inset 0 1px #ffffff0a; transition: transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+.pm-overview-card:hover { transform: translateY(-4px); border-color: #555a64; box-shadow: 0 22px 48px #000b,inset 0 1px #ffffff12; }
+.pm-card-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; }
+.pm-card-icon { display: grid; width: 43px; height: 43px; place-items: center; border: 1px solid #383c44; border-radius: 12px; background: #202329; color: #f1f2f4; }
+.pm-card-icon svg { width: 21px; height: 21px; }
+.pm-card-index { color: #676c75; font: 600 11px Manrope,sans-serif; letter-spacing: 1px; }
+.pm-card-copy { position: relative; z-index: 1; display: grid; gap: 7px; }
+.pm-card-copy > span { color: #aeb2ba; font-size: 12px; font-weight: 600; }
+.pm-card-copy strong { color: #f7f8fa; font: 700 27px Manrope,sans-serif; letter-spacing: -.5px; }
+.pm-card-copy small { color: #777c85; font-size: 11px; }
+.pm-card-glow { position: absolute; z-index: 0; right: -45px; bottom: -85px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle,#ffffff13 0%,#ffffff04 42%,transparent 70%); pointer-events: none; }
+@media(max-width:1000px) { .pm-card-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:560px) { .pm-card-grid { grid-template-columns: 1fr; gap: 12px; } .pm-overview-card { min-height: 170px; } .pm-welcome h2 { font-size: 23px; } }
+/* Light monochrome Project Manager palette. */
+.role-project-manager { color: #17191d !important; background: #f7f8fa !important; }
+.role-project-manager .sidebar, .role-project-manager .topbar { background: #fff !important; border-color: #e5e7eb !important; }
+.role-project-manager .main-content { background: #f7f8fa !important; color: #17191d !important; }
+.role-project-manager .header-page-title, .role-project-manager .profile-copy b, .role-project-manager .profile-copy small { color: #17191d !important; }
+.role-project-manager .brand, .role-project-manager .brand-light, .role-project-manager .nav-item, .role-project-manager .nav-icon { color: #3f4248 !important; }
+.role-project-manager .nav-item:hover, .role-project-manager .nav-item.active { background: #f0f1f3 !important; color: #101114 !important; border-color: #e1e3e7 !important; }
+.role-project-manager .workspace { background: #fafafa !important; border-color: #e5e7eb !important; color: #17191d !important; }
+.role-project-manager .theme-toggle-button, .role-project-manager .notification-button, .role-project-manager .signout-button { color: #25272c !important; border-color: #e1e3e7 !important; background: #fff !important; }
+.role-project-manager .searchbox { background: #fff !important; border-color: #e1e3e7 !important; }
+.role-project-manager .searchbox input { color: #17191d !important; }
+.pm-dashboard { color: #17191d !important; }
+.pm-welcome .pm-eyebrow { color: #777b83 !important; }
+.pm-welcome h2 { color: #111317 !important; }
+.role-project-manager .pm-overview-card { border: 1px solid #e4e6ea !important; border-radius: 15px; background: linear-gradient(145deg,#fff,#fafbfc) !important; box-shadow: 0 8px 26px #1018280a, inset 0 1px #ffffff !important; }
+.role-project-manager .pm-overview-card:hover { transform: translateY(-3px); border-color: #c9cdd4 !important; box-shadow: 0 14px 32px #10182812 !important; }
+.role-project-manager .pm-card-icon { border-color: #e4e6ea !important; background: #f4f5f7 !important; color: #1b1d21 !important; }
+.role-project-manager .pm-card-index, .role-project-manager .pm-card-copy small { color: #777b83 !important; }
+.role-project-manager .pm-card-copy > span, .role-project-manager .pm-card-copy strong { color: #14161a !important; }
+.role-project-manager .pm-card-glow { background: radial-gradient(circle,#00000008 0%,#00000002 42%,transparent 70%); }
+.pm-overview-heading { margin: 0 0 -6px; }
+.pm-overview-heading > span { color: #7b8088; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+.pm-overview-heading h2 { margin: 6px 0 0; color: #15171a; font: 700 24px Manrope,sans-serif; }
+.pm-panel-caption { color: #747982; font-size: 10px; }
+.pm-analytics-dashboard { filter: grayscale(1); }
+.role-project-manager .pm-analytics-dashboard .analytics-stat, .role-project-manager .pm-analytics-dashboard .analytics-panel { background: #fff !important; border: 1px solid #e4e6ea !important; box-shadow: 0 5px 18px #10182809 !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-icon { background: #f0f1f3 !important; color: #24262a !important; box-shadow: none !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy strong, .role-project-manager .pm-analytics-dashboard .analytics-heading h2, .role-project-manager .pm-overview-heading h2 { color: #15171a !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy > span, .role-project-manager .pm-analytics-dashboard .analytics-stat-copy small, .role-project-manager .pm-panel-caption { color: #6e737b !important; }
+.role-project-manager .pm-analytics-dashboard .bar-column i { background: linear-gradient(180deg,#555b64,#17191d) !important; box-shadow: none !important; }
+.role-project-manager .pm-analytics-dashboard .pie-chart { background: conic-gradient(#202226 0 58%,#777c84 58% 85%,#c5c8cd 85% 100%) !important; box-shadow: none !important; }
+.role-project-manager .pm-analytics-dashboard .pie-chart::after { background: #fff !important; }
+.role-project-manager .pm-analytics-dashboard .overview-table th { background: #f4f5f6 !important; color: #5e636b !important; }
+.role-project-manager .pm-analytics-dashboard .overview-table td { color: #292b30 !important; }
+.role-project-manager .pm-analytics-dashboard .status-pill { background: #f0f1f3 !important; color: #36393e !important; }
+@media(max-width:1050px) { .pm-overview-bottom { grid-template-columns: 1fr; } }
+.role-project-manager .pm-analytics-dashboard .analytics-stats { width: 100%; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat { min-width: 0; min-height: 138px; gap: 16px; padding: 19px; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-icon { width: 48px; height: 48px; flex: 0 0 48px; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-icon svg { width: 24px; height: 24px; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy strong { font-size: clamp(17px,1.6vw,23px); }
+@media(max-width:1100px) { .role-project-manager .pm-analytics-dashboard .analytics-stats { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:560px) { .role-project-manager .pm-analytics-dashboard .analytics-stats { grid-template-columns: 1fr; gap: 11px; } .role-project-manager .pm-analytics-dashboard .analytics-stat { min-height: 112px; } }
+.role-project-manager .pm-analytics-dashboard .analytics-middle,
+.role-project-manager .pm-analytics-dashboard .analytics-bottom { width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.role-project-manager .pm-analytics-dashboard .analytics-panel { min-width: 0; width: 100%; }
+@media(max-width:900px) { .role-project-manager .pm-analytics-dashboard .analytics-middle, .role-project-manager .pm-analytics-dashboard .analytics-bottom { grid-template-columns: 1fr; } }
+/* Project Manager white and dark blue theme. */
+.role-project-manager {
+  color: #102a43 !important;
+  background: #f5f8fc !important;
+}
+.role-project-manager .sidebar,
+.role-project-manager .topbar {
+  background: #fff !important;
+  border-color: #dce5ef !important;
+  filter: none !important;
+}
+.role-project-manager .main-content {
+  color: #102a43 !important;
+  background: #f5f8fc !important;
+  filter: none !important;
+}
+.role-project-manager .brand,
+.role-project-manager .brand-light,
+.role-project-manager .nav-item,
+.role-project-manager .nav-icon,
+.role-project-manager .header-page-title,
+.role-project-manager .profile-copy b,
+.role-project-manager .profile-copy small {
+  color: #173f67 !important;
+}
+.role-project-manager .nav-item:hover,
+.role-project-manager .nav-item.active {
+  background: #e8f0f8 !important;
+  color: #123a63 !important;
+  border-color: #cbd9e8 !important;
+}
+.role-project-manager .workspace,
+.role-project-manager .searchbox {
+  color: #173f67 !important;
+  background: #fff !important;
+  border-color: #d5e0ec !important;
+}
+.role-project-manager .searchbox input { color: #102a43 !important; }
+.role-project-manager .theme-toggle-button,
+.role-project-manager .notification-button,
+.role-project-manager .signout-button {
+  color: #173f67 !important;
+  border-color: #d5e0ec !important;
+  background: #fff !important;
+}
+.role-project-manager .pm-dashboard,
+.role-project-manager .pm-analytics-dashboard { filter: none !important; }
+.role-project-manager .pm-welcome h2,
+.role-project-manager .pm-overview-heading h2,
+.role-project-manager .analytics-heading h2,
+.role-project-manager .analytics-stat-copy strong,
+.role-project-manager .pm-card-copy strong,
+.role-project-manager .pm-card-copy > span {
+  color: #123a63 !important;
+}
+.role-project-manager .pm-overview-card,
+.role-project-manager .analytics-stat,
+.role-project-manager .analytics-panel,
+.role-project-manager .data-table-panel {
+  background: #fff !important;
+  border: 1px solid #dce5ef !important;
+  box-shadow: 0 6px 20px #123a630d !important;
+}
+.role-project-manager .pm-overview-card:hover { border-color: #a9bfd6 !important; }
+.role-project-manager .pm-card-icon,
+.role-project-manager .analytics-stat-icon {
+  color: #174a78 !important;
+  background: #eaf1f8 !important;
+  border-color: #d5e0ec !important;
+}
+.role-project-manager .pm-card-index,
+.role-project-manager .pm-card-copy small,
+.role-project-manager .analytics-stat-copy > span,
+.role-project-manager .analytics-stat-copy small,
+.role-project-manager .pm-panel-caption { color: #60758b !important; }
+.role-project-manager .pm-card-glow { background: radial-gradient(circle,#173f6710 0%,transparent 70%); }
+.role-project-manager .analytics-stat-icon svg { color: #174a78 !important; }
+.role-project-manager .bar-column i { background: linear-gradient(180deg,#4d7eaa,#173f67) !important; }
+.role-project-manager .pie-chart {
+  background: conic-gradient(#173f67 0 58%,#4d7eaa 58% 85%,#b8cde0 85% 100%) !important;
+}
+.role-project-manager .overview-table th { background: #edf3f9 !important; color: #45617c !important; }
+.role-project-manager .overview-table td { color: #183b5b !important; }
+.role-project-manager .status-pill { background: #eaf1f8 !important; color: #174a78 !important; }
+.role-project-manager .data-add-button,
+.role-project-manager .button-primary {
+  background: #173f67 !important;
+  border-color: #173f67 !important;
+  color: #fff !important;
+}
+.role-project-manager .data-add-button:hover,
+.role-project-manager .button-primary:hover { background: #102f50 !important; }
+
+/* Project Manager dashboard palette from the supplied reference. */
+.role-project-manager .pm-analytics-dashboard {
+  color: #234e4b !important;
+  background: #f3ece9 !important;
+  gap: 18px !important;
+}
+.role-project-manager .main-content,
+.role-project-manager .page-wrap {
+  background: #f3ece9 !important;
+}
+.role-project-manager .sidebar {
+  background: #234e4b !important;
+  border-color: #1c423f !important;
+}
+.role-project-manager .sidebar .brand,
+.role-project-manager .sidebar .brand-light,
+.role-project-manager .sidebar .nav-item,
+.role-project-manager .sidebar .nav-icon,
+.role-project-manager .sidebar .workspace,
+.role-project-manager .sidebar .workspace b,
+.role-project-manager .sidebar .profile,
+.role-project-manager .sidebar .profile b,
+.role-project-manager .sidebar .profile small {
+  color: #f3ece9 !important;
+}
+.role-project-manager .sidebar .brand small,
+.role-project-manager .sidebar .workspace small { color: #c5d9d4 !important; }
+.role-project-manager .sidebar .workspace {
+  background: #2e5c58 !important;
+  border-color: #426d69 !important;
+}
+.role-project-manager .sidebar .nav-item:hover,
+.role-project-manager .sidebar .nav-item.active {
+  color: #234e4b !important;
+  background: #f3ece9 !important;
+  border-color: #f3ece9 !important;
+}
+.role-project-manager .topbar {
+  background: #f3ece9 !important;
+  border-color: #e5d9d4 !important;
+}
+.role-project-manager .header-page-title,
+.role-project-manager .breadcrumbs b { color: #234e4b !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat,
+.role-project-manager .pm-analytics-dashboard .analytics-panel {
+  background: #fffaf8 !important;
+  border: 1px solid #e8dcd7 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 24px #234e4b0c !important;
+}
+.role-project-manager .pm-analytics-dashboard .analytics-heading h2,
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy strong,
+.role-project-manager .pm-analytics-dashboard .overview-table td,
+.role-project-manager .pm-analytics-dashboard .pm-overview-heading h2 {
+  color: #234e4b !important;
+}
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy > span,
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy small,
+.role-project-manager .pm-analytics-dashboard .pm-panel-caption,
+.role-project-manager .pm-analytics-dashboard .bar-axis,
+.role-project-manager .pm-analytics-dashboard .bar-column span {
+  color: #6c7773 !important;
+}
+.role-project-manager .pm-analytics-dashboard .analytics-stat-icon {
+  background: #e5efeb !important;
+  color: #234e4b !important;
+  border: 1px solid #d5e4df !important;
+}
+.role-project-manager .pm-analytics-dashboard .bar-chart {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, #e9dfdb 40px) !important;
+}
+.role-project-manager .pm-analytics-dashboard .bar-column i {
+  background: linear-gradient(180deg, #ec6745 0%, #d95739 100%) !important;
+  border-radius: 6px 6px 2px 2px !important;
+  box-shadow: 0 4px 10px #ec674533 !important;
+}
+.role-project-manager .pm-analytics-dashboard .bar-column b { color: #234e4b !important; }
+.role-project-manager .pm-analytics-dashboard .pie-chart {
+  background: conic-gradient(#234e4b 0 58%, #ec6745 58% 85%, #e9c8bc 85% 100%) !important;
+  box-shadow: 0 5px 16px #234e4b1a !important;
+}
+.role-project-manager .pm-analytics-dashboard .pie-chart::after { background: #fffaf8 !important; }
+.role-project-manager .pm-analytics-dashboard .pie-label { color: #234e4b !important; }
+.role-project-manager .pm-analytics-dashboard .legend-staff { background: #234e4b !important; }
+.role-project-manager .pm-analytics-dashboard .legend-supervisor { background: #ec6745 !important; }
+.role-project-manager .pm-analytics-dashboard .legend-admin { background: #e9c8bc !important; }
+.role-project-manager .pm-analytics-dashboard .pie-legend,
+.role-project-manager .pm-analytics-dashboard .pie-legend b { color: #355d59 !important; }
+.role-project-manager .pm-analytics-dashboard .overview-table th {
+  background: #f7efec !important;
+  color: #60716d !important;
+}
+.role-project-manager .pm-analytics-dashboard .overview-table td { border-color: #eee3df !important; }
+.role-project-manager .pm-analytics-dashboard .status-pill {
+  background: #e5efeb !important;
+  color: #234e4b !important;
+}
+.role-project-manager .pm-analytics-dashboard .status-pill.pending {
+  background: #fff0e9 !important;
+  color: #c95438 !important;
+}
+
+/* Compact five-card dashboard and teal line chart. */
+.role-project-manager .pm-analytics-dashboard .analytics-stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+.role-project-manager .pm-analytics-dashboard .analytics-stat {
+  min-height: 88px !important;
+  gap: 10px !important;
+  padding: 12px !important;
+  border-radius: 12px !important;
+}
+.role-project-manager .pm-analytics-dashboard .analytics-stat-icon {
+  width: 38px !important;
+  height: 38px !important;
+  flex: 0 0 38px !important;
+  background: #234e4b !important;
+  border: 0 !important;
+  color: #fff !important;
+}
+.role-project-manager .pm-analytics-dashboard .analytics-stat-icon svg { color: #fff !important; width: 20px !important; height: 20px !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy > span { font-size: 9px !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy strong { font-size: clamp(14px, 1.25vw, 18px) !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy small { color: #55736e !important; font-size: 9px !important; }
+.role-project-manager .pm-analytics-dashboard .pm-line-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-rows: minmax(135px, 1fr) 28px;
+  min-height: 178px;
+  padding: 10px 18px 9px 14px;
+}
+.role-project-manager .pm-analytics-dashboard .pm-line-axis {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px 0 0;
+  color: #84928e;
+  font-size: 8px;
+}
+.role-project-manager .pm-analytics-dashboard .pm-line-plot {
+  width: 100%;
+  height: 100%;
+  grid-column: 2;
+  grid-row: 1;
+  overflow: visible;
+}
+.role-project-manager .pm-analytics-dashboard .pm-chart-gridline { stroke: #e8e2de; stroke-width: 1; }
+.role-project-manager .pm-analytics-dashboard .pm-line-area { fill: url(#pm-area-fill); }
+.role-project-manager .pm-analytics-dashboard .pm-line-stroke { fill: none; stroke: #234e4b; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.role-project-manager .pm-analytics-dashboard .pm-chart-point { fill: #fffaf8; stroke: #234e4b; stroke-width: 3; }
+.role-project-manager .pm-analytics-dashboard .pm-line-labels {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  justify-content: space-between;
+  text-align: center;
+  color: #78837f;
+  font-size: 8px;
+}
+.role-project-manager .pm-analytics-dashboard .pm-line-labels span { display: grid; gap: 2px; }
+.role-project-manager .pm-analytics-dashboard .pm-line-labels b { color: #234e4b; font-size: 8px; }
+.role-project-manager .pm-analytics-dashboard .pie-chart {
+  background: conic-gradient(#234e4b 0 58%, #6f9990 58% 85%, #bed3cb 85% 100%) !important;
+}
+.role-project-manager .pm-analytics-dashboard .legend-supervisor { background: #6f9990 !important; }
+.role-project-manager .pm-analytics-dashboard .legend-admin { background: #bed3cb !important; }
+.role-project-manager .pm-analytics-dashboard .status-pill.pending { background: #e8efec !important; color: #456b63 !important; }
+@media (max-width: 1050px) {
+  .role-project-manager .pm-analytics-dashboard .analytics-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 650px) {
+  .role-project-manager .pm-analytics-dashboard .analytics-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+/* Keep Project Manager navigation icons standalone without white tiles. */
+.role-project-manager .sidebar .nav-icon {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #f3ece9 !important;
+  stroke: #f3ece9 !important;
+}
+.role-project-manager .sidebar .nav-item.active .nav-icon,
+.role-project-manager .sidebar .nav-item:hover .nav-icon { color: #234e4b !important; stroke: #234e4b !important; }
+.role-project-manager .topbar .theme-toggle-button,
+.role-project-manager .topbar .notification-button {
+  display: inline-grid !important;
+  place-items: center !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #234e4b !important;
+}
+.role-project-manager .topbar .theme-toggle-button svg,
+.role-project-manager .topbar .notification-button svg { background: transparent !important; }
+.role-project-manager .sidebar {
+  background: #f3ece9 !important;
+  border-color: #e5d9d4 !important;
+}
+.role-project-manager .sidebar .brand,
+.role-project-manager .sidebar .brand-light,
+.role-project-manager .sidebar .nav-item,
+.role-project-manager .sidebar .nav-icon,
+.role-project-manager .sidebar .workspace,
+.role-project-manager .sidebar .workspace b,
+.role-project-manager .sidebar .profile,
+.role-project-manager .sidebar .profile b,
+.role-project-manager .sidebar .profile small {
+  color: #17201e !important;
+}
+.role-project-manager .sidebar .brand small,
+.role-project-manager .sidebar .workspace small { color: #354642 !important; font-size: 11px !important; }
+.role-project-manager .sidebar .workspace { background: #fffaf8 !important; border-color: #e5d9d4 !important; }
+.role-project-manager .sidebar .nav-item { font-size: 14px !important; }
+.role-project-manager .sidebar .nav-icon {
+  width: 28px !important;
+  height: 28px !important;
+  flex-basis: 28px !important;
+  color: #17201e !important;
+  stroke: #17201e !important;
+}
+.role-project-manager .sidebar .nav-item.active,
+.role-project-manager .sidebar .nav-item:hover {
+  color: #fffaf8 !important;
+  background: #234e4b !important;
+  border-color: #234e4b !important;
+}
+.role-project-manager .sidebar .nav-item.active .nav-icon,
+.role-project-manager .sidebar .nav-item:hover .nav-icon {
+  color: #fffaf8 !important;
+  stroke: #fffaf8 !important;
+}
+.role-project-manager .topbar .theme-toggle-button,
+.role-project-manager .topbar .notification-button { color: #17201e !important; }
+.role-project-manager .topbar .theme-toggle-button svg,
+.role-project-manager .topbar .notification-button svg { width: 28px !important; height: 28px !important; }
+.role-project-manager .topbar .profile-copy b { color: #17201e !important; font-size: 13px !important; }
+.role-project-manager .topbar .profile-copy small { color: #354642 !important; font-size: 11px !important; }
+.role-project-manager .sidebar.sidebar-collapsed { width: 68px !important; padding-left: 10px !important; padding-right: 10px !important; }
+.role-project-manager .sidebar.sidebar-collapsed .brand > span:last-child,
+.role-project-manager .sidebar.sidebar-collapsed .workspace,
+.role-project-manager .sidebar.sidebar-collapsed .nav-chevron,
+.role-project-manager .sidebar.sidebar-collapsed .nav-submenu { display: none !important; }
+.role-project-manager .sidebar.sidebar-collapsed .nav-item:not(.nav-subitem) {
+  justify-content: center !important;
+  gap: 0 !important;
+  overflow: hidden !important;
+  padding-left: 5px !important;
+  padding-right: 5px !important;
+  font-size: 0 !important;
+}
+.role-project-manager .sidebar.sidebar-collapsed .nav-item:not(.nav-subitem) .nav-icon {
+  width: 28px !important;
+  height: 28px !important;
+  flex: 0 0 28px !important;
+}
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy > span { font-size: 10px !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy strong { font-size: clamp(16px, 1.4vw, 20px) !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy small { font-size: 10px !important; }
+
+/* Unit Manager dashboard */
+.role-unit-manager { min-height: 100vh; background: #f5f7f8; }
+.role-unit-manager .main-content { background: #f5f7f8; font-family:'DM Sans',sans-serif; font-size:14px; line-height:1.5; }
+.role-unit-manager .sidebar { background:#fff !important;border-color:#e7eceb !important; }
+.role-unit-manager .sidebar .brand,.role-unit-manager .sidebar .brand-light,.role-unit-manager .sidebar .nav-item { color:#273c3b !important; }
+.role-unit-manager .sidebar .brand small { color:#718180 !important; }
+.role-unit-manager .sidebar .brand-mark { background:#087176 !important; }
+.role-unit-manager .sidebar .nav-icon { background:transparent !important;color:#087176 !important;stroke:#087176 !important; }
+.role-unit-manager .sidebar .nav-icon { width:18px !important;height:18px !important;flex:0 0 18px !important;padding:0 !important; }
+.role-unit-manager .sidebar .nav-item:hover,.role-unit-manager .sidebar .nav-item.active { color:#075d60 !important;background:#e5f3f1 !important;border-color:#d5e9e4 !important;box-shadow:none !important; }
+.role-unit-manager .sidebar .nav-item.active .nav-icon,.role-unit-manager .sidebar .nav-item:hover .nav-icon { color:#075d60 !important;stroke:#075d60 !important; }
+.role-unit-manager .main-content :not(svg):not(path) { font-family:inherit; }
+.role-unit-manager .main-content :is(h1,h2,h3,strong,b) { color:#111 !important; }
+.role-unit-manager .unit-balance :is(h1,h2,h3,strong,b) { color:#fff !important; }
+.role-unit-manager .main-content .overview-table { color:#111;font-family:'DM Sans',sans-serif;font-size:11px; }
+.role-unit-manager .main-content .overview-table th { color:#111;font-family:'DM Sans',sans-serif;font-size:9px;font-weight:700; }
+.role-unit-manager .main-content .overview-table td { color:#111;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500; }
+.role-unit-manager .unit-activity table { color:#111;font-family:'DM Sans',sans-serif;font-size:11px; }
+.role-unit-manager .unit-activity th { color:#111;font-size:9px;font-weight:700; }
+.role-unit-manager .unit-activity td { color:#111;font-size:11px;font-weight:500; }
+.role-unit-manager .unit-activity td:first-child { color:#111; }
+.role-unit-manager .unit-activity td:first-child b { color:#111; }
+.role-unit-manager .unit-activity .unit-status { color:#111; }
+@media(max-width:650px) {
+  .role-unit-manager .main-content .overview-table th,.role-unit-manager .unit-activity th { font-size:8px; }
+  .role-unit-manager .main-content .overview-table td,.role-unit-manager .unit-activity td { font-size:10px; }
+}
+.role-unit-manager .profile-eyebrow,.role-unit-manager .profile-role-label { color:#087176 !important; }
+.role-unit-manager .profile-hero-card { border-color:#07563b;background:linear-gradient(115deg,#064b36 0%,#075d40 65%,#0b704e 100%); }
+.role-unit-manager .profile-hero-decoration { border-color:#ffffff24;box-shadow:0 0 0 24px #ffffff0a,0 0 0 48px #ffffff08; }
+.role-unit-manager .profile-role-label { color:#bcebd6 !important; }
+.role-unit-manager .profile-page-heading h3 { color:#fff !important; }
+.role-unit-manager .profile-page-heading p { color:#c7e6d6; }
+.role-unit-manager .profile-page-avatar { border-color:#d8f2e5;background:linear-gradient(145deg,#bcebd6,#75c99c);color:#064b36;box-shadow:0 6px 16px #003a2640; }
+.role-unit-manager .profile-status { border-color:#cde9de;background:#f1faf5;color:#257d5a; }
+.role-unit-manager .profile-status i,.role-unit-manager .profile-active-value i { background:#168d78; }
+.role-unit-manager .profile-workspace-chip { border-color:#d8e9e6; }
+.role-unit-manager .profile-workspace-icon,.role-unit-manager .profile-info-icon { background:#e5f3f1;color:#087176; }
+.role-unit-manager .profile-logout-button { border-color:#cfe5e1;background:#f2f9f7;color:#087176; }
+.role-unit-manager .profile-logout-button:hover { border-color:#add5cd;background:#e6f4f1; }
+.role-unit-manager .topbar .profile-avatar { background:linear-gradient(110deg,#075d60,#087176) !important;color:#fff !important;box-shadow:0 4px 12px #075d6040; }
+.password-security-card { margin-top:17px;padding:22px 26px;border:1px solid #eceef3;border-radius:15px;background:#fff;box-shadow:0 6px 20px #26314a06; }
+.profile-cards-grid { display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start;margin-top:17px; }
+.profile-cards-grid .profile-info-card,.profile-cards-grid .password-security-card { min-width:0;margin-top:0;height:100%; }
+.password-security-card>header { padding-bottom:15px;border-bottom:1px solid #f0f1f5; }
+.password-security-card>header h3 { margin:0;color:#283346;font-size:14px; }
+.password-security-card>header p { margin:5px 0 0;color:#8992a3;font-size:11px; }
+.password-action-row { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-bottom:15px;border-bottom:1px solid #f0f1f5; }
+.password-action-row>span { display:grid;gap:4px; }
+.password-action-row b { color:#293a3c;font-size:11px; }
+.password-action-row small { color:#899697;font-size:10px; }
+.password-action-row>a { padding:8px 11px;border-radius:7px;background:#075d60;color:#fff;font-size:10px;font-weight:700;text-decoration:none;white-space:nowrap; }
+.password-change-form { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;align-items:end; }
+.password-change-form label,.password-flow-card label { display:grid;gap:6px;color:#596477;font-size:11px;font-weight:600; }
+.password-change-form input,.password-flow-card input { width:100%;height:39px;padding:0 10px;border:1px solid #e0e5e9;border-radius:7px;background:#fff;color:#24343a;font:inherit;outline:none; }
+.password-change-form input:focus,.password-flow-card input:focus { border-color:#168d78;box-shadow:0 0 0 3px #168d781c; }
+.password-change-form>button,.password-reset-row>button,.password-flow-card form>button,.password-flow-card>button { min-height:39px;padding:0 14px;border:0;border-radius:7px;background:#075d60;color:#fff;font-size:11px;font-weight:700; }
+.password-change-form>button:disabled,.password-reset-row>button:disabled,.password-flow-card button:disabled { opacity:.65;cursor:wait; }
+.password-reset-row { display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding-top:15px;border-top:1px solid #f0f1f5; }
+.password-reset-row>span { display:grid;gap:4px; }
+.password-reset-row b { color:#293a3c;font-size:11px; }
+.password-reset-row small { color:#899697;font-size:10px; }
+.password-reset-row>button { background:#e8f4f1;color:#075d60; }
+.password-security-error,.password-security-notice { margin:12px 0 0;font-size:11px; }
+.password-security-error { color:#b42336; }.password-security-notice { color:#08764f; }
+.password-flow-page { display:grid;min-height:100vh;place-items:center;padding:24px;background:#f4f7f6;font-family:'DM Sans',sans-serif; }
+.password-flow-card { width:min(440px,100%);padding:30px;border:1px solid #e0e9e6;border-radius:16px;background:#fff;box-shadow:0 12px 35px #142f2612; }
+.password-flow-eyebrow { color:#087176;font-size:9px;font-weight:700;letter-spacing:1.1px; }
+.password-flow-card h1 { margin:8px 0;color:#173c3c;font:700 23px Manrope,sans-serif; }
+.password-flow-card>p { margin:0 0 20px;color:#778685;font-size:12px;line-height:1.6; }
+.password-flow-card form { display:grid;gap:13px; }
+.password-flow-card form>button { margin-top:4px; }
+.password-flow-card>a { display:inline-block;margin-top:17px;color:#087176;font-size:11px;font-weight:600;text-decoration:none; }
+.change-password-page { max-width:680px;margin:0 auto; }
+.change-password-heading { display:flex;align-items:center;justify-content:space-between;gap:16px;margin:3px 0 18px; }
+.change-password-heading>div>span { color:#087176;font-size:9px;font-weight:700;letter-spacing:1.1px; }
+.change-password-heading h2 { margin:5px 0;color:#173c3c;font:700 23px Manrope,sans-serif; }
+.change-password-heading p { margin:0;color:#7f8d8b;font-size:11px; }
+.change-password-heading>a,.change-password-actions>a { color:#087176;font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap; }
+.change-password-form { display:grid;gap:14px; }
+.change-password-form input { width:100%;height:40px;padding:0 11px;border:1px solid #e0e5e9;border-radius:7px;background:#fff;color:#24343a;font:inherit;outline:none; }
+.change-password-form input:focus { border-color:#168d78;box-shadow:0 0 0 3px #168d781c; }
+.password-input-field { position:relative; }
+.password-input-field input { padding-right:42px; }
+.password-input-toggle { position:absolute;right:7px;bottom:5px;display:grid;width:29px;height:29px;place-items:center;padding:0;border:0;border-radius:5px;background:transparent;color:#687b78; }
+.password-input-toggle:hover { background:#eaf3f1;color:#075d60; }
+.password-input-toggle svg { width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+.change-password-actions { display:flex;justify-content:flex-end;align-items:center;gap:14px;margin-top:4px; }
+.change-password-actions>button { min-height:39px;padding:0 15px;border:0;border-radius:7px;background:#075d60;color:#fff;font-size:11px;font-weight:700; }
+@media(max-width:900px) { .profile-cards-grid { grid-template-columns:1fr; } }
+@media(max-width:700px) { .password-security-card { padding:18px; }.password-change-form { grid-template-columns:1fr; }.password-reset-row,.password-action-row { align-items:flex-start;flex-direction:column; }.password-reset-row>button,.password-action-row>a { width:100%;text-align:center; }.change-password-heading { align-items:flex-start;flex-direction:column; }.password-flow-card { padding:23px; } }
+.role-unit-manager .unit-dashboard { max-width: 1500px; margin: 0 auto; color: #182b2d; }
+.unit-welcome { display:flex;align-items:center;justify-content:space-between;gap:18px;margin:2px 0 20px }
+.unit-eyebrow { color:#668080;font-size:9px;font-weight:700;letter-spacing:1.2px }
+.unit-welcome h2 { margin:5px 0 4px;color:#173c3c;font:700 23px Manrope,sans-serif;letter-spacing:-.45px }
+.unit-welcome p { margin:0;color:#849394;font-size:11px }
+.unit-report-link { display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #dce6e4;border-radius:8px;background:#fff;color:#315b58;font-size:10px;font-weight:600;text-decoration:none }
+.unit-report-link svg { width:15px;height:15px }
+.unit-balance { position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:112px;overflow:hidden;padding:20px 24px;border-radius:14px;background:linear-gradient(110deg,#075d60,#087176);color:#fff }
+.unit-balance>div:first-child { position:relative;z-index:1;display:grid;gap:5px }
+.unit-balance>div:first-child>span { color:#c3e0dc;font-size:10px }
+.unit-balance strong { font-size:20px;font-weight:600;letter-spacing:-.3px }
+.unit-balance small { display:flex;align-items:center;gap:6px;margin-top:2px;color:#b7e2d2;font-size:9px }
+.unit-balance small i { width:6px;height:6px;border-radius:50%;background:#23d49a;box-shadow:0 0 0 3px #23d49a26 }
+.unit-balance-actions { position:relative;z-index:1;display:flex;gap:8px }
+.unit-balance-actions a { padding:9px 12px;border:1px solid #ffffff38;border-radius:8px;background:#ffffff15;color:#fff;font-size:10px;font-weight:600;text-decoration:none }
+.unit-balance-actions a:first-child { border-color:#00c98d;background:#00c98d }
+.unit-balance-pattern { position:absolute;width:210px;height:170px;right:30%;top:8px;border:1px solid #ffffff12;border-radius:24px;transform:rotate(-18deg);box-shadow:25px 22px 0 -1px #075d60,26px 23px 0 0 #ffffff12,50px 44px 0 -1px #075d60,51px 45px 0 0 #ffffff12 }
+.unit-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:14px 0 }
+.unit-stats article { display:flex;align-items:center;gap:13px;min-width:0;padding:16px;border:1px solid #e7eceb;border-radius:12px;background:#fff }
+.unit-stat-icon { display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border-radius:11px }
+.unit-stat-icon svg { width:19px;height:19px }
+.unit-stat-icon.teal { background:#e5f3f1;color:#087176 }.unit-stat-icon.green { background:#e3f7ef;color:#16a477 }.unit-stat-icon.blue { background:#e9f2f5;color:#38859a }
+.unit-stats article>div { display:grid;min-width:0;gap:3px }
+.unit-stats article small { color:#087176;font-size:12px;font-weight:700 }
+.unit-stats article strong { overflow:hidden;color:#193638;font-size:16px;font-weight:700;letter-spacing:-.4px;text-overflow:ellipsis;white-space:nowrap }
+.unit-stats article strong em { color:#8c9998;font-size:9px;font-style:normal;font-weight:500;letter-spacing:0 }
+.unit-stat-note { overflow:hidden;color:#9aa5a4;font-size:8px;text-overflow:ellipsis;white-space:nowrap }
+.unit-lower-grid { display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.9fr);gap:14px;align-items:start }
+.unit-panel { min-width:0;overflow:hidden;border:1px solid #e7eceb;border-radius:12px;background:#fff }
+.unit-panel>header { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 17px 13px;border-bottom:1px solid #eef1f0 }
+.unit-panel>header h3 { display:flex;align-items:center;gap:8px;margin:0;color:#243b3c;font-size:12px;font-weight:700 }
+.unit-panel>header h3 svg { width:16px;height:16px;color:#168d78 }
+.unit-panel>header p { margin:4px 0 0;color:#99a3a2;font-size:9px }
+.unit-panel>header>a { color:#23786f;font-size:9px;font-weight:600;text-decoration:none;white-space:nowrap }
+.unit-panel>header>a span { margin-left:3px }
+.unit-table-wrap { overflow-x:auto }
+.unit-activity table { width:100%;border-collapse:collapse;text-align:left;white-space:nowrap }
+.unit-activity th { height:32px;padding:0 10px;color:#9aa5a4;font-size:8px;font-weight:700;letter-spacing:.55px }
+.unit-activity th:first-child,.unit-activity td:first-child { padding-left:16px }
+.unit-activity td { height:51px;padding:0 10px;border-top:1px solid #f0f2f1;color:#899493;font-size:9px }
+.unit-activity td:first-child { display:flex;align-items:center;gap:9px;color:#354747 }
+.unit-activity td:first-child b { font-weight:600 }
+.unit-avatar { display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#e9f5f1;color:#217d6b;font-size:8px;font-weight:700 }
+.unit-status { display:inline-block;padding:4px 7px;border-radius:20px;background:#e8f6ef;color:#21835f;font-size:8px;font-weight:600 }
+.unit-status.waiting { background:#fff4e5;color:#b77c22 }
+.unit-shortcut-list { padding:2px 15px 5px }
+.unit-shortcut-list>a { display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f0f2f1;color:inherit;text-decoration:none }
+.unit-shortcut-list>a:last-child { border-bottom:0 }
+.unit-shortcut-icon { display:grid;place-items:center;flex:0 0 31px;width:31px;height:31px;border-radius:9px;background:#eaf5f2;color:#16816f }
+.unit-shortcut-icon svg { width:16px;height:16px }
+.unit-shortcut-list>a>span:nth-child(2) { display:grid;gap:3px;min-width:0 }
+.unit-shortcut-list b { color:#304344;font-size:9px;font-weight:600 }
+.unit-shortcut-list small { color:#98a2a1;font-size:8px }
+.unit-shortcut-list>a>i { margin-left:auto;color:#8fa19d;font-size:12px;font-style:normal }
+@media(max-width:900px) { .unit-lower-grid { grid-template-columns:1fr } }
+@media(max-width:650px) { .unit-welcome{align-items:flex-start;flex-direction:column}.unit-welcome h2{font-size:20px}.unit-report-link{align-self:stretch;justify-content:center}.unit-balance{align-items:flex-start;flex-direction:column;padding:18px}.unit-balance-actions{width:100%}.unit-balance-actions a{flex:1;text-align:center}.unit-stats{grid-template-columns:1fr;gap:9px}.unit-stats article{padding:13px}.unit-panel>header{padding:14px} }
+
+/* Keep Project Manager screens on the Unit Manager visual theme. */
+.role-project-manager { color:#182b2d !important;background:#f5f7f8 !important; }
+.role-project-manager .main-content,.role-project-manager .page-wrap { color:#182b2d !important;background:#f5f7f8 !important;font-family:'DM Sans',sans-serif; }
+.role-project-manager .main-content :not(svg):not(path) { font-family:inherit; }
+.role-project-manager .sidebar { background:#fff !important;border-color:#e7eceb !important;filter:none !important; }
+.role-project-manager .sidebar>.workspace { display:none !important; }
+.role-project-manager .sidebar .brand,.role-project-manager .sidebar .brand-light,.role-project-manager .sidebar .nav-item { color:#273c3b !important; }
+.role-project-manager .sidebar .brand small { color:#718180 !important; }
+.role-project-manager .sidebar .brand-mark { background:#087176 !important; }
+.role-project-manager .sidebar .nav-item:hover,.role-project-manager .sidebar .nav-item.active { color:#075d60 !important;background:#e5f3f1 !important;border-color:#d5e9e4 !important;box-shadow:none !important; }
+.role-project-manager .sidebar .nav-icon { background:transparent !important;color:#087176 !important;stroke:#087176 !important; }
+.role-project-manager .sidebar .nav-icon { width:18px !important;height:18px !important;flex:0 0 18px !important;padding:0 !important; }
+.role-project-manager .sidebar .nav-item.active .nav-icon,.role-project-manager .sidebar .nav-item:hover .nav-icon { color:#075d60 !important;stroke:#075d60 !important; }
+.role-project-manager .topbar { background:#fff !important;border-color:#e7eceb !important;box-shadow:none !important; }
+.role-project-manager .header-page-title,.role-project-manager .profile-copy b { color:#182b2d !important; }
+.role-project-manager .profile-copy small { color:#718180 !important; }
+.role-project-manager .topbar .profile-avatar { background:linear-gradient(110deg,#075d60,#087176) !important;color:#fff !important;box-shadow:0 4px 12px #075d6040; }
+.role-project-manager .main-content :is(h1,h2,h3,strong,b) { color:#111 !important; }
+.role-project-manager .pm-analytics-dashboard { color:#182b2d !important;background:#f5f7f8 !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat,.role-project-manager .pm-analytics-dashboard .analytics-panel,.role-project-manager .main-content .data-table-panel { background:#fff !important;border:1px solid #e7eceb !important;border-radius:12px !important;box-shadow:0 5px 18px #142f2608 !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-heading h2,.role-project-manager .pm-analytics-dashboard .analytics-stat-copy strong,.role-project-manager .pm-analytics-dashboard .overview-table td,.role-project-manager .pm-analytics-dashboard .overview-table th { color:#111 !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-copy>span,.role-project-manager .pm-analytics-dashboard .analytics-stat-copy small,.role-project-manager .pm-analytics-dashboard .pm-panel-caption,.role-project-manager .pm-analytics-dashboard .bar-axis,.role-project-manager .pm-analytics-dashboard .bar-column span { color:#718180 !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-icon { background:#e5f3f1 !important;color:#087176 !important;border:1px solid #d5e9e4 !important; }
+.role-project-manager .pm-analytics-dashboard .analytics-stat-icon svg { color:#087176 !important; }
+.role-project-manager .pm-analytics-dashboard .bar-column i { background:linear-gradient(180deg,#08a987,#075d60) !important;box-shadow:0 4px 10px #0871762e !important; }
+.role-project-manager .pm-analytics-dashboard .pie-chart { background:conic-gradient(#075d60 0 58%,#0c9878 58% 85%,#b9dcd2 85% 100%) !important; }
+.role-project-manager .pm-analytics-dashboard .pie-chart::after { background:#fff !important; }
+.role-project-manager .pm-analytics-dashboard .pie-label,.role-project-manager .pm-analytics-dashboard .pie-legend,.role-project-manager .pm-analytics-dashboard .pie-legend b { color:#193638 !important; }
+.role-project-manager .pm-analytics-dashboard .legend-staff { background:#075d60 !important; }.role-project-manager .pm-analytics-dashboard .legend-supervisor { background:#0c9878 !important; }.role-project-manager .pm-analytics-dashboard .legend-admin { background:#b9dcd2 !important; }
+.role-project-manager .pm-analytics-dashboard .overview-table { font-family:'DM Sans',sans-serif;font-size:11px; }
+.role-project-manager .pm-analytics-dashboard .overview-table th { background:#f3f7f6 !important;font-size:9px; }
+.role-project-manager .pm-analytics-dashboard .overview-table td { border-color:#edf1f0 !important;font-size:11px; }
+.role-project-manager .pm-analytics-dashboard .status-pill { background:#e5f3f1 !important;color:#075d60 !important; }.role-project-manager .pm-analytics-dashboard .status-pill.pending { background:#fff3e2 !important;color:#805917 !important; }
+.role-project-manager .pm-analytics-dashboard .pm-line-stroke { stroke:#075d60 !important; }.role-project-manager .pm-analytics-dashboard .pm-chart-point { stroke:#075d60 !important;fill:#fff !important; }.role-project-manager .pm-analytics-dashboard .pm-chart-gridline { stroke:#e2eae8 !important; }
+.role-project-manager .profile-eyebrow,.role-project-manager .profile-role-label { color:#087176 !important; }
+.role-project-manager .profile-hero-card { border-color:#07563b !important;background:linear-gradient(115deg,#064b36 0%,#075d40 65%,#0b704e 100%) !important; }
+.role-project-manager .profile-hero-decoration { border-color:#ffffff24 !important;box-shadow:0 0 0 24px #ffffff0a,0 0 0 48px #ffffff08 !important; }
+.role-project-manager .profile-role-label { color:#bcebd6 !important; }.role-project-manager .profile-page-heading h3 { color:#fff !important; }.role-project-manager .profile-page-heading p { color:#c7e6d6 !important; }
+.role-project-manager .profile-page-avatar { border-color:#d8f2e5 !important;background:linear-gradient(145deg,#bcebd6,#75c99c) !important;color:#064b36 !important;box-shadow:0 6px 16px #003a2640 !important; }
+.role-project-manager .profile-status { border-color:#cde9de !important;background:#f1faf5 !important;color:#257d5a !important; }
+.role-project-manager .profile-status i,.role-project-manager .profile-active-value i { background:#168d78 !important; }
+.role-project-manager .profile-workspace-chip { border-color:#d8e9e6 !important; }.role-project-manager .profile-workspace-icon,.role-project-manager .profile-info-icon { background:#e5f3f1 !important;color:#087176 !important; }
+.role-project-manager .profile-logout-button { border-color:#cfe5e1 !important;background:#f2f9f7 !important;color:#087176 !important; }
+.role-unit-manager .main-content .data-add-button,.role-project-manager .main-content .data-add-button { border-color:#075d60 !important;background:#075d60 !important;color:#fff !important; }
+.role-unit-manager .main-content .data-add-button:hover,.role-project-manager .main-content .data-add-button:hover { border-color:#064b4d !important;background:#064b4d !important;color:#fff !important; }
+

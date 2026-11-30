@@ -1,20 +1,19 @@
-import React from 'react'
-import { NavLink } from 'react-router-dom'
-import { useState } from 'react'
+import React, { useState } from 'react';
+import { NavLink } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
 
 const userLinks = [
   ['Drivers', 'delivery-agents'],
   ['Project Managers', 'supervisors'],
   ['Unit Managers', 'staff'],
-]
-
+];
 const serviceLinks = [
   ['Dmart', 'dmart'],
   ['Ramco Cement Limited', 'ramco-cement-limited'],
   ['Hostel Services', 'hostel-services'],
   ['TBS Service', 'tbs-service'],
-]
-
+];
 const iconPaths: Record<string, string> = {
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -27,38 +26,58 @@ const iconPaths: Record<string, string> = {
   leaves: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
   attendance: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   notification: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
-  logout: '<path d="M10 17l5-5-5-5M15 12H3M21 19V5a2 2 0 0 0-2-2h-6"/>',
-}
+};
 
 function Icon({ name }: { name: string }) {
-  return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconPaths[name] ?? iconPaths.users }} />
+  return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconPaths[name] ?? iconPaths.users }} />;
 }
 
 export function Sidebar() {
-  const [usersOpen, setUsersOpen] = useState(false)
-  const [servicesOpen, setServicesOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  const [usersOpen, setUsersOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const role = useSelector((state: RootState) => state.auth.user?.role);
+  const isProjectManager = role === 'project_manager';
+  const isUnitManager = role === 'unit_manager';
 
   return (
     <aside className={`sidebar${collapsed ? ' sidebar-collapsed' : ''}`} id="sidebar">
-      <button className="brand" type="button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)}><span className="brand-mark">↗</span><span>transfort<span className="brand-light">hub</span><small>MOVE WITH CONFIDENCE</small></span></button>
-      <div className="workspace"><span><b>TTransfortHub</b><small>Business workspace</small></span></div>
+      <button className="brand" type="button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => setCollapsed((value) => !value)}><span className="brand-mark">T</span><span>transfort<span className="brand-light">hub</span><small>MOVE WITH CONFIDENCE</small></span></button>
+      <div className="workspace"><span><b>TransfortHub</b><small>{isProjectManager ? 'Project workspace' : 'Business workspace'}</small></span></div>
       <nav aria-label="Main navigation">
         <NavLink end className="nav-item" to="/"><Icon name="dashboard" />Dashboard</NavLink>
-        <button className="nav-item nav-group-toggle" type="button" aria-expanded={usersOpen} onClick={() => setUsersOpen((open) => !open)}><Icon name="users" />Users <span className="nav-chevron">{usersOpen ? '−' : '+'}</span></button>
-        {usersOpen && <div className="nav-submenu">{userLinks.map(([label, path]) => <NavLink className="nav-item nav-subitem" to={`/users/${path}`} key={path}>{label}</NavLink>)}</div>}
-        <button className="nav-item nav-group-toggle" type="button" aria-expanded={servicesOpen} onClick={() => setServicesOpen((open) => !open)}><Icon name="services" />Services <span className="nav-chevron">{servicesOpen ? '−' : '+'}</span></button>
-        {servicesOpen && <div className="nav-submenu">{serviceLinks.map(([label, path]) => <NavLink className="nav-item nav-subitem" to={`/services/${path}`} key={path}>{label}</NavLink>)}</div>}
-        <NavLink className="nav-item" to="/payments"><Icon name="payments" />Payments</NavLink>
-        <NavLink className="nav-item" to="/invoices"><Icon name="invoices" />Invoices</NavLink>
-        <NavLink className="nav-item" to="/documents"><Icon name="documents" />Documents</NavLink>
-        <NavLink className="nav-item" to="/leaves"><Icon name="leaves" />Leaves</NavLink>
-        <NavLink className="nav-item" to="/attendances"><Icon name="attendance" />Attendances</NavLink>
+        {isProjectManager ? (
+          <>
+            <NavLink className="nav-item" to="/users"><Icon name="users" />Unit Managers</NavLink>
+            <NavLink className="nav-item" to="/leaves"><Icon name="leaves" />Leaves</NavLink>
+            <NavLink className="nav-item" to="/documents"><Icon name="documents" />Documents</NavLink>
+            <NavLink className="nav-item" to="/invoices"><Icon name="invoices" />Invoices</NavLink>
+          </>
+        ) : isUnitManager ? (
+          <>
+            <NavLink className="nav-item" to="/users/delivery-agents"><Icon name="users" />Drivers</NavLink>
+            <NavLink className="nav-item" to="/payments"><Icon name="payments" />Payments</NavLink>
+            <NavLink className="nav-item" to="/leaves"><Icon name="leaves" />Leaves</NavLink>
+            <NavLink className="nav-item" to="/attendances"><Icon name="attendance" />Attendances</NavLink>
+            <NavLink className="nav-item" to="/invoices"><Icon name="invoices" />Invoices</NavLink>
+          </>
+        ) : (
+          <>
+            <button className="nav-item nav-group-toggle" type="button" aria-expanded={usersOpen} onClick={() => setUsersOpen((open) => !open)}><Icon name="users" />Users <span className="nav-chevron">{usersOpen ? '−' : '+'}</span></button>
+            {usersOpen && <div className="nav-submenu">{userLinks.map(([label, path]) => <NavLink className="nav-item nav-subitem" to={`/users/${path}`} key={path}>{label}</NavLink>)}</div>}
+            <button className="nav-item nav-group-toggle" type="button" aria-expanded={servicesOpen} onClick={() => setServicesOpen((open) => !open)}><Icon name="services" />Services <span className="nav-chevron">{servicesOpen ? '−' : '+'}</span></button>
+            {servicesOpen && <div className="nav-submenu"><NavLink className="nav-item nav-subitem" to="/services">All Services</NavLink>{serviceLinks.map(([label, path]) => <NavLink className="nav-item nav-subitem" to={`/services/${path}`} key={path}>{label}</NavLink>)}</div>}
+            <NavLink className="nav-item" to="/payments"><Icon name="payments" />Payments</NavLink>
+            <NavLink className="nav-item" to="/invoices"><Icon name="invoices" />Invoices</NavLink>
+            <NavLink className="nav-item" to="/documents"><Icon name="documents" />Documents</NavLink>
+            <NavLink className="nav-item" to="/leaves"><Icon name="leaves" />Leaves</NavLink>
+            <NavLink className="nav-item" to="/attendances"><Icon name="attendance" />Attendances</NavLink>
+          </>
+        )}
         <NavLink className="nav-item" to="/reports"><Icon name="reports" />Reports</NavLink>
         <NavLink className="nav-item" to="/notifications"><Icon name="notification" />Notifications</NavLink>
         <NavLink className="nav-item" to="/settings"><Icon name="settings" />Settings</NavLink>
       </nav>
     </aside>
-  )
+  );
 }
-

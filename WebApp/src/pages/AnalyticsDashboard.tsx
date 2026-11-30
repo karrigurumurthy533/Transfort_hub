@@ -1,11 +1,15 @@
-import React from 'react'
+import React from 'react';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
+import { ProjectManagerDashboard } from './ProjectManagerDashboard';
+import { UnitManagerDashboard } from './UnitManagerDashboard';
 import { Link } from 'react-router-dom'
 
 const metrics = [
   { label: 'Total Users', value: '2,480', change: '12.5%', icon: 'users', tone: 'blue' },
   { label: 'Total Services', value: '148', change: '8.2%', icon: 'bus', tone: 'sky' },
-  { label: 'Total Revenue', value: '₹4,82,500', change: '15.8%', icon: 'wallet', tone: 'cyan' },
-  { label: 'Pending Payments', value: '₹28,400', change: '12 pending', icon: 'clock', tone: 'amber' },
+  { label: 'Total Revenue', value: 'â‚¹4,82,500', change: '15.8%', icon: 'wallet', tone: 'cyan' },
+  { label: 'Pending Payments', value: 'â‚¹28,400', change: '12 pending', icon: 'clock', tone: 'amber' },
   { label: 'Active Staff', value: '86', change: '5.4%', icon: 'staff', tone: 'mint' },
 ]
 
@@ -37,19 +41,23 @@ function Icon({ name }: { name: string }) {
 }
 
 export function AnalyticsDashboard() {
+  const role = useSelector((state: RootState) => state.auth.user?.role);
+  if (role === 'project_manager') return <ProjectManagerDashboard />;
+  if (role === 'unit_manager') return <UnitManagerDashboard />;
+
   return <div className="analytics-dashboard">
-    <section className="analytics-stats" aria-label="Workspace statistics">{metrics.map((metric) => <article className={`analytics-stat ${metric.tone}`} key={metric.label}><div className="analytics-stat-icon"><Icon name={metric.icon}/></div><div className="analytics-stat-copy"><span>{metric.label}</span><strong>{metric.value}</strong><small className={metric.tone === 'amber' ? 'warning-text' : ''}>{metric.tone === 'amber' ? '' : '↑ '}{metric.change}</small></div></article>)}</section>
+    <section className="analytics-stats" aria-label="Workspace statistics">{metrics.map((metric) => <article className={`analytics-stat ${metric.tone}`} key={metric.label}><div className="analytics-stat-icon"><Icon name={metric.icon}/></div><div className="analytics-stat-copy"><span>{metric.label}</span><strong>{metric.value}</strong><small className={metric.tone === 'amber' ? 'warning-text' : ''}>{metric.tone === 'amber' ? '' : 'â†‘ '}{metric.change}</small></div></article>)}</section>
 
     <section className="analytics-middle">
       <article className="analytics-panel revenue-panel"><header className="analytics-heading"><h2><Icon name="chart"/>Monthly Revenue</h2><select defaultValue="Last 6 Months" aria-label="Revenue chart period"><option>Last 6 Months</option><option>This Year</option></select></header><div className="bar-chart"><div className="bar-axis"><span>100K</span><span>80K</span><span>60K</span><span>40K</span><span>20K</span><span>0K</span></div><div className="bar-plot">{monthlyRevenue.map(([month, value]) => <div className="bar-column" key={month}><b>{value}K</b><i style={{ height: `${Number(value) * 1.75}px` }}/><span>{month}</span></div>)}</div></div></article>
       <article className="analytics-panel distribution-panel"><header className="analytics-heading"><h2><Icon name="pie"/>User Distribution</h2></header><div className="distribution-content"><div className="pie-chart"><span className="pie-label pie-label-one">60%</span><span className="pie-label pie-label-two">28%</span><span className="pie-label pie-label-three">12%</span></div><div className="pie-legend"><span><i className="legend-staff"/>Staff <b>60%</b></span><span><i className="legend-supervisor"/>Supervisor <b>28%</b></span><span><i className="legend-admin"/>Admin <b>12%</b></span></div></div></article>
-      <article className="analytics-panel quick-panel"><header className="analytics-heading"><h2><span className="quick-bolt">ϟ</span>Quick Actions</h2></header><div className="analytics-quick-grid"><QuickAction to="/users/staff" icon="staff" label="Add User"/><QuickAction to="/services/dmart" icon="bus" label="Add Service"/><QuickAction to="/reports" icon="file" label="View Reports"/><QuickAction to="/payments" icon="wallet" label="Payments"/></div></article>
+      <article className="analytics-panel quick-panel"><header className="analytics-heading"><h2><span className="quick-bolt">ÏŸ</span>Quick Actions</h2></header><div className="analytics-quick-grid"><QuickAction to="/users/staff" icon="staff" label="Add User"/><QuickAction to="/services/dmart" icon="bus" label="Add Service"/><QuickAction to="/reports" icon="file" label="View Reports"/><QuickAction to="/payments" icon="wallet" label="Payments"/></div></article>
     </section>
 
     <section className="analytics-bottom">
-      <article className="analytics-panel users-panel"><header className="analytics-heading"><h2><Icon name="users"/>Recent Users</h2><Link to="/users/staff">View All →</Link></header><div className="table-scroll"><table className="overview-table"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Joined On</th></tr></thead><tbody>{users.map(([initials, name, role, status, joined]) => <tr key={initials}><td><span className="user-initials">{initials}</span>{name}</td><td>{role}</td><td><span className={`status-pill ${status.toLowerCase()}`}>{status}</span></td><td>{joined}</td></tr>)}</tbody></table></div></article>
-      <article className="analytics-panel activities-panel"><header className="analytics-heading"><h2><Icon name="bell"/>Recent Activities</h2><Link to="/reports">View All →</Link></header><Activity icon="users" title="New staff registered" time="10 minutes ago" status="Completed"/><Activity icon="bus" title="New service added" time="25 minutes ago" status="Completed"/><Activity icon="wallet" title="Payment received" time="1 hour ago" status="Success"/><Activity icon="calendar" title="Leave request submitted" time="2 hours ago" status="Pending"/></article>
-      <article className="analytics-panel schedule-panel"><header className="analytics-heading"><h2><Icon name="calendar"/>Upcoming Schedules</h2><Link to="/services/dmart">View All →</Link></header><table className="overview-table schedule-table"><thead><tr><th>Date</th><th>Service</th><th>Status</th></tr></thead><tbody><tr><td>Nov 25, 2025</td><td>City Route A</td><td><span className="status-pill active">On Time</span></td></tr><tr><td>Nov 26, 2025</td><td>Airport Shuttle</td><td><span className="status-pill active">On Time</span></td></tr><tr><td>Nov 27, 2025</td><td>Intercity Bus</td><td><span className="status-pill pending">Pending</span></td></tr></tbody></table></article>
+      <article className="analytics-panel users-panel"><header className="analytics-heading"><h2><Icon name="users"/>Recent Users</h2><Link to="/users/staff">View All â†’</Link></header><div className="table-scroll"><table className="overview-table"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Joined On</th></tr></thead><tbody>{users.map(([initials, name, role, status, joined]) => <tr key={initials}><td><span className="user-initials">{initials}</span>{name}</td><td>{role}</td><td><span className={`status-pill ${status.toLowerCase()}`}>{status}</span></td><td>{joined}</td></tr>)}</tbody></table></div></article>
+      <article className="analytics-panel activities-panel"><header className="analytics-heading"><h2><Icon name="bell"/>Recent Activities</h2><Link to="/reports">View All â†’</Link></header><Activity icon="users" title="New staff registered" time="10 minutes ago" status="Completed"/><Activity icon="bus" title="New service added" time="25 minutes ago" status="Completed"/><Activity icon="wallet" title="Payment received" time="1 hour ago" status="Success"/><Activity icon="calendar" title="Leave request submitted" time="2 hours ago" status="Pending"/></article>
+      <article className="analytics-panel schedule-panel"><header className="analytics-heading"><h2><Icon name="calendar"/>Upcoming Schedules</h2><Link to="/services/dmart">View All â†’</Link></header><table className="overview-table schedule-table"><thead><tr><th>Date</th><th>Service</th><th>Status</th></tr></thead><tbody><tr><td>Nov 25, 2025</td><td>City Route A</td><td><span className="status-pill active">On Time</span></td></tr><tr><td>Nov 26, 2025</td><td>Airport Shuttle</td><td><span className="status-pill active">On Time</span></td></tr><tr><td>Nov 27, 2025</td><td>Intercity Bus</td><td><span className="status-pill pending">Pending</span></td></tr></tbody></table></article>
     </section>
   </div>
 }

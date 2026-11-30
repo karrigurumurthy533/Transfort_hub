@@ -1,0 +1,35 @@
+import { axiosInstance } from './axiosInstance';
+
+export async function signInApi(credentials) {
+  const response = await axiosInstance.post('/user/signin', credentials);
+  return response.data;
+}
+
+export async function signOutApi() {
+  await axiosInstance.post('/user/signout');
+}
+
+export async function createProjectManagerApi(payload) {
+  const response = await axiosInstance.post('/user/project-managers', payload);
+  return response.data;
+}
+
+export async function createUnitManagerApi(payload) {
+  const response = await axiosInstance.post('/user/unit-managers', payload);
+  return response.data;
+}
+
+export async function changePasswordApi(payload) {
+  const response = await axiosInstance.post('/user/change-password', payload);
+  return response.data;
+}
+
+export async function requestPasswordResetApi(email) {
+  const response = await axiosInstance.post('/user/password-reset/request', { email });
+  return response.data;
+}
+
+export async function resetPasswordApi(payload) {
+  const response = await axiosInstance.post('/user/password-reset/confirm', payload);
+  return response.data;
+}

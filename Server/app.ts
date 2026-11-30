@@ -24,7 +24,7 @@ app.use(cors({
     callback(error);
   },
 }));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use((req, res, next) => {
   const requestId = req.get('x-request-id') || crypto.randomUUID();

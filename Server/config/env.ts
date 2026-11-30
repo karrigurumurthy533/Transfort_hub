@@ -1,4 +1,4 @@
-﻿import path from 'node:path';
+import path from 'node:path';
 import dotenv from 'dotenv';
 
 dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
@@ -17,8 +17,17 @@ const env = {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
+  webAppUrl: process.env.WEB_APP_URL || 'http://localhost:5173',
   databaseUrl: process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET || '',
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: numberFromEnv('SMTP_PORT', 587),
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER || '',
+    password: process.env.SMTP_PASSWORD || '',
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || '',
+  },
   database: {
     host: process.env.DB_HOST || 'localhost',
     port: numberFromEnv('DB_PORT', 5432),
