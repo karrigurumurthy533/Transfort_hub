@@ -1630,14 +1630,25 @@ body { color: #14213b; background: #f4f7fb; }
 .role-unit-manager .main-content .data-add-button,.role-project-manager .main-content .data-add-button { border-color:#075d60 !important;background:#075d60 !important;color:#fff !important; }
 .role-unit-manager .main-content .data-add-button:hover,.role-project-manager .main-content .data-add-button:hover { border-color:#064b4d !important;background:#064b4d !important;color:#fff !important; }
 
-/* Admin dashboard uses the same blue accent throughout. */
-.role-admin .sidebar { background:linear-gradient(165deg,#123c68 0%,#10365f 62%,#0c2d50 100%) !important; }
-.role-admin .sidebar .brand-mark { background:#175fbb !important;color:#fff !important; }
-.role-admin .sidebar .nav-item.active { background:linear-gradient(100deg,#287bd3,#175fbb) !important; }
-.role-admin .sidebar .nav-icon { color:#fff !important;stroke:#fff !important; }
+/* Admin screens use the same light blue palette as sign-in. */
+.role-admin,.role-admin .main-content,.role-admin .page-wrap { background:#f2f6fc !important;color:#142b4d !important; }
+.role-admin .sidebar { background:#fff !important;border-right:1px solid #dce6f5 !important; }
+.role-admin .sidebar .brand,.role-admin .sidebar .brand-light,.role-admin .sidebar .nav-item { color:#17395f !important; }
+.role-admin .sidebar .brand-mark { background:#3288e8 !important;color:#fff !important; }
+.role-admin .sidebar .nav-item.active,.role-admin .sidebar .nav-item:hover { background:#e7effd !important;color:#155bb3 !important;box-shadow:none !important; }
+.role-admin .sidebar .nav-icon,.role-admin .sidebar .nav-item.active .nav-icon { background:transparent !important;color:#155bb3 !important;stroke:#155bb3 !important; }
+.role-admin .topbar { background:#fff !important;border-color:#dce6f5 !important; }
+.role-admin .searchbox { background:#e7effd !important;border-color:#d5e2f6 !important; }
 .role-admin .notification-button,.role-admin .profile-caret { color:#175fbb !important; }
 .role-admin .topbar .profile-avatar { background:#175fbb !important;color:#fff !important;box-shadow:0 4px 12px #175fbb30 !important; }
+.role-admin .analytics-dashboard .analytics-stat.blue,.role-admin .analytics-dashboard .analytics-stat.sky,.role-admin .analytics-dashboard .analytics-stat.cyan,.role-admin .analytics-dashboard .analytics-stat.amber { --stat-color:#155bb3;--stat-pale:#e7effd; }
 .role-admin .analytics-dashboard .analytics-stat-copy small { color:#175fbb; }
-.role-admin .analytics-dashboard .analytics-quick-action:nth-child(3) { background:#eaf3fc;color:#075493; }
-.role-admin .analytics-dashboard .status-pill:not(.pending) { background:#e7f0ff;color:#175fbb; }
+.role-admin .analytics-dashboard .analytics-heading h2 svg,.role-admin .analytics-dashboard .analytics-heading>a { color:#155bb3; }
+.role-admin .analytics-dashboard .bar-column i,.role-admin .analytics-dashboard .bar-column:nth-child(2n) i,.role-admin .analytics-dashboard .bar-column:nth-child(3n) i { background:linear-gradient(180deg,#3889e8,#155bb3);box-shadow:0 3px 8px #155bb328; }
+.role-admin .analytics-dashboard .pie-chart { background:conic-gradient(#155bb3 0 60%,#3288e8 60% 88%,#a9cafa 88% 100%); }
+.role-admin .analytics-dashboard .pie-legend i,.role-admin .analytics-dashboard .pie-legend span:nth-child(2) i,.role-admin .analytics-dashboard .pie-legend span:nth-child(3) i { background:#155bb3; }
+.role-admin .analytics-dashboard .analytics-quick-action,.role-admin .analytics-dashboard .analytics-quick-action:nth-child(n) { background:#e7effd;color:#155bb3; }
+.role-admin .analytics-dashboard .analytics-quick-action:hover { background:#d5e5fb; }
+.role-admin .analytics-dashboard .status-pill:not(.pending),.role-admin .analytics-dashboard .status-pill.pending { background:#e7effd;color:#155bb3; }
+.role-admin .main-content .data-add-button,.role-admin .main-content .button-primary { border-color:#1c67c5 !important;background:linear-gradient(100deg,#3288e8,#155bb3) !important;color:#fff !important; }
 
