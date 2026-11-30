@@ -29,6 +29,9 @@ export async function sendUserCredentials(
     host,
     port,
     secure,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 25_000,
     ...(user && password ? { auth: { user, pass: password } } : {}),
   });
   const safeName = escapeHtml(fullName);
@@ -61,6 +64,9 @@ export async function sendPasswordResetLink(email: string, fullName: string, res
     host,
     port,
     secure,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 25_000,
     ...(user && password ? { auth: { user, pass: password } } : {}),
   });
   const safeName = escapeHtml(fullName);

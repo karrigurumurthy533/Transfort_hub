@@ -15,12 +15,12 @@ export async function signOutApi() {
 }
 
 export async function createProjectManagerApi(payload) {
-  const response = await axiosInstance.post('/user/project-managers', payload);
+  const response = await axiosInstance.post('/user/project-managers', payload, { timeout: 30000 });
   return response.data;
 }
 
 export async function createUnitManagerApi(payload) {
-  const response = await axiosInstance.post('/user/unit-managers', payload);
+  const response = await axiosInstance.post('/user/unit-managers', payload, { timeout: 30000 });
   return response.data;
 }
 

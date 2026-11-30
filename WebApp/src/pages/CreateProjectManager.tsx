@@ -29,7 +29,9 @@ export function CreateProjectManager() {
       setCreatedCode(response.user.user_code);
     } catch (requestError) {
       if (axios.isAxiosError<{ error?: { message?: string } }>(requestError)) {
-        setError(requestError.response?.data?.error?.message || 'Could not create the Project Manager. Check the email configuration and try again.');
+        setError(requestError.response?.data?.error?.message || (requestError.response
+          ? 'Could not create the Project Manager. Please check the submitted details and try again.'
+          : 'Could not reach the API. Check the production API URL, CORS settings, and server status.'));
       } else {
         setError('Could not create the Project Manager. Please try again.');
       }
