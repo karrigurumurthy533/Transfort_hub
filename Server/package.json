@@ -11,7 +11,8 @@
         "build": "tsc -p tsconfig.json",
         "start": "node dist/server.js",
         "dev": "tsx watch server.ts",
-        "migrate": "tsx scripts/migrate.ts"
+        "migrate": "tsx scripts/migrate.ts",
+        "smtp:check": "tsx scripts/checkSmtpConnectivity.ts"
     },
     "dependencies": {
         "cors": "^2.8.5",
@@ -20,6 +21,7 @@
         "helmet": "^8.1.0",
         "jsonwebtoken": "^9.0.3",
         "morgan": "^1.10.0",
+        "nodemailer": "^10.6.1",
         "pg": "^8.16.3"
     },
     "devDependencies": {
@@ -28,6 +30,7 @@
         "@types/jsonwebtoken": "^9.0.10",
         "@types/morgan": "^1.9.10",
         "@types/node": "^22.20.7",
+        "@types/nodemailer": "^8.0.2",
         "@types/pg": "^8.23.1",
         "tsx": "^4.23.15",
         "typescript": "^5.9.3"
