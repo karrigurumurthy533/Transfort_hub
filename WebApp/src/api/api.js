@@ -2,7 +2,12 @@ import { axiosInstance } from './axiosInstance';
 
 export async function signInApi(credentials) {
   const response = await axiosInstance.post('/user/signin', credentials);
-  return response.data;
+  const body = response.data;
+  const payload = body?.data && typeof body.data === 'object' ? body.data : body ?? {};
+  return {
+    ...payload,
+    access_token: payload.access_token ?? payload.accessToken ?? payload.token ?? payload.auth?.access_token ?? payload.auth?.token,
+  };
 }
 
 export async function signOutApi() {

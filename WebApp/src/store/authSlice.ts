@@ -32,7 +32,10 @@ export const signIn = createAsyncThunk<
 >('auth/signIn', async (credentials, { rejectWithValue }) => {
   try {
     const response = await signInApi(credentials);
-    if (!response.access_token) return rejectWithValue('Sign-in response did not include an access token.');
+    if (!response.access_token) {
+      const fields = Object.keys(response).join(', ') || 'empty response';
+      return rejectWithValue(`Sign-in API responded without an access token (fields: ${fields}). Check the deployed backend response.`);
+    }
     window.localStorage.setItem('transforthub-access-token', response.access_token);
     window.localStorage.setItem('transforthub-user', JSON.stringify(response.user));
     return { accessToken: response.access_token, user: response.user };
