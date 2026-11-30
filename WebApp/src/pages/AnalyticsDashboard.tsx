@@ -10,7 +10,7 @@ const metrics = [
   { label: 'Total Services', value: '148', change: '8.2%', icon: 'bus', tone: 'sky' },
   { label: 'Total Revenue', value: 'â‚¹4,82,500', change: '15.8%', icon: 'wallet', tone: 'cyan' },
   { label: 'Pending Payments', value: 'â‚¹28,400', change: '12 pending', icon: 'clock', tone: 'amber' },
-  { label: 'Active Staff', value: '86', change: '5.4%', icon: 'staff', tone: 'mint' },
+  { label: 'Active Staff', value: '86', change: '5.4%', icon: 'staff', tone: 'blue' },
 ]
 
 const monthlyRevenue = [

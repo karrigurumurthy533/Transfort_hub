@@ -41,7 +41,14 @@ export const signIn = createAsyncThunk<
     return { accessToken: response.access_token, user: response.user };
   } catch (error) {
     if (axios.isAxiosError<{ error?: { message?: string } }>(error)) {
-      return rejectWithValue(error.response?.data?.error?.message || 'Unable to sign in. Check the API connection and credentials.');
+      if (error.response) {
+        const message = error.response.data?.error?.message || error.response.statusText || 'Request failed';
+        return rejectWithValue(`Sign-in failed (${error.response.status}): ${message}`);
+      }
+      if (error.request) {
+        return rejectWithValue('The API did not respond. Check that the Render backend is running and VITE_API_BASE_URL is correct.');
+      }
+      return rejectWithValue(error.message || 'Could not send the sign-in request.');
     }
     return rejectWithValue('Unable to sign in. Please try again.');
   }

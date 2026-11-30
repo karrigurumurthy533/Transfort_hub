@@ -7,7 +7,9 @@ import type { RootState } from "./store/store";
 export function App() {
   const role = useSelector((state: RootState) => state.auth.user?.role);
   const className =
-    role === "project_manager"
+    role === "admin"
+      ? "role-admin"
+      : role === "project_manager"
       ? "role-project-manager"
       : role === "unit_manager"
         ? "role-unit-manager"
