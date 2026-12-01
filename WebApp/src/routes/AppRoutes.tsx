@@ -12,6 +12,7 @@ import { WorkspacePage } from '../pages/WorkspacePage';
 import { CreateProjectManager } from '../pages/CreateProjectManager';
 import { CreateUnitManager } from '../pages/CreateUnitManager';
 import { Services } from '../pages/Services';
+import { CreateService } from '../pages/CreateService';
 import { ForgotPassword } from '../pages/ForgotPassword';
 import { ResetPassword } from '../pages/ResetPassword';
 import { ChangePassword } from '../pages/ChangePassword';
@@ -56,6 +57,7 @@ export function AppRoutes() {
           <Route path="users/project-managers/new" element={<RequireAdmin><CreateProjectManager /></RequireAdmin>} />
           <Route path="users/unit-managers/new" element={<RequireAdminOrProjectManager><CreateUnitManager /></RequireAdminOrProjectManager>} />
           <Route path="users/*" element={<Users />} />
+          <Route path="services/new" element={<RequireAdmin><CreateService /></RequireAdmin>} />
           <Route path="services/*" element={<RequireAdmin><ServiceRoute /></RequireAdmin>} />
           <Route path="profile" element={<Profile />} />
           <Route path="change-password" element={<ChangePassword />} />
@@ -68,3 +70,5 @@ export function AppRoutes() {
     </BrowserRouter>
   );
 }
+
+

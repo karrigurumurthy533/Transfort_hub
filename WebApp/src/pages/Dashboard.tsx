@@ -36,3 +36,4 @@ function Activity({ icon, title, time, tag }: { icon: string; title: string; tim
 function QuickAction({ to, icon, title }: { to: string; icon: string; title: React.ReactNode }) {
   return <Link className="quick-action" to={to}><span>{icon}</span><b>{title}</b><i>→</i></Link>
 }
+

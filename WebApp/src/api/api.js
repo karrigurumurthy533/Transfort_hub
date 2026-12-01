@@ -10,8 +10,8 @@ export async function signInApi(credentials) {
   };
 }
 
-export async function signOutApi() {
-  await axiosInstance.post('/user/signout');
+export async function signOutApi(accessToken) {
+  await axiosInstance.post('/user/signout', {}, accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : {});
 }
 
 export async function createProjectManagerApi(payload) {
@@ -19,6 +19,15 @@ export async function createProjectManagerApi(payload) {
   return response.data;
 }
 
+export async function listServicesApi() {
+  const response = await axiosInstance.get('/services');
+  return response.data;
+}
+
+export async function createServiceApi(payload) {
+  const response = await axiosInstance.post('/services', payload);
+  return response.data;
+}
 export async function createUnitManagerApi(payload) {
   const response = await axiosInstance.post('/user/unit-managers', payload, { timeout: 30000 });
   return response.data;
@@ -38,3 +47,6 @@ export async function resetPasswordApi(payload) {
   const response = await axiosInstance.post('/user/password-reset/confirm', payload);
   return response.data;
 }
+
+
+

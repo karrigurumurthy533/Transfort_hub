@@ -245,7 +245,7 @@ export function AnalyticsDashboard() {
           </header>
           <div className="analytics-quick-grid">
             <QuickAction to="/users/staff" icon="staff" label="Add User" />
-            <QuickAction to="/services/dmart" icon="bus" label="Add Service" />
+            <QuickAction to="/services/new" icon="bus" label="Add Service" />
             <QuickAction to="/reports" icon="file" label="View Reports" />
             <QuickAction to="/payments" icon="wallet" label="Payments" />
           </div>
@@ -415,6 +415,7 @@ function Activity({
     </div>
   );
 }
+
 
 
 

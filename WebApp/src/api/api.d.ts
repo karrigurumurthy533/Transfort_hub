@@ -44,9 +44,10 @@ export interface CreatedUserResponse {
 }
 
 export function signInApi(credentials: SignInCredentials): Promise<SignInResponse>;
-export function signOutApi(): Promise<void>;
+export function signOutApi(accessToken?: string | null): Promise<void>;
 export function createProjectManagerApi(payload: ProjectManagerPayload): Promise<CreatedUserResponse>;
 export function createUnitManagerApi(payload: UnitManagerPayload): Promise<CreatedUserResponse>;
 export function changePasswordApi(payload: { current_password: string; new_password: string }): Promise<{ message: string }>;
 export function requestPasswordResetApi(email: string): Promise<{ message: string }>;
 export function resetPasswordApi(payload: { token: string; new_password: string }): Promise<{ message: string }>;
+

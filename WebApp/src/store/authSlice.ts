@@ -54,11 +54,11 @@ export const signIn = createAsyncThunk<
   }
 });
 
-export const signOut = createAsyncThunk<void, void, { rejectValue: string }>(
+export const signOut = createAsyncThunk<void, string | null, { rejectValue: string }>(
   'auth/signOut',
-  async (_, { rejectWithValue }) => {
+  async (accessToken, { rejectWithValue }) => {
     try {
-      await signOutApi();
+      await signOutApi(accessToken);
     } catch (error) {
       if (axios.isAxiosError<{ error?: { message?: string } }>(error)) {
         return rejectWithValue(error.response?.data?.error?.message || 'Unable to contact the sign-out API.');
@@ -115,3 +115,5 @@ const authSlice = createSlice({
 
 export const { clearAuth, clearAuthError } = authSlice.actions;
 export default authSlice.reducer;
+
+

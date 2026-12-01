@@ -11,6 +11,7 @@ userRoutes.post('/signin', userController.signIn);
 userRoutes.post('/password-reset/request', userController.requestPasswordReset);
 userRoutes.post('/password-reset/confirm', userController.resetPassword);
 userRoutes.post('/change-password', authenticate, userController.changePassword);
-userRoutes.post('/signout', authenticate, authorizeRoles('admin', 'project_manager', 'unit_manager', 'driver'), userController.signOut);
+userRoutes.post('/signout', userController.signOut);
 
 export default userRoutes;
+

@@ -5,8 +5,8 @@ import type { RootState } from '../store/store';
 
 const userLinks = [
   ['Drivers', 'delivery-agents'],
-  ['Project Managers', 'supervisors'],
-  ['Unit Managers', 'staff'],
+  ['Project Managers', 'project-managers'],
+  ['Unit Managers', 'unit-managers'],
 ];
 const serviceLinks = [
   ['Dmart', 'dmart'],
@@ -81,3 +81,4 @@ export function Sidebar() {
     </aside>
   );
 }
+

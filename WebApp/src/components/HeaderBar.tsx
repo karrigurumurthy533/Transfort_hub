@@ -14,6 +14,7 @@ export function HeaderBar() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const user = useSelector((state: RootState) => state.auth.user);
+  const accessToken = useSelector((state: RootState) => state.auth.accessToken);
   useEffect(() => {
     const theme = user?.role === 'admin'
       ? 'light'
@@ -22,15 +23,10 @@ export function HeaderBar() {
     if (user?.role === 'admin') window.localStorage.setItem('transforthub-theme', 'light');
   }, [user?.role]);
 
-  async function handleSignOut() {
-    try {
-      await dispatch(signOut()).unwrap();
-    } catch {
-      // Clear local auth even if the API is unavailable or the session has expired.
-    } finally {
-      dispatch(clearAuth());
-      navigate('/login', { replace: true });
-    }
+  function handleSignOut() {
+    void dispatch(signOut(accessToken));
+    dispatch(clearAuth());
+    navigate('/login', { replace: true });
   }
 
   const pageKey = pathname.split('/').filter(Boolean).at(-1) ?? '';
@@ -47,3 +43,4 @@ export function HeaderBar() {
     </div>
   </header>;
 }
+

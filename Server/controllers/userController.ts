@@ -277,16 +277,17 @@ export const signOut: RequestHandler = asyncHandler(async (req, res) => {
 
   const tokenHash = createHash('sha256').update(match[1]).digest('hex');
   const result = await pool.query(
-    `UPDATE user_sessions
+    `UPDATE user_sessions AS s
      SET revoked_at = NOW()
-     WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > NOW()
-     RETURNING id`,
+     FROM users AS u
+     WHERE s.user_id = u.id AND u.status = 'active' AND s.role = u.role
+       AND s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
+     RETURNING s.id`,
     [tokenHash],
   );
   if (!result.rowCount) throw new ApiError(401, 'Session is invalid, expired, or already signed out');
   res.json({ message: 'Signed out successfully' });
 });
-
 export const changePassword: RequestHandler = asyncHandler(async (req, res) => {
   const body = req.body as Record<string, unknown>;
   const currentPassword = requiredString(body.current_password, 'current_password', false);
@@ -382,3 +383,4 @@ export const resetPassword: RequestHandler = asyncHandler(async (req, res) => {
   }
   res.json({ message: 'Password reset successfully. You can now sign in with your new password.' });
 });
+

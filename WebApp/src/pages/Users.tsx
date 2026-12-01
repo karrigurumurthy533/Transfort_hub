@@ -1,5 +1,6 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
+import { useLocation } from 'react-router-dom';
 import { DataTablePage } from './DataTablePage';
 import type { RootState } from '../store/store';
 
@@ -15,6 +16,10 @@ const unitManagerRows = [
   ['Priya Sharma', 'Unit Manager', 'Nov 23, 2025', 'Active'],
   ['Arun Kumar', 'Unit Manager', 'Nov 22, 2025', 'Pending'],
 ];
+const projectManagerRows = [
+  ['Ravi Kumar', 'Project Manager', 'Nov 24, 2025', 'Active'],
+  ['Suresh Reddy', 'Project Manager', 'Nov 23, 2025', 'Active'],
+];
 const driverRows = [
   ['Arun Kumar', 'Driver', 'Nov 22, 2025', 'Active'],
   ['Nimal Perera', 'Driver', 'Nov 20, 2025', 'Active'],
@@ -23,6 +28,23 @@ const driverRows = [
 
 export function Users() {
   const role = useSelector((state: RootState) => state.auth.user?.role);
+  const { pathname } = useLocation();
+  const isAdmin = role === 'admin';
+  const adminPath = pathname.replace(/\/$/, '');
+  if (isAdmin && adminPath === '/users/project-managers') {
+    return <DataTablePage title="Project Managers" description="Manage project managers." summaries={[
+      { label: 'Project Managers', value: '18', change: 'Across projects', tone: 'blue' },
+      { label: 'Active', value: '16', change: 'Currently active', tone: 'mint' },
+      { label: 'Pending Reviews', value: '2', change: 'Needs attention', tone: 'amber' },
+    ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={projectManagerRows} addHref="/users/project-managers/new" />;
+  }
+  if (isAdmin && adminPath === '/users/unit-managers') {
+    return <DataTablePage title="Unit Managers" description="Manage unit managers." summaries={[
+      { label: 'Unit Managers', value: '18', change: 'Assigned to projects', tone: 'blue' },
+      { label: 'Active', value: '16', change: 'Currently active', tone: 'mint' },
+      { label: 'Pending Reviews', value: '2', change: 'Needs attention', tone: 'amber' },
+    ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={unitManagerRows} addHref="/users/unit-managers/new" />;
+  }
   const isProjectManager = role === 'project_manager';
   const isUnitManager = role === 'unit_manager';
   if (isProjectManager) {
@@ -43,7 +65,6 @@ export function Users() {
   }
 
   return <section className="users-admin-page">
-    <header className="users-admin-heading"><div><span>ADMINISTRATION</span><h1>Users</h1><p>Manage workspace users and roles.</p></div></header>
     <DataTablePage title="Users" description="Manage drivers, supervisors, and staff." summaries={[
       { label: 'Total Users', value: '2,480', change: '+12.5%', tone: 'blue' },
       { label: 'Drivers', value: '124', change: 'Active', tone: 'sky' },
@@ -52,4 +73,7 @@ export function Users() {
     ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={adminRows} />
   </section>;
 }
+
+
+
 
