@@ -103,7 +103,7 @@ export function CreateProjectManager() {
           </section>
         </div>
         {error && <p className="create-pm-error" role="alert">{error}</p>}
-        <div className="create-pm-actions"><button type="button" className="create-pm-cancel" onClick={() => navigate('/users/project-managers')}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create Project Manager'}</button></div>
+        <div className="create-pm-actions"><button type="button" className="create-pm-cancel" onClick={() => navigate('/users/project-managers')}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Creating...' : 'Create Project Manager'}</button></div>
       </form>
     )}
   </section>;

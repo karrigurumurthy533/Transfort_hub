@@ -6,7 +6,7 @@ import { createServiceApi } from '../api/api.js';
 type ServiceFields = {
   serviceName: string;
   location: string;
-  status: string;
+  status: 'Active' | 'Inactive';
   city: string;
   state: string;
   country: string;
@@ -65,10 +65,11 @@ export function CreateService() {
         </section>
       </div>
       {error && <p className="create-pm-error" role="alert">{error}</p>}
-      <div className="create-pm-actions"><button type="button" className="create-pm-cancel" onClick={() => navigate('/services')}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create Service'}</button></div>
+      <div className="create-pm-actions"><button type="button" className="create-pm-cancel" onClick={() => navigate('/services')}>Cancel</button><button type="submit" disabled={busy}>{busy ? 'Creating...' : 'Create Service'}</button></div>
     </form>
   </section>;
 }
+
 
 
 
