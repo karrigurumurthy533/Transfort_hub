@@ -1,4 +1,5 @@
 @import './style.css';
+@import 'tailwindcss/utilities.css' layer(utilities);
 
 .sidebar > .workspace { display: none; }
 .brand-mark { font-size: 0; }
@@ -284,7 +285,7 @@ body { color: #14213b; background: #f4f7fb; }
 .analytics-stats { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 11px; }
 .analytics-stat { --stat-color: #175fbb; --stat-pale: #e7f0ff; display: flex; min-width: 0; min-height: 108px; align-items: center; gap: 12px; padding: 13px; border: 1px solid #e5ebf2; border-radius: 13px; background: #fff; box-shadow: 0 3px 9px #173b6410; }
 .analytics-stat.sky { --stat-color: #087eb8; --stat-pale: #e5f5fc; }.analytics-stat.cyan { --stat-color: #07879b; --stat-pale: #e2f7f8; }.analytics-stat.amber { --stat-color: #d66b0b; --stat-pale: #fff1df; }
-.analytics-stat-icon { display: grid; width: 48px; height: 48px; flex: 0 0 48px; place-items: center; border-radius: 50%; background: var(--stat-pale); color: var(--stat-color); }
+.analytics-stat-icon { display: grid; width: 48px; height: 48px; flex: 0 0 48px; place-items: center; border-radius: 50%; }
 .analytics-stat-icon svg { width: 26px; height: 26px; }
 .analytics-stat-copy { min-width: 0; }.analytics-stat-copy > span { display: block; overflow: hidden; color: #66748a; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }.analytics-stat-copy strong { display: block; overflow: hidden; margin-top: 3px; color: #13203a; font-size: clamp(16px,1.45vw,21px); text-overflow: ellipsis; white-space: nowrap; }.analytics-stat-copy small { display: block; margin-top: 4px; color: #13804d; font-size: 10px; font-weight: 700; }.analytics-stat-copy .warning-text { color: #d66b0b; }
 .analytics-middle { display: grid; grid-template-columns: minmax(0,1.38fr) minmax(240px,.92fr) minmax(250px,.95fr); gap: 11px; margin-top: 12px; }
@@ -660,13 +661,13 @@ body { color: #14213b; background: #f4f7fb; }
 :root[data-theme=dark] .table-row-action{border-color:rgba(112,204,135,.28);background:rgba(35,121,65,.2);color:#a6efb8}:root[data-theme=dark] .status-pill{background:rgba(48,177,99,.2);color:#a8f1bb}
 
 
-:root[data-theme=dark] .nav-icon,:root[data-theme=dark] .analytics-stat-icon,:root[data-theme=dark] .data-stat-icon,:root[data-theme=dark] .notification-category-icon,:root[data-theme=dark] .settings-card-icon,:root[data-theme=dark] .section-icon,:root[data-theme=dark] .metric-icon,:root[data-theme=dark] .profile-info-icon{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:#78efa5!important}
+:root[data-theme=dark] .nav-icon,:root[data-theme=dark] .data-stat-icon,:root[data-theme=dark] .notification-category-icon,:root[data-theme=dark] .settings-card-icon,:root[data-theme=dark] .section-icon,:root[data-theme=dark] .metric-icon,:root[data-theme=dark] .profile-info-icon{background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:#78efa5!important}
 
 
 .profile-logout-button{display:inline-flex;align-items:center;gap:9px;margin-top:16px;padding:10px 14px;border:1px solid #f0d7dc;border-radius:9px;background:#fff7f8;color:#b54255;font-size:12px;font-weight:600;transition:background .18s,border-color .18s}.profile-logout-button svg{width:16px;height:16px}.profile-logout-button:hover{border-color:#e8bac3;background:#fff0f2}:root[data-theme=dark] .profile-logout-button{border-color:rgba(255,140,153,.26);background:rgba(133,38,50,.16);color:#ffabb4}:root[data-theme=dark] .profile-logout-button:hover{background:rgba(153,43,55,.28)}
 
 
-:root[data-theme=dark] .nav-icon,:root[data-theme=dark] .analytics-stat-icon,:root[data-theme=dark] .data-stat-icon,:root[data-theme=dark] .notification-category-icon,:root[data-theme=dark] .settings-card-icon,:root[data-theme=dark] .section-icon,:root[data-theme=dark] .metric-icon,:root[data-theme=dark] .profile-info-icon,:root[data-theme=dark] .analytics-heading h2 svg,:root[data-theme=dark] .analytics-quick-action svg{color:#70efa0!important}
+:root[data-theme=dark] .nav-icon,:root[data-theme=dark] .data-stat-icon,:root[data-theme=dark] .notification-category-icon,:root[data-theme=dark] .settings-card-icon,:root[data-theme=dark] .section-icon,:root[data-theme=dark] .metric-icon,:root[data-theme=dark] .profile-info-icon,:root[data-theme=dark] .analytics-heading h2 svg,:root[data-theme=dark] .analytics-quick-action svg{color:#70efa0!important}
 :root[data-theme=dark] .analytics-quick-action,:root[data-theme=dark] .analytics-quick-action:nth-child(2),:root[data-theme=dark] .analytics-quick-action:nth-child(3),:root[data-theme=dark] .analytics-quick-action:nth-child(4){border:1px solid rgba(151,218,166,.3);border-radius:13px;background:linear-gradient(140deg,rgba(40,82,55,.42),rgba(8,25,15,.38));box-shadow:0 14px 30px rgba(0,0,0,.24),0 0 20px rgba(48,154,83,.08),inset 0 1px 0 rgba(226,255,231,.14);color:#dff5e4;backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%)}
 :root[data-theme=dark] .analytics-quick-action:hover{transform:translateY(-2px);border-color:rgba(119,244,160,.52);background:linear-gradient(140deg,rgba(48,111,69,.52),rgba(11,36,19,.5));box-shadow:0 15px 32px rgba(0,0,0,.28),0 0 24px rgba(58,226,123,.17),inset 0 1px 0 rgba(236,255,241,.2)}
 :root[data-theme=dark] .quick-bolt{color:#70efa0}
@@ -1665,11 +1666,11 @@ body { color: #14213b; background: #f4f7fb; }
 .role-admin .profile-role-label,.role-admin .profile-eyebrow { color:#155bb3 !important; }
 .role-admin .profile-page-avatar,.role-admin .profile-workspace-icon,.role-admin .profile-info-icon,.role-admin .settings-card-icon { background:#e7effd !important;color:#155bb3 !important;border-color:#d5e2f6 !important; }
 .role-admin .main-content :not(svg):not(path) { color:#111 !important; }
-.role-admin .main-content svg,.role-admin .analytics-stat-icon,.role-admin .analytics-heading h2 svg,.role-admin .analytics-activity-icon { color:#155bb3 !important; }
+.role-admin .analytics-heading h2 svg,.role-admin .analytics-activity-icon { color:#155bb3 !important; }
 .role-admin .topbar .profile-avatar { color:#fff !important; }
 .role-admin .main-content a { color:#155bb3 !important; }
 .role-admin .main-content button,.role-admin .main-content .data-page-action,.role-admin .main-content .users-create-actions>a,.role-admin .main-content .create-pm-actions>button:not(.create-pm-cancel),.role-admin .main-content .settings-save-button,.role-admin .main-content .data-add-button,.role-admin .main-content .button-primary { color:#fff !important; }
-.role-admin .analytics-dashboard .analytics-stat-icon { background:#e7effd !important;border-color:#d5e2f6 !important; }
+
 .role-admin .analytics-dashboard .overview-table th,.role-admin .main-content .data-overview-table th { background:#e7effd !important;color:#111 !important; }
 .role-admin .analytics-dashboard .overview-table td,.role-admin .main-content .data-overview-table td { color:#111 !important; }
 .role-admin .main-content { font-size:13px !important;line-height:1.5; }
@@ -1705,15 +1706,16 @@ body { color: #14213b; background: #f4f7fb; }
 .role-admin .quick-bolt::before { content:'✦';font-size:21px; }
 
 
-/* Keep dashboard icons consistent across roles and themes. */
-:is(.dashboard-page,.analytics-dashboard,.unit-dashboard) :is(.metric-icon,.section-icon,.rocket-icon,.activity-symbol,.quick-action > span,.overview-stat-icon,.analytics-stat-icon,.analytics-heading h2 svg,.unit-stat-icon,.unit-shortcut-icon) { color:#0f9f8f !important; }
-:is(.dashboard-page,.analytics-dashboard,.unit-dashboard) :is(.metric-icon,.section-icon,.activity-symbol,.quick-action,.overview-stat-icon,.analytics-stat-icon,.unit-stat-icon,.unit-shortcut-icon) { background:#e6f7f3 !important; }
+:is(.dashboard-page,.analytics-dashboard,.unit-dashboard) :is(.metric-icon,.section-icon,.rocket-icon,.activity-symbol,.quick-action > span,.overview-stat-icon,.analytics-heading h2 svg,.unit-stat-icon,.unit-shortcut-icon) { color:#0f9f8f !important; }
+:is(.dashboard-page,.analytics-dashboard,.unit-dashboard) :is(.metric-icon,.section-icon,.activity-symbol,.quick-action,.overview-stat-icon,.unit-stat-icon,.unit-shortcut-icon) { background:#e6f7f3 !important; }
 :is(.dashboard-page,.analytics-dashboard,.unit-dashboard) .quick-action { color:#0f9f8f !important; }
 :is(.dashboard-page,.analytics-dashboard,.unit-dashboard) .quick-action:hover { background:#d5f1ea !important; }
 
 
 
-/* Use one blue icon color for the five workspace metric cards. */
-.analytics-dashboard:not(.pm-analytics-dashboard) > .analytics-stats .analytics-stat-icon { color:#2563eb !important; background:#eaf1ff !important; }
-.analytics-dashboard:not(.pm-analytics-dashboard) > .analytics-stats .analytics-stat-icon svg { color:#2563eb !important; stroke:#2563eb !important; }
+
+
+
+
+
 

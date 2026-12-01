@@ -50,7 +50,7 @@ export function AnalyticsDashboard() {
   if (role === 'unit_manager') return <UnitManagerDashboard />;
 
   return <div className="analytics-dashboard">
-    <section className="analytics-stats" aria-label="Workspace statistics">{metrics.map((metric) => <article className={`analytics-stat ${metric.tone}`} key={metric.label}><div className="analytics-stat-icon"><Icon name={metric.icon}/></div><div className="analytics-stat-copy"><span>{metric.label}</span><strong>{metric.value}</strong><small className={metric.tone === 'amber' ? 'warning-text' : ''}>{metric.tone === 'amber' ? '' : '↑ '}{metric.change}</small></div></article>)}</section>
+    <section className="analytics-stats" aria-label="Workspace statistics">{metrics.map((metric) => <article className={`analytics-stat ${metric.tone}`} key={metric.label}><div className="analytics-stat-icon bg-blue-50 text-blue-600"><Icon name={metric.icon}/></div><div className="analytics-stat-copy"><span>{metric.label}</span><strong>{metric.value}</strong><small className={metric.tone === 'amber' ? 'warning-text' : ''}>{metric.tone === 'amber' ? '' : '↑ '}{metric.change}</small></div></article>)}</section>
 
     <section className="analytics-middle">
       <article className="analytics-panel revenue-panel"><header className="analytics-heading"><h2><Icon name="chart"/>Monthly Revenue</h2><select defaultValue="Last 6 Months" aria-label="Revenue chart period"><option>Last 6 Months</option><option>This Year</option></select></header><div className="bar-chart"><div className="bar-axis"><span>100K</span><span>80K</span><span>60K</span><span>40K</span><span>20K</span><span>0K</span></div><div className="bar-plot">{monthlyRevenue.map(([month, value]) => <div className="bar-column" key={month}><b>{value}K</b><i style={{ height: `${Number(value) * 1.75}px` }}/><span>{month}</span></div>)}</div></div></article>
@@ -73,3 +73,5 @@ function QuickAction({ to, icon, label }: { to: string; icon: string; label: str
 function Activity({ icon, title, time, status }: { icon: string; title: string; time: string; status: string }) {
   return <div className="analytics-activity"><span className="analytics-activity-icon"><Icon name={icon}/></span><div><b>{title}</b><small>{time}</small></div><span className={`status-pill ${status === 'Pending' ? 'pending' : 'active'}`}>{status}</span></div>
 }
+
+
