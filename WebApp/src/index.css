@@ -1720,3 +1720,7 @@ body { color: #14213b; background: #f4f7fb; }
 
 
 
+
+/* Keep interface icon strokes blue across every page and role. */
+#app svg[aria-hidden='true']:not(.pm-line-plot) { color:#2563eb !important; stroke:#2563eb !important; }
+

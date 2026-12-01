@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { DataTablePage } from './DataTablePage';
 import type { RootState } from '../store/store';
@@ -44,7 +43,7 @@ export function Users() {
   }
 
   return <section className="users-admin-page">
-    <header className="users-admin-heading"><div><span>ADMINISTRATION</span><h1>Users</h1><p>Manage workspace users and roles.</p></div>{role === 'admin' && <div className="users-create-actions"><Link to="/users/unit-managers/new">+ Create Unit Manager</Link><Link to="/users/project-managers/new">+ Create Project Manager</Link></div>}</header>
+    <header className="users-admin-heading"><div><span>ADMINISTRATION</span><h1>Users</h1><p>Manage workspace users and roles.</p></div></header>
     <DataTablePage title="Users" description="Manage drivers, supervisors, and staff." summaries={[
       { label: 'Total Users', value: '2,480', change: '+12.5%', tone: 'blue' },
       { label: 'Drivers', value: '124', change: 'Active', tone: 'sky' },
@@ -53,3 +52,4 @@ export function Users() {
     ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={adminRows} />
   </section>;
 }
+
