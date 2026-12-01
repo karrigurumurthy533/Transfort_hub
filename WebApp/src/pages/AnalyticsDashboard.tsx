@@ -134,7 +134,7 @@ function Icon({ name }: { name: string }) {
       className="text-blue-600"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="currentColor"
+      stroke="#2563eb"
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -415,5 +415,6 @@ function Activity({
     </div>
   );
 }
+
 
 
