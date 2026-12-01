@@ -1712,3 +1712,8 @@ body { color: #14213b; background: #f4f7fb; }
 :is(.dashboard-page,.analytics-dashboard,.unit-dashboard) .quick-action:hover { background:#d5f1ea !important; }
 
 
+
+/* Use one blue icon color for the five workspace metric cards. */
+.analytics-dashboard:not(.pm-analytics-dashboard) > .analytics-stats .analytics-stat-icon { color:#2563eb !important; background:#eaf1ff !important; }
+.analytics-dashboard:not(.pm-analytics-dashboard) > .analytics-stats .analytics-stat-icon svg { color:#2563eb !important; stroke:#2563eb !important; }
+
