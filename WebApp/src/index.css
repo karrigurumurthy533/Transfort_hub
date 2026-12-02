@@ -1724,3 +1724,11 @@ body { color: #14213b; background: #f4f7fb; }
 /* Keep interface icon strokes blue across every page and role. */
 #app svg[aria-hidden='true']:not(.pm-line-plot) { color:#2563eb !important; stroke:#2563eb !important; }
 
+
+/* Slightly more breathing room for mobile and password inputs. */
+.create-pm-form label:has(input[type='tel']) { margin-top: 4px; }
+.signin-input-wrap { margin-bottom: 16px; }
+.password-change-form { gap: 17px; }
+.password-flow-card form { gap: 17px; }
+.change-password-form { gap: 18px; }
+
