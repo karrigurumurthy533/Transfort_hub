@@ -20,6 +20,11 @@ const env = {
   webAppUrl: process.env.WEB_APP_URL || 'http://localhost:5173',
   databaseUrl: process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET || '',
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME?.trim() || '',
+    apiKey: process.env.CLOUDINARY_API_KEY?.trim() || '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET || '',
+  },
   smtp: {
     host: process.env.SMTP_HOST?.trim() || '',
     port: process.env.SMTP_PORT?.trim() || '',

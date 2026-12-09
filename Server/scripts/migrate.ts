@@ -17,16 +17,59 @@ async function migrate(): Promise<void> {
   const usersTablesResult = await pool.query<{
     users_exists: boolean;
     sessions_exist: boolean;
+    date_of_birth_exists: boolean;
+    password_hash_nullable: boolean;
+    uploads_exists: boolean;
+    cloudinary_public_id_exists: boolean;
+    driver_upload_jobs_exists: boolean;
+    driver_upload_jobs_legacy_unique_exists: boolean;
+    attendance_exists: boolean;
+    leaves_exists: boolean;
+    driver_mobile_index_exists: boolean;
+    leaves_overlap_index_exists: boolean;
+    leaves_list_index_exists: boolean;
   }>(
     `SELECT to_regclass('public.users') IS NOT NULL AS users_exists,
-            to_regclass('public.user_sessions') IS NOT NULL AS sessions_exist`,
+            to_regclass('public.user_sessions') IS NOT NULL AS sessions_exist,
+            EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'date_of_birth') AS date_of_birth_exists,
+            (SELECT is_nullable = 'YES' FROM information_schema.columns
+             WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'password_hash') AS password_hash_nullable,
+            to_regclass('public.uploads') IS NOT NULL AS uploads_exists,
+            EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_schema = 'public' AND table_name = 'uploads' AND column_name = 'cloudinary_public_id') AS cloudinary_public_id_exists,
+            to_regclass('public.driver_upload_jobs') IS NOT NULL AS driver_upload_jobs_exists,
+            EXISTS (SELECT 1 FROM pg_constraint
+                    WHERE conrelid = to_regclass('public.driver_upload_jobs')
+                      AND conname = 'driver_upload_jobs_user_id_document_type_key') AS driver_upload_jobs_legacy_unique_exists,
+            to_regclass('public.attendance') IS NOT NULL AS attendance_exists,
+            to_regclass('public.leaves') IS NOT NULL AS leaves_exists,
+            to_regclass('public.users_active_driver_mobile_digits_idx') IS NOT NULL AS driver_mobile_index_exists,
+            to_regclass('public.leaves_active_driver_date_overlap_idx') IS NOT NULL AS leaves_overlap_index_exists,
+            to_regclass('public.leaves_start_created_idx') IS NOT NULL AS leaves_list_index_exists`,
   );
   const usersMigration = '001_create_users.sql';
   const userTables = usersTablesResult.rows[0];
-  if ((!userTables?.users_exists || !userTables.sessions_exist) && applied.has(usersMigration)) {
+  if ((!userTables?.users_exists || !userTables.sessions_exist || !userTables.date_of_birth_exists
+    || !userTables.password_hash_nullable)
+    && applied.has(usersMigration)) {
     await pool.query('DELETE FROM schema_migrations WHERE name = $1', [usersMigration]);
     applied.delete(usersMigration);
-    console.warn('The users migration is recorded but a required users/session table is missing; reapplying it.');
+    console.warn('The users migration is recorded but required schema is missing; reapplying it.');
+  }
+  const uploadsMigration = '006_create_uploads.sql';
+  if ((!userTables?.cloudinary_public_id_exists || !userTables?.driver_upload_jobs_exists
+    || userTables?.driver_upload_jobs_legacy_unique_exists) && applied.has(uploadsMigration)) {
+    await pool.query('DELETE FROM schema_migrations WHERE name = $1', [uploadsMigration]);
+    applied.delete(uploadsMigration);
+    console.warn('The uploads migration is recorded but its current schema is incomplete; reapplying it.');
+  }
+  const attendanceMigration = '008_create_attendance.sql';
+  if ((!userTables?.attendance_exists || !userTables?.leaves_exists || !userTables?.driver_mobile_index_exists || !userTables?.leaves_overlap_index_exists
+    || !userTables?.leaves_list_index_exists) && applied.has(attendanceMigration)) {
+    await pool.query('DELETE FROM schema_migrations WHERE name = $1', [attendanceMigration]);
+    applied.delete(attendanceMigration);
+    console.warn('The attendance migration is recorded but query indexes are missing; reapplying it.');
   }
   const files = (await fs.readdir(migrationsDirectory))
     .filter((name) => name.endsWith('.sql'))

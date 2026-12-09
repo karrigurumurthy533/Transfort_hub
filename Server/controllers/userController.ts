@@ -6,6 +6,7 @@ import { pool } from '../config/db';
 import ApiError from '../utils/ApiError';
 import { asyncHandler } from '../utils/asyncHandler';
 import { sendPasswordResetLink, sendUserCredentials } from '../utils/emailService';
+import { uploadBufferToCloudinary, deleteCloudinaryAssets } from '../utils/upload';
 
 type UserRole = 'admin' | 'project_manager' | 'unit_manager' | 'driver';
 type UserRow = {
@@ -127,11 +128,43 @@ export const signUp: RequestHandler = asyncHandler(async (req, res) => {
   const mobileNumber = optionalString(body.mobile_number, 'mobile_number', 32);
   const fullAddress = optionalString(body.full_address, 'full_address', 2000);
   const requestedUserCode = optionalString(body.user_code, 'user_code', 32);
-  const documentProofs = body.document_proofs ?? [];
-  if (!Array.isArray(documentProofs)) throw new ApiError(400, 'document_proofs must be an array');
-  if (documentProofs.length > 4) throw new ApiError(400, 'document_proofs can contain at most four files');
-  if (Buffer.byteLength(JSON.stringify(documentProofs), 'utf8') > 3_500_000) {
+  const rawDocumentProofs = body.document_proofs ?? [];
+  if (!Array.isArray(rawDocumentProofs)) throw new ApiError(400, 'document_proofs must be an array');
+  if (rawDocumentProofs.length > 4) throw new ApiError(400, 'document_proofs can contain at most four files');
+  if (Buffer.byteLength(JSON.stringify(rawDocumentProofs), 'utf8') > 3_500_000) {
     throw new ApiError(413, 'Combined document uploads must be smaller than 3.5 MB');
+  }
+
+  const uploadedAssets: Array<{ public_id: string; resource_type: 'image' | 'raw' }> = [];
+  let documentProofs: unknown[];
+  try {
+  documentProofs = await Promise.all(rawDocumentProofs.map(async (value) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ApiError(400, 'Each document proof must be an object');
+    const proof = value as Record<string, unknown>;
+    const documentType = proof.document_type;
+    const fileName = proof.file_name;
+    const mimeType = proof.mime_type;
+    const dataUrl = proof.data_url;
+    if (!['aadhaar', 'pan', 'other'].includes(String(documentType)) || typeof fileName !== 'string' || typeof mimeType !== 'string' || typeof dataUrl !== 'string') {
+      throw new ApiError(400, 'Each document proof needs document_type, file_name, mime_type, and data_url');
+    }
+    const match = /^data:(image\/(?:jpeg|png)|application\/pdf);base64,([A-Za-z\d+/]+=*)$/.exec(dataUrl);
+    if (!match || match[1] !== mimeType) throw new ApiError(400, 'Documents must be JPG, PNG, or PDF files');
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length || buffer.length > 500 * 1024) throw new ApiError(413, 'Each document must be 500 KB or smaller');
+    const signatureValid = mimeType === 'image/jpeg'
+      ? buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff
+      : mimeType === 'image/png'
+        ? buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+        : buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+    if (!signatureValid) throw new ApiError(400, 'Document file content does not match its file type');
+    const asset = await uploadBufferToCloudinary(buffer, mimeType, `transforthub/users/${documentType}`);
+    uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
+    return { document_type: documentType, file_name: fileName.slice(0, 255), mime_type: mimeType, url: asset.secure_url, cloudinary_public_id: asset.public_id };
+  }));
+  } catch (error) {
+    await deleteCloudinaryAssets(uploadedAssets);
+    throw error;
   }
 
   const passwordHash = await createPasswordHash(password);
@@ -219,6 +252,7 @@ export const signUp: RequestHandler = asyncHandler(async (req, res) => {
     });
   } catch (error) {
     await client.query('ROLLBACK');
+    await deleteCloudinaryAssets(uploadedAssets);
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
       throw new ApiError(409, 'Email or user_code is already in use');
     }
@@ -233,7 +267,7 @@ export const signIn: RequestHandler = asyncHandler(async (req, res) => {
   const email = requiredString(body.email, 'email').toLowerCase();
   const password = requiredString(body.password, 'password', false);
 
-  const result = await pool.query<UserRow & { password_hash: string }>(
+  const result = await pool.query<UserRow & { password_hash: string | null }>(
     `SELECT id, user_code, full_name, email, password_hash, gender, role,
             mobile_number, full_address, document_proofs, status, joined_at
      FROM users
@@ -242,7 +276,7 @@ export const signIn: RequestHandler = asyncHandler(async (req, res) => {
     [email],
   );
   const user = result.rows[0];
-  if (!user || !(await verifyPassword(password, user.password_hash))) {
+  if (!user || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
     throw new ApiError(401, 'Invalid email or password');
   }
   if (user.status !== 'active') throw new ApiError(403, 'This account is inactive');
