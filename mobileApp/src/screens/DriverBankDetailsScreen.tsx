@@ -6,6 +6,7 @@ import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { TextField } from '@/shared/components/text-field';
 import { useRegistrationDraft } from '@/features/registration/registration-context';
+import { normalizeIfscInput, validateIfsc } from '@/features/registration/ifsc-validation';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
@@ -16,12 +17,19 @@ export default function DriverBankDetailsScreen() {
   const [ifsc, setIfsc] = useState(draft.ifsc);
   const [bankName, setBankName] = useState(draft.bankName);
   const [branch, setBranch] = useState(draft.branch);
+  const [ifscError, setIfscError] = useState('');
 
   const save = () => {
+    const normalizedIfsc = ifsc.trim().toUpperCase();
+    const validationError = validateIfsc(normalizedIfsc);
+    if (validationError) {
+      setIfscError(validationError);
+      return;
+    }
     updateDraft({
       accountHolder: accountHolder.trim(),
       accountNumber: accountNumber.trim(),
-      ifsc: ifsc.trim().toUpperCase(),
+      ifsc: normalizedIfsc,
       bankName: bankName.trim(),
       branch: branch.trim(),
     });
@@ -56,7 +64,8 @@ export default function DriverBankDetailsScreen() {
         <View style={{ gap: spacing.md, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: colors.goldSoft, backgroundColor: colors.surface }}>
           <TextField label="Account holder name" placeholder="Name on bank account" autoComplete="name" value={accountHolder} onChangeText={setAccountHolder} />
           <TextField label="Account number" placeholder="Enter account number" keyboardType="number-pad" value={accountNumber} onChangeText={setAccountNumber} />
-          <TextField label="IFSC code" placeholder="Enter IFSC code" autoCapitalize="characters" value={ifsc} onChangeText={(value) => setIfsc(value.toUpperCase())} />
+          <TextField label="IFSC code *" placeholder="e.g. SBIN0001234" autoCapitalize="characters" autoCorrect={false} maxLength={11} value={ifsc} onChangeText={(value) => { setIfsc(normalizeIfscInput(value)); setIfscError(''); }} />
+          {ifscError ? <AppText variant="caption" style={{ color: colors.danger }}>{ifscError}</AppText> : <AppText variant="caption" muted>11 characters: first 4 letters, 0 in position 5, followed by 6 letters or numbers.</AppText>}
           <TextField label="Bank name" placeholder="Enter bank name" value={bankName} onChangeText={setBankName} />
           <TextField label="Branch" placeholder="Enter branch name (optional)" value={branch} onChangeText={setBranch} />
         </View>

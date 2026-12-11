@@ -1,1 +1,1 @@
-export { default } from '@/screens/PolicyScreen';
+export { default } from '@/screens/DriverPrivacyPolicyScreen';

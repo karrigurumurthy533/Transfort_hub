@@ -7,12 +7,14 @@ import { AppText } from '@/shared/components/app-text';
 import { PrimaryButton } from '@/shared/components/primary-button';
 import { AppleIcon, GoogleIcon, PhoneFieldIcon } from '@/shared/components/auth-provider-icons';
 import { useRegistrationDraft } from '@/features/registration/registration-context';
+import { useLegalAgreements } from '@/features/legal-agreements/legal-agreement-context';
 import { spacing } from '@/theme/spacing';
 import { colors } from '@/theme/colors';
 
 export default function LoginScreen() {
   const router = useRouter();
   const { resetDraft } = useRegistrationDraft();
+  const { resetAccepted } = useLegalAgreements();
   const [mobile, setMobile] = useState('');
   const [mobileFocused, setMobileFocused] = useState(false);
   const [mobileError, setMobileError] = useState('');
@@ -27,7 +29,8 @@ export default function LoginScreen() {
   };
   const startSignup = () => {
     resetDraft();
-    router.push('/(auth)/terms');
+    resetAccepted();
+    router.push('/(auth)/legal');
   };
   const showStaticProvider = (provider: string) => Alert.alert(`${provider} sign-in`, 'This option is shown for the static design preview and is not connected.');
 
@@ -47,7 +50,7 @@ export default function LoginScreen() {
       </View>
       <View style={styles.divider}><View style={styles.dividerLine} /><AppText variant="caption" style={styles.dividerLabel}>Or continue with</AppText><View style={styles.dividerLine} /></View>
       <View style={styles.socialRow}><Pressable accessibilityRole="button" onPress={() => showStaticProvider('Google')} style={styles.socialButton}><GoogleIcon /><AppText variant="label" style={styles.socialText}>Google</AppText></Pressable><Pressable accessibilityRole="button" onPress={() => showStaticProvider('Apple')} style={styles.socialButton}><AppleIcon /><AppText variant="label" style={styles.socialText}>Apple</AppText></Pressable></View>
-      <View style={styles.signupRow}><AppText variant="caption" style={styles.signupText}>Don't have an account </AppText><Pressable onPress={startSignup}><AppText variant="caption" style={styles.signupLink}>Register</AppText></Pressable></View>
+      <View style={styles.signupRow}><AppText variant="caption" style={styles.signupText}>Don&apos;t have an account </AppText><Pressable onPress={startSignup}><AppText variant="caption" style={styles.signupLink}>Register</AppText></Pressable></View>
     </View>
   </AppScreen>;
 }

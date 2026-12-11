@@ -1,10 +1,8 @@
-import { Stack } from 'expo-router';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '@/core/auth/auth-provider';
 import { queryClient } from '@/core/config/query-client';
 import { RegistrationProvider } from '@/features/registration/registration-context';
-import { colors } from '@/theme/colors';
+import { LegalAgreementProvider } from '@/features/legal-agreements/legal-agreement-context';
 import { AppRoot } from '@/app-root';
 
 export default function RootLayout() {
@@ -12,7 +10,9 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <RegistrationProvider>
-          <AppRoot />
+          <LegalAgreementProvider>
+            <AppRoot />
+          </LegalAgreementProvider>
         </RegistrationProvider>
       </AuthProvider>
     </QueryClientProvider>

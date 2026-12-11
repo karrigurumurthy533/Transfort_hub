@@ -1,26 +1,32 @@
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Image, Pressable, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 import * as DocumentPicker from 'expo-document-picker';
 import { useRouter } from 'expo-router';
 import { RegistrationPage } from '@/features/registration/registration-page';
 import { AppText } from '@/shared/components/app-text';
 import { PrimaryButton } from '@/shared/components/primary-button';
-import { SurfaceCard } from '@/shared/components/surface-card';
-import { useRegistrationDraft, type RegistrationDraft } from '@/features/registration/registration-context';
+import { useRegistrationDraft, type RegistrationDraft, type RegistrationFile } from '@/features/registration/registration-context';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
-type DocumentKey = 'aadhaar' | 'pan' | 'rc';
-const requiredDocuments: { key: DocumentKey; title: string; description: string }[] = [
-  { key: 'aadhaar', title: 'Aadhaar card', description: 'Upload the front/back or a PDF copy.' },
-  { key: 'pan', title: 'PAN card', description: 'Upload a clear image or a PDF copy.' },
-  { key: 'rc', title: 'Vehicle RC', description: 'Upload your vehicle registration certificate.' },
+type DocumentKey = 'aadhaar' | 'pan';
+const requiredDocuments: { key: DocumentKey; title: string; description: string; rules: string[] }[] = [
+  { key: 'aadhaar', title: 'Aadhaar card', description: 'Capture a clear photo or choose a PDF copy.', rules: ['Keep the document flat and all edges in frame.', 'Make sure the text and photo are readable.', 'Avoid glare, shadows and blur.'] },
+  { key: 'pan', title: 'PAN card', description: 'Capture a clear photo or choose a PDF copy.', rules: ['Keep the full card inside the frame.', 'Make sure the text and photo are readable.', 'Avoid glare, shadows and blur.'] },
 ];
+
+function isImageFile(file: RegistrationFile) {
+  return /\.(jpe?g|png|heic|heif)(?:$|\?)/i.test(file.name) || /\.(jpe?g|png|heic|heif)(?:$|\?)/i.test(file.uri);
+}
 
 export default function DocumentsScreen() {
   const router = useRouter();
   const { draft, updateDraft } = useRegistrationDraft();
   const [busyDocument, setBusyDocument] = useState<DocumentKey | null>(null);
+
+  const openPhotoGuide = (target: DocumentKey) => router.push({ pathname: '/(auth)/photo-guide', params: { target } });
+  const takePhoto = (target: DocumentKey) => router.push({ pathname: '/(auth)/photo-guide', params: { target, autoOpen: '1' } });
 
   const chooseDocument = async (key: DocumentKey) => {
     setBusyDocument(key);
@@ -39,32 +45,45 @@ export default function DocumentsScreen() {
   };
 
   const next = () => {
-    if (!draft.aadhaar || !draft.pan || !draft.rc) {
-      Alert.alert('Documents required', 'Add your Aadhaar, PAN and vehicle RC to continue.');
+    if (!draft.aadhaar || !draft.pan) {
+      Alert.alert('Documents required', 'Add your Aadhaar and PAN to continue.');
       return;
     }
     router.push('/(auth)/bank-details');
   };
 
-  return <RegistrationPage step={5} title="Upload your documents">
-        
-    <AppText muted>Select a photo or PDF for each required document.</AppText>
-    {requiredDocuments.map(({ key, title, description }) => {
+  return <RegistrationPage step={5} title="Upload your documents" footer={<PrimaryButton title="Next" onPress={next} disabled={!draft.aadhaar || !draft.pan} />}>
+    <AppText muted>Capture a clear photo or choose a document file for each required item.</AppText>
+    {requiredDocuments.map(({ key, title, description, rules }) => {
       const file = draft[key];
-      return <SurfaceCard key={key} style={{ gap: spacing.sm }}>
-        <View style={{ gap: spacing.xs }}>
-          <AppText variant="subtitle">{title}</AppText>
-          <AppText variant="caption" muted>{file ? file.name : description}</AppText>
+      const imageFile = file ? isImageFile(file) : false;
+      return <View key={key} style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+          <AppText variant="subtitle" style={{ flex: 1, color: colors.primaryDark }}>{title}</AppText>
+          <View style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: colors.goldSoft }}><AppText variant="caption" style={{ color: colors.primaryDark, fontWeight: '700' }}>Required</AppText></View>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => void chooseDocument(key)} disabled={busyDocument !== null} style={{ minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <AppText variant="label" style={{ color: colors.primary }}>{busyDocument === key ? 'Opening files…' : file ? 'Replace file' : `Choose ${title}`}</AppText>
+        <AppText variant="caption" muted>{file ? file.name : description}</AppText>
+        {file && imageFile ? <Image source={{ uri: file.uri }} accessibilityLabel={`${title} photo preview`} resizeMode="cover" style={{ width: '100%', height: 180, borderRadius: 14, backgroundColor: colors.canvas }} /> : <View style={{ minHeight: 126, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, borderRadius: 14, backgroundColor: colors.canvas }}>
+          <SymbolView name={{ ios: file ? 'doc.text' : 'camera', android: file ? 'description' : 'photo_camera', web: file ? 'description' : 'photo_camera' }} tintColor={colors.textMuted} size={30} />
+          <AppText variant="caption" muted>{file ? 'Document selected' : 'Photo placeholder'}</AppText>
+        </View>}
+        <Pressable accessibilityRole="button" onPress={() => takePhoto(key)} style={({ pressed }) => ({ minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 13, backgroundColor: pressed ? colors.primaryDark : colors.primary })}>
+          <SymbolView name={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.white} size={18} />
+          <AppText variant="label" style={{ color: colors.white }}>{file ? 'Retake Photo' : 'Take Photo'}</AppText>
         </Pressable>
-      </SurfaceCard>;
+        <Pressable accessibilityRole="button" onPress={() => void chooseDocument(key)} disabled={busyDocument !== null} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface }}>
+          <AppText variant="label" style={{ color: colors.primary }}>{busyDocument === key ? 'Opening files…' : file ? 'Choose another file' : `Choose ${title} file`}</AppText>
+        </Pressable>
+        <View style={{ gap: spacing.xxs }}>
+          <AppText variant="label" style={{ color: colors.primaryDark }}>Photo rules</AppText>
+          {rules.map((rule) => <View key={rule} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs }}><AppText style={{ color: colors.primary, fontWeight: '800' }}>•</AppText><AppText variant="caption" muted style={{ flex: 1 }}>{rule}</AppText></View>)}
+        </View>
+        <Pressable accessibilityRole="link" onPress={() => openPhotoGuide(key)} style={{ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+          <AppText variant="label" style={{ color: colors.primary, textDecorationLine: 'underline' }}>View Photo Guidelines</AppText>
+          <SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new', web: 'open_in_new' }} tintColor={colors.primary} size={15} />
+        </Pressable>
+      </View>;
     })}
     <AppText variant="caption" muted>Selected files stay on this device in this preview; server upload is not connected.</AppText>
-    <PrimaryButton title="Next" onPress={next} disabled={!draft.aadhaar || !draft.pan || !draft.rc} />
   </RegistrationPage>;
 }
-
-
-

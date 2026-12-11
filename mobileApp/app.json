@@ -67,7 +67,12 @@
         {
           "microphonePermission": "Allow TransportHub Driver to record voice notes for delivery support."
         }
-      ]
+      ],
+      [
+        "@rbayuokt/expo-face-vision",
+        { "cameraPermission": "Allow TransportHub Driver to capture and locally validate your profile photo." }
+      ],
+      "react-native-fast-tflite"
     ],
     "experiments": {
       "typedRoutes": true,

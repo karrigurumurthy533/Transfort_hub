@@ -5,9 +5,11 @@ import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
+import { useLegalAgreements } from '@/features/legal-agreements/legal-agreement-context';
 
 export default function InviteLandingScreen() {
   const { code } = useLocalSearchParams<{ code?: string }>();
+  const { resetAccepted } = useLegalAgreements();
   const referralCode = Array.isArray(code) ? code[0] : code || 'TFH-4829';
 
   return (
@@ -24,7 +26,7 @@ export default function InviteLandingScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.replace('/(auth)/terms')}
+          onPress={() => { resetAccepted(); router.replace('/(auth)/legal'); }}
           style={{ minHeight: 52, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: colors.primary }}
         >
           <AppText variant="label" style={{ color: colors.white }}>Get started</AppText>

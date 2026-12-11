@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useRouter } from 'expo-router';
 import { RegistrationPage, useRegistrationScrollToEnd } from '@/features/registration/registration-page';
@@ -13,6 +13,7 @@ import { spacing } from '@/theme/spacing';
 const genders = ['Female', 'Male', 'Other'];
 const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const today = new Date();
+const latestEligibleBirthDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate());
 
 type FieldErrors = Partial<Record<'fullName' | 'email' | 'mobile' | 'gender' | 'dateOfBirth' | 'address', string>>;
 
@@ -22,6 +23,13 @@ function parseDate(value: string) {
   const [, day, month, year] = match;
   const parsed = new Date(Number(year), Number(month) - 1, Number(day));
   return parsed.getFullYear() === Number(year) && parsed.getMonth() === Number(month) - 1 && parsed.getDate() === Number(day) ? parsed : null;
+}
+
+function isAtLeast18(date: Date) {
+  let age = today.getFullYear() - date.getFullYear();
+  const birthdayThisYear = new Date(today.getFullYear(), date.getMonth(), date.getDate());
+  if (today < birthdayThisYear) age -= 1;
+  return age >= 18;
 }
 
 function PersonalDetailsContent() {
@@ -51,11 +59,16 @@ function PersonalDetailsContent() {
   }, [calendarMonth]);
   const selectedDate = parseDate(dateOfBirth);
   const monthLabel = calendarMonth.toLocaleString('en', { month: 'long', year: 'numeric' });
-  const years = useMemo(() => Array.from({ length: today.getFullYear() - 1899 }, (_, index) => today.getFullYear() - index), []);
+  const years = useMemo(() => Array.from({ length: today.getFullYear() - 18 - 1899 }, (_, index) => today.getFullYear() - 18 - index), []);
+  const nextMonthDisabled = calendarMonth.getFullYear() > latestEligibleBirthDate.getFullYear()
+    || (calendarMonth.getFullYear() === latestEligibleBirthDate.getFullYear() && calendarMonth.getMonth() >= latestEligibleBirthDate.getMonth());
 
   const chooseDate = (day: number) => {
     const chosen = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day);
-    if (chosen > today) return;
+    if (chosen > latestEligibleBirthDate) {
+      setErrors((current) => ({ ...current, dateOfBirth: 'You must be 18 years or older to register.' }));
+      return;
+    }
     setDateOfBirth(`${String(day).padStart(2, '0')}/${String(calendarMonth.getMonth() + 1).padStart(2, '0')}/${calendarMonth.getFullYear()}`);
     setErrors((current) => ({ ...current, dateOfBirth: undefined }));
     setCalendarVisible(false);
@@ -68,7 +81,7 @@ function PersonalDetailsContent() {
       email: !email.trim() ? 'Email is required.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? undefined : 'Enter a valid email address.',
       mobile: digits.length === 10 ? undefined : digits.length === 0 ? 'Mobile number is required.' : 'Enter exactly 10 digits.',
       gender: gender ? undefined : 'Select your gender.',
-      dateOfBirth: dateOfBirth ? parseDate(dateOfBirth) ? undefined : 'Select a valid date of birth.' : 'Date of birth is required.',
+      dateOfBirth: !dateOfBirth ? 'Date of birth is required.' : !parseDate(dateOfBirth) ? 'Select a valid date of birth.' : !isAtLeast18(parseDate(dateOfBirth)!) ? 'You must be 18 years or older to register.' : undefined,
       address: address.trim() ? undefined : 'Address is required.',
     };
     setErrors(nextErrors);
@@ -106,6 +119,7 @@ function PersonalDetailsContent() {
         </View>
         <SymbolView name={{ ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }} tintColor={colors.textMuted} size={17} />
       </Pressable>
+      <AppText variant="caption" muted>You must be 18 years or older to register.</AppText>
       {errors.dateOfBirth ? <AppText style={styles.errorText}>{errors.dateOfBirth}</AppText> : null}
     </View>
 
@@ -137,14 +151,14 @@ function PersonalDetailsContent() {
           <View style={styles.monthBar}>
             <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))} style={styles.monthButton}><SymbolView name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }} tintColor={colors.primaryDark} size={17} /></Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Choose year" onPress={() => setYearPickerVisible((visible) => !visible)} style={styles.monthYearButton}><AppText variant="label" style={{ color: colors.primaryDark }}>{monthLabel}</AppText><SymbolView name={{ ios: yearPickerVisible ? 'chevron.up' : 'chevron.down', android: yearPickerVisible ? 'expand_less' : 'expand_more', web: yearPickerVisible ? 'expand_less' : 'expand_more' }} tintColor={colors.primary} size={17} /></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={calendarMonth.getFullYear() === today.getFullYear() && calendarMonth.getMonth() === today.getMonth()} onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))} style={[styles.monthButton, calendarMonth.getFullYear() === today.getFullYear() && calendarMonth.getMonth() === today.getMonth() && styles.monthButtonDisabled]}><SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.primaryDark} size={17} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={nextMonthDisabled} onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))} style={[styles.monthButton, nextMonthDisabled && styles.monthButtonDisabled]}><SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.primaryDark} size={17} /></Pressable>
           </View>
           <View style={[styles.calendarGrid, yearPickerVisible && { display: 'none' }]}>
             {weekdays.map((day) => <View key={day} style={styles.dayCell}><AppText variant="caption" muted>{day}</AppText></View>)}
             {calendarCells.map((day, index) => {
               const selected = day !== null && selectedDate?.getFullYear() === calendarMonth.getFullYear() && selectedDate?.getMonth() === calendarMonth.getMonth() && selectedDate?.getDate() === day;
-              const future = day !== null && new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day) > today;
-              return <Pressable key={`${calendarMonth.getFullYear()}-${calendarMonth.getMonth()}-${index}`} disabled={day === null || future} onPress={() => day !== null && chooseDate(day)} style={[styles.dayCell, selected && styles.selectedDay, future && styles.disabledDay]}>{day !== null ? <AppText style={{ color: selected ? colors.white : future ? colors.border : colors.text, fontWeight: selected ? '700' : '400' }}>{day}</AppText> : null}</Pressable>;
+              const underAge = day !== null && new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day) > latestEligibleBirthDate;
+              return <Pressable key={`${calendarMonth.getFullYear()}-${calendarMonth.getMonth()}-${index}`} disabled={day === null || underAge} onPress={() => day !== null && chooseDate(day)} style={[styles.dayCell, selected && styles.selectedDay, underAge && styles.disabledDay]}>{day !== null ? <AppText style={{ color: selected ? colors.white : underAge ? colors.border : colors.text, fontWeight: selected ? '700' : '400' }}>{day}</AppText> : null}</Pressable>;
             })}
           </View>
           {yearPickerVisible ? (

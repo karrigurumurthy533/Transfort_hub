@@ -1,35 +1,44 @@
-import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { RegistrationPage } from '@/features/registration/registration-page';
+import { useLegalAgreements } from '@/features/legal-agreements/legal-agreement-context';
+import { LegalBullet, LegalPage, LegalSection } from '@/features/legal-agreements/legal-page';
 import { AppText } from '@/shared/components/app-text';
 import { PrimaryButton } from '@/shared/components/primary-button';
-import { useRegistrationDraft } from '@/features/registration/registration-context';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
+const sections = [
+  { title: '1. About these terms', points: ['These terms explain the basic rules for applying to and using the TransportHub Driver service.', 'Your specific role, remuneration and employment conditions are set out separately in the Employment Agreement and any written offer issued to you.'] },
+  { title: '2. Eligibility and information', points: ['You must meet the role requirements communicated during onboarding and provide complete, accurate and current information.', 'Tell TransportHub promptly if your contact details, driving eligibility or other information relevant to your account changes.'] },
+  { title: '3. Account security', points: ['Use your account personally and keep your sign-in credentials and verification codes confidential.', 'Notify TransportHub if you suspect that your account or device has been accessed without permission.'] },
+  { title: '4. Professional conduct', points: ['Follow applicable traffic and safety laws, the Driver Policies, and reasonable instructions related to assigned work.', 'Treat customers, colleagues and members of the public respectfully. Do not misuse customer, company or account information.'] },
+  { title: '5. Pay and benefits', points: ['Pay, allowances, incentives, deductions, leave and benefits are governed by your written Employment Agreement, applicable policies and law.', 'Any salary examples shown during onboarding are illustrative unless expressly confirmed in your individual written offer.'] },
+  { title: '6. Documents and verification', points: ['Documents submitted during onboarding may be reviewed to verify identity and role eligibility.', 'Keep originals available when requested through an approved TransportHub process. Do not submit false, altered or unauthorized documents.'] },
+  { title: '7. Account access and concerns', points: ['Raise account, safety or payment concerns through the TransportHub support channel provided in the app or your onboarding materials.', 'Access to the service may be restricted where needed to investigate a safety, security or compliance concern, in accordance with applicable law and your written agreement.'] },
+  { title: '8. Updates and applicable terms', points: ['TransportHub may update these terms when the service or applicable requirements change. Updated terms will be made available for review.', 'If these terms conflict with a signed employment document or applicable law, the signed document or law will govern that subject.'] },
+];
+
 export default function TermsScreen() {
   const router = useRouter();
-  const { draft, updateDraft } = useRegistrationDraft();
-  const [accepted, setAccepted] = useState(draft.termsAccepted);
-  const next = () => {
-    updateDraft({ termsAccepted: true });
-    router.push('/(auth)/policy');
+  const { accepted, setAccepted } = useLegalAgreements();
+  const isAccepted = accepted.terms;
+  const agree = () => {
+    if (!isAccepted) return;
+    router.back();
   };
-  return <RegistrationPage step={1} title="Terms & Conditions">
-      <AppText muted>Provide accurate information and documents so your driver application can be reviewed.</AppText>
-      <AppText muted>Keep your sign-in details private and use the account only for your own driver activity.</AppText>
-      <AppText muted>Registration is complete only after the required profile, vehicle and bank details have been submitted for review.</AppText>
-      <AppText variant="caption" muted>This app preview does not submit your information to a TransportHub server.</AppText>
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: accepted }} onPress={() => setAccepted((value) => !value)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm }}>
-      <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: accepted ? colors.primary : colors.border, backgroundColor: accepted ? colors.primary : colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-        {accepted ? <AppText style={{ color: colors.white, fontWeight: '800' }}>?</AppText> : null}
-      </View>
-      <AppText style={{ flex: 1 }}>I have read and accept the Terms & Conditions.</AppText>
+
+  return <LegalPage title="Terms & Conditions" eyebrow="DOCUMENT 1 OF 4" onBack={() => router.back()} footer={<>
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: isAccepted }} onPress={() => setAccepted('terms', !isAccepted)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.primary : colors.border, backgroundColor: isAccepted ? colors.primary : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
+      <AppText style={{ flex: 1 }}>I have read and agree to the Terms & Conditions.</AppText>
     </Pressable>
-    <PrimaryButton title="Next" disabled={!accepted} onPress={next} />
-  </RegistrationPage>;
+    <PrimaryButton title="I Agree & Continue" disabled={!isAccepted} onPress={agree} />
+  </>}>
+    <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.goldLight, gap: spacing.xxs }}>
+      <AppText variant="subtitle" style={{ color: colors.primaryDark }}>TransportHub Driver Terms & Conditions</AppText>
+      <AppText variant="caption" muted>Version 1.0  ·  Last updated 11 December 2026</AppText>
+    </View>
+    <AppText muted>Please read these terms carefully. By accepting, you confirm that you understand the rules for applying to and using the TransportHub Driver service.</AppText>
+    {sections.map((section) => <LegalSection key={section.title} title={section.title}>{section.points.map((point) => <LegalBullet key={point}>{point}</LegalBullet>)}</LegalSection>)}
+  </LegalPage>;
 }
-
-
-
