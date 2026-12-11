@@ -1,7 +1,8 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { DataTablePage } from './DataTablePage';
+import { DriverDetailsPage, type DriverDemoProfile } from './DriverDetailsPage';
 import type { RootState } from '../store/store';
 
 const adminRows = [
@@ -25,10 +26,18 @@ const driverRows = [
   ['Nimal Perera', 'Driver', 'Nov 20, 2025', 'Active'],
   ['Kasun Silva', 'Driver', 'Nov 18, 2025', 'Pending'],
 ];
+const driverProfiles: Record<string, DriverDemoProfile> = {
+  "arun-kumar": { id: "arun-kumar", name: "Arun Kumar", code: "DRV-2048", role: "Driver", joined: "Nov 22, 2025", status: "Active", email: "arun.kumar@example.com", phone: "+91 98765 43210", gender: "Male", dateOfBirth: "14 May 1996", address: "12 Lake View Road, Kukatpally, Hyderabad, Telangana", accountHolder: "Arun Kumar", accountNumber: "•••• •••• 4821", bank: "State Bank of India", ifsc: "SBIN0001234", branch: "Kukatpally", aadhaar: "aadhaar-demo.pdf", pan: "pan-demo.pdf" },
+  "nimal-perera": { id: "nimal-perera", name: "Nimal Perera", code: "DRV-2051", role: "Driver", joined: "Nov 20, 2025", status: "Active", email: "nimal.perera@example.com", phone: "+94 77 123 4567", gender: "Male", dateOfBirth: "03 Feb 1993", address: "24 Park Street, Colombo 05, Sri Lanka", accountHolder: "Nimal Perera", accountNumber: "•••• •••• 7316", bank: "Bank of Ceylon", ifsc: "BOCE0000123", branch: "Colombo 05", aadhaar: "aadhaar-demo.pdf", pan: "pan-demo.pdf" },
+  "kasun-silva": { id: "kasun-silva", name: "Kasun Silva", code: "DRV-2060", role: "Driver", joined: "Nov 18, 2025", status: "Pending", email: "kasun.silva@example.com", phone: "+94 71 234 5678", gender: "Male", dateOfBirth: "22 Aug 1998", address: "8 Temple Lane, Dehiwala, Sri Lanka", accountHolder: "Kasun Silva", accountNumber: "•••• •••• 9042", bank: "Commercial Bank", ifsc: "COMM0000456", branch: "Dehiwala", aadhaar: "aadhaar-demo.pdf", pan: "pan-demo.pdf" },
+};
+
+const driverSlug = (name: string) => name.toLowerCase().trim().replace(/\s+/g, "-");
 
 export function Users() {
   const role = useSelector((state: RootState) => state.auth.user?.role);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const isAdmin = role === 'admin';
   const adminPath = pathname.replace(/\/$/, '');
   if (isAdmin && adminPath === '/users/project-managers') {
@@ -56,12 +65,16 @@ export function Users() {
     ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={unitManagerRows} addHref="/users/unit-managers/new" />;
   }
   if (isUnitManager) {
+    const driverId = pathname.match(/^\/users\/delivery-agents\/([^/]+)$/)?.[1];
+    if (driverId && driverProfiles[driverId]) {
+      return <DriverDetailsPage profile={driverProfiles[driverId]} />;
+    }
     return <DataTablePage title="Drivers" description="Drivers assigned to your unit." summaries={[
       { label: 'Drivers', value: '24', change: 'Assigned to your unit', tone: 'blue' },
       { label: 'Active', value: '21', change: 'On duty', tone: 'mint' },
       { label: 'Pending', value: '3', change: 'Needs review', tone: 'amber' },
       { label: "Today's Leaves", value: '2', change: 'Drivers on leave today', tone: 'sky' },
-    ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={driverRows} />;
+    ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={driverRows} showAdd={false} onRowClick={(row) => navigate(`/users/delivery-agents/${driverSlug(row[0])}`)} />;
   }
 
   return <section className="users-admin-page">

@@ -1,38 +1,64 @@
-import React, { type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { AnalyticsDashboard as Dashboard } from '../pages/AnalyticsDashboard';
-import { Login } from '../pages/Login';
-import { Settings } from '../pages/Settings';
-import { NotificationsPage } from '../pages/NotificationsPage';
-import { Users } from '../pages/Users';
-import { Profile } from '../pages/Profile';
-import { MainLayout } from '../layouts/MainLayout';
-import { WorkspacePage } from '../pages/WorkspacePage';
-import { CreateProjectManager } from '../pages/CreateProjectManager';
-import { CreateUnitManager } from '../pages/CreateUnitManager';
-import { Services } from '../pages/Services';
-import { CreateService } from '../pages/CreateService';
-import { ForgotPassword } from '../pages/ForgotPassword';
-import { ResetPassword } from '../pages/ResetPassword';
-import { ChangePassword } from '../pages/ChangePassword';
-import { CreateLeave } from '../pages/CreateLeave';
-import type { RootState } from '../store/store';
+import React, { type ReactNode } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
+import { useSelector } from "react-redux";
+import { AnalyticsDashboard as Dashboard } from "../pages/AnalyticsDashboard";
+import { Login } from "../pages/Login";
+import { Settings } from "../pages/Settings";
+import { NotificationsPage } from "../pages/NotificationsPage";
+import { Users } from "../pages/Users";
+import { Profile } from "../pages/Profile";
+import { MainLayout } from "../layouts/MainLayout";
+import { WorkspacePage } from "../pages/WorkspacePage";
+import { CreateProjectManager } from "../pages/CreateProjectManager";
+import { CreateUnitManager } from "../pages/CreateUnitManager";
+import { Services } from "../pages/Services";
+import { CreateService } from "../pages/CreateService";
+import { ForgotPassword } from "../pages/ForgotPassword";
+import { ResetPassword } from "../pages/ResetPassword";
+import { ChangePassword } from "../pages/ChangePassword";
+import { CreateLeave } from "../pages/CreateLeave";
+import { OrderManagement } from "../pages/OrderManagement";
+import { AssignOrder } from "../pages/AssignOrder";
+import { OrderDetailsPage } from "../pages/OrderDetailsPage";
+import type { RootState } from "../store/store";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const token = useSelector((state: RootState) => state.auth.accessToken);
   const location = useLocation();
-  return token ? <>{children}</> : <Navigate to="/login" replace state={{ from: location }} />;
+  return token ? (
+    <>{children}</>
+  ) : (
+    <Navigate to="/login" replace state={{ from: location }} />
+  );
 }
 
 function RequireAdmin({ children }: { children: ReactNode }) {
   const role = useSelector((state: RootState) => state.auth.user?.role);
-  return role === 'admin' ? <>{children}</> : <Navigate to="/" replace />;
+  return role === "admin" ? <>{children}</> : <Navigate to="/" replace />;
 }
 
 function RequireAdminOrProjectManager({ children }: { children: ReactNode }) {
   const role = useSelector((state: RootState) => state.auth.user?.role);
-  return role === 'admin' || role === 'project_manager' ? <>{children}</> : <Navigate to="/" replace />;
+  return role === "admin" || role === "project_manager" ? (
+    <>{children}</>
+  ) : (
+    <Navigate to="/" replace />
+  );
+}
+
+function RequireUnitManager({ children }: { children: ReactNode }) {
+  const role = useSelector((state: RootState) => state.auth.user?.role);
+  return role === "unit_manager" ? (
+    <>{children}</>
+  ) : (
+    <Navigate to="/" replace />
+  );
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
@@ -42,26 +68,95 @@ function GuestOnly({ children }: { children: ReactNode }) {
 
 function ServiceRoute() {
   const { pathname } = useLocation();
-  return pathname.replace(/\/$/, '') === '/services' ? <Services /> : <WorkspacePage />;
+  return pathname.replace(/\/$/, "") === "/services" ? (
+    <Services />
+  ) : (
+    <WorkspacePage />
+  );
 }
 
 export function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="login" element={<GuestOnly><Login /></GuestOnly>} />
+        <Route
+          path="login"
+          element={
+            <GuestOnly>
+              <Login />
+            </GuestOnly>
+          }
+        />
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="reset-password" element={<ResetPassword />} />
-        <Route element={<RequireAuth><MainLayout /></RequireAuth>}>
+        <Route
+          element={
+            <RequireAuth>
+              <MainLayout />
+            </RequireAuth>
+          }
+        >
           <Route index element={<Dashboard />} />
-          <Route path="users/project-managers/new" element={<RequireAdmin><CreateProjectManager /></RequireAdmin>} />
-          <Route path="users/unit-managers/new" element={<RequireAdminOrProjectManager><CreateUnitManager /></RequireAdminOrProjectManager>} />
+          <Route
+            path="users/project-managers/new"
+            element={
+              <RequireAdmin>
+                <CreateProjectManager />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="users/unit-managers/new"
+            element={
+              <RequireAdminOrProjectManager>
+                <CreateUnitManager />
+              </RequireAdminOrProjectManager>
+            }
+          />
           <Route path="users/*" element={<Users />} />
-          <Route path="services/new" element={<RequireAdmin><CreateService /></RequireAdmin>} />
-          <Route path="services/*" element={<RequireAdmin><ServiceRoute /></RequireAdmin>} />
+          <Route
+            path="services/new"
+            element={
+              <RequireAdmin>
+                <CreateService />
+              </RequireAdmin>
+            }
+          />
+          <Route
+            path="services/*"
+            element={
+              <RequireAdmin>
+                <ServiceRoute />
+              </RequireAdmin>
+            }
+          />
           <Route path="profile" element={<Profile />} />
           <Route path="change-password" element={<ChangePassword />} />
           <Route path="leaves/new" element={<CreateLeave />} />
+          <Route
+            path="orders"
+            element={
+              <RequireUnitManager>
+                <OrderManagement />
+              </RequireUnitManager>
+            }
+          />
+          <Route
+            path="orders/assign"
+            element={
+              <RequireUnitManager>
+                <AssignOrder />
+              </RequireUnitManager>
+            }
+          />
+          <Route
+            path="orders/:orderId"
+            element={
+              <RequireUnitManager>
+                <OrderDetailsPage />
+              </RequireUnitManager>
+            }
+          />
           <Route path="settings" element={<Settings />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="*" element={<WorkspacePage />} />
@@ -70,5 +165,3 @@ export function AppRoutes() {
     </BrowserRouter>
   );
 }
-
-
