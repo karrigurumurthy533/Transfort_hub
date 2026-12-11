@@ -53,7 +53,11 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
     throw new ApiError(403, 'This account is inactive');
   }
 
-  req.authUser = { id: String(user._id), role: user.role };
+  req.authUser = {
+    id: String(user._id),
+    role: user.role,
+    kyc_status: user.kyc_status ?? null,
+  };
   req.authTokenHash = tokenHash;
   next();
 });

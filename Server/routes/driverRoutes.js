@@ -3,29 +3,41 @@ import {
   applyForDriverLeave,
   checkInDriver,
   checkOutDriver,
+  createDriverRequest,
   getDriverAttendanceHistory,
-  getDriverDocumentUploadStatus,
+  getDriverProfile,
+  getDriverVehicle,
   listDriverLeaves,
+  listDriverRequests,
   registerDriver,
+  registerDriverVehicle,
   reviewDriverLeave,
+  reviewDriverRequest,
   sendDriverLoginOtp,
   updateDriverProfile,
   verifyDriverOtp,
 } from '../controllers/driverController.js';
 import { authenticate, authorizeRoles } from '../middlewares/authMiddleware.js';
-import { uploadDriverFiles } from '../utils/upload.js';
+import { uploadDriverFiles, uploadRequestAttachment } from '../utils/upload.js';
 
 const driverRoutes = Router();
 
 driverRoutes.post('/register', uploadDriverFiles, registerDriver);
-driverRoutes.get(
-  '/documentUploadStatus',
-  authenticate,
-  authorizeRoles('driver'),
-  getDriverDocumentUploadStatus,
-);
 driverRoutes.post('/sendDriverLoginOtp', sendDriverLoginOtp);
 driverRoutes.post('/verifyDriverOtp', verifyDriverOtp);
+
+driverRoutes.get(
+  '/profile',
+  authenticate,
+  authorizeRoles('driver', 'admin', 'project_manager', 'unit_manager'),
+  getDriverProfile,
+);
+driverRoutes.get(
+  '/profile/:driverId',
+  authenticate,
+  authorizeRoles('driver', 'admin', 'project_manager', 'unit_manager'),
+  getDriverProfile,
+);
 driverRoutes.patch(
   '/updateDriverProfile',
   authenticate,
@@ -33,6 +45,16 @@ driverRoutes.patch(
   uploadDriverFiles,
   updateDriverProfile,
 );
+
+driverRoutes.get('/vehicle', authenticate, authorizeRoles('driver'), getDriverVehicle);
+driverRoutes.post(
+  '/vehicle',
+  authenticate,
+  authorizeRoles('driver'),
+  uploadDriverFiles,
+  registerDriverVehicle,
+);
+
 driverRoutes.post('/checkInDriver', authenticate, authorizeRoles('driver'), checkInDriver);
 driverRoutes.post('/checkOutDriver', authenticate, authorizeRoles('driver'), checkOutDriver);
 driverRoutes.get(
@@ -53,6 +75,26 @@ driverRoutes.patch(
   authenticate,
   authorizeRoles('admin', 'project_manager', 'unit_manager'),
   reviewDriverLeave,
+);
+
+driverRoutes.post(
+  '/requests',
+  authenticate,
+  authorizeRoles('driver'),
+  uploadRequestAttachment,
+  createDriverRequest,
+);
+driverRoutes.get(
+  '/requests',
+  authenticate,
+  authorizeRoles('driver', 'admin', 'project_manager', 'unit_manager'),
+  listDriverRequests,
+);
+driverRoutes.patch(
+  '/requests/:requestId',
+  authenticate,
+  authorizeRoles('admin', 'project_manager', 'unit_manager'),
+  reviewDriverRequest,
 );
 
 export default driverRoutes;

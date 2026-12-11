@@ -11,14 +11,17 @@ const acceptedMimeTypes = new Set(['image/jpeg', 'image/png', 'application/pdf']
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { files: 4, fileSize: 5 * 1024 * 1024, fields: 7, fieldSize: 2000 },
+  limits: { files: 6, fileSize: 5 * 1024 * 1024, fields: 14, fieldSize: 1024 * 1024 },
   fileFilter: (_req, file, callback) => {
     if (!acceptedMimeTypes.has(file.mimetype)) {
       callback(new ApiError(400, 'Files must be JPG, PNG, or PDF'));
       return;
     }
-    if (file.fieldname === 'profile_photo' && file.mimetype === 'application/pdf') {
-      callback(new ApiError(400, 'profile_photo must be a JPG or PNG image'));
+    if (
+      ['profile_photo', 'signature', 'digital_signature'].includes(file.fieldname) &&
+      file.mimetype === 'application/pdf'
+    ) {
+      callback(new ApiError(400, `${file.fieldname} must be a JPG or PNG image`));
       return;
     }
     callback(null, true);
@@ -79,27 +82,80 @@ export async function validateUploadedFileSignature(file) {
   }
 }
 
-export function uploadDriverFiles(req, res, next) {
+function runMulterMiddleware(middleware, invalidMessage) {
+  return (req, res, next) => {
+    middleware(req, res, (error) => {
+      if (!error) return next();
+      void cleanupUploadedFiles(getUploadedFiles(req)).finally(() => {
+        if (error instanceof multer.MulterError) {
+          const message =
+            error.code === 'LIMIT_FILE_SIZE'
+              ? 'Each uploaded file must be 5 MB or smaller'
+              : invalidMessage;
+          next(new ApiError(400, message));
+        } else {
+          next(error);
+        }
+      });
+    });
+  };
+}
+
+export function extractSignaturePayload(req) {
+  const file = req.files?.signature?.[0] || req.files?.digital_signature?.[0] || null;
+  if (file) {
+    if (!['image/jpeg', 'image/png'].includes(file.mimetype)) {
+      throw new ApiError(400, 'signature must be a JPG or PNG image');
+    }
+    if (!hasValidFileSignature(file.buffer, file.mimetype)) {
+      throw new ApiError(400, 'signature file content does not match its file type');
+    }
+    return { buffer: file.buffer, mimeType: file.mimetype };
+  }
+
+  const raw =
+    req.body?.signature ?? req.body?.digital_signature ?? req.body?.signature_data_url;
+  if (raw === undefined || raw === null || raw === '') return null;
+  if (typeof raw !== 'string') {
+    throw new ApiError(400, 'signature must be a PNG/JPG image file or base64 data URL');
+  }
+
+  const match = /^data:(image\/(?:jpeg|png));base64,([\w+/]+=*)$/.exec(raw.trim());
+  if (!match) {
+    throw new ApiError(400, 'signature data URL must be a valid base64 JPG or PNG image');
+  }
+
+  const buffer = Buffer.from(match[2], 'base64');
+  if (!buffer.length || buffer.length > 1024 * 1024) {
+    throw new ApiError(413, 'signature image must be 1 MB or smaller');
+  }
+  if (!hasValidFileSignature(buffer, match[1])) {
+    throw new ApiError(400, 'signature image content does not match its file type');
+  }
+  return { buffer, mimeType: match[1] };
+}
+
+export const uploadDriverFiles = runMulterMiddleware(
   upload.fields([
     { name: 'profile_photo', maxCount: 1 },
     { name: 'aadhaar', maxCount: 1 },
     { name: 'pan', maxCount: 1 },
     { name: 'vehicle_rc', maxCount: 1 },
-  ])(req, res, (error) => {
-    if (!error) return next();
-    void cleanupUploadedFiles(getUploadedFiles(req)).finally(() => {
-      if (error instanceof multer.MulterError) {
-        const message =
-          error.code === 'LIMIT_FILE_SIZE'
-            ? 'Each uploaded file must be 5 MB or smaller'
-            : 'Invalid upload. Include one profile_photo, aadhaar, pan, and vehicle_rc file';
-        next(new ApiError(400, message));
-      } else {
-        next(error);
-      }
-    });
-  });
-}
+    { name: 'driving_license', maxCount: 1 },
+    { name: 'signature', maxCount: 1 },
+    { name: 'digital_signature', maxCount: 1 },
+  ]),
+  'Invalid upload. Supported fields: profile_photo, aadhaar, pan, vehicle_rc, driving_license, signature',
+);
+
+export const uploadRequestAttachment = runMulterMiddleware(
+  upload.fields([
+    { name: 'photo', maxCount: 1 },
+    { name: 'receipt', maxCount: 1 },
+    { name: 'attachment', maxCount: 1 },
+  ]),
+  'Invalid upload. Supported fields: photo, receipt, attachment',
+);
 
 let cloudinaryConfigured = false;
 function configureCloudinary() {
@@ -182,6 +238,10 @@ export async function saveDriverDocumentsToCloudinary(userId, documents) {
           mime_type: file.mimetype,
           storage_path: asset.secure_url,
           cloudinary_public_id: asset.public_id,
+          verification_status: 'PENDING',
+          rejection_reason: null,
+          verified_by: null,
+          verified_at: null,
         };
       }),
     );
