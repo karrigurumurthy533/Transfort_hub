@@ -1,6 +1,8 @@
 import { closeDatabaseConnection, connectDatabase } from '../config/db.js';
 import {
   Attendance,
+  AuditLog,
+  DriverRequest,
   ErrorLog,
   Leave,
   PasswordResetToken,
@@ -8,6 +10,7 @@ import {
   Session,
   Upload,
   User,
+  Vehicle,
 } from '../models/index.js';
 
 async function setupDatabase() {
@@ -18,9 +21,12 @@ async function setupDatabase() {
     PasswordResetToken,
     Service,
     Upload,
+    Vehicle,
+    DriverRequest,
     Attendance,
     Leave,
     ErrorLog,
+    AuditLog,
   ];
   for (const model of models) {
     await model.syncIndexes();

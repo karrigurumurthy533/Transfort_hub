@@ -1,15 +1,28 @@
 import { createHash, randomBytes } from 'node:crypto';
+import path from 'node:path';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import env from '../config/env.js';
-import { Attendance, Leave, Session, Upload, User } from '../models/index.js';
+import { Attendance, DriverRequest, Leave, Session, User, Vehicle } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { recordAuditLog } from '../utils/auditLogger.js';
+import {
+  attendanceView,
+  currentIndiaDate,
+  driverUserView,
+  fetchAllDriversDetails,
+  fetchSingleDriverDetails,
+  vehicleView,
+} from '../utils/driverDetails.js';
 import {
   cleanupUploadedFiles,
+  deleteCloudinaryAssets,
+  extractSignaturePayload,
   getUploadedFile,
   getUploadedFiles,
   saveDriverDocumentsToCloudinary,
+  uploadBufferToCloudinary,
   validateUploadedFileSignature,
 } from '../utils/upload.js';
 
@@ -33,59 +46,26 @@ function isIsoDate(value) {
   );
 }
 
-function currentIndiaDate() {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-}
-
-function normalizeMobileNumber(value) {
-  const display = requiredString(value, 'mobile_number');
-  const digits = display.replace(/\D/g, '');
-  if (digits.length < 7 || digits.length > 15) {
-    throw new ApiError(400, 'mobile_number must contain 7 to 15 digits');
+function validateLicenseExpiry(value) {
+  const expiry = requiredString(value, 'license_expiry');
+  if (!isIsoDate(expiry)) {
+    throw new ApiError(400, 'license_expiry must be a valid date in YYYY-MM-DD format');
   }
-  return { display, digits };
+  if (expiry < currentIndiaDate()) {
+    throw new ApiError(400, 'license_expiry cannot be in the past');
+  }
+  return expiry;
 }
 
-function driverUserView(user) {
-  return {
-    id: String(user._id),
-    user_code: user.user_code,
-    full_name: user.full_name,
-    email: user.email,
-    gender: user.gender ?? null,
-    role: user.role,
-    mobile_number: user.mobile_number ?? null,
-    full_address: user.full_address ?? null,
-    date_of_birth: user.date_of_birth ?? null,
-    status: user.status,
-    joined_at: user.joined_at,
-  };
-}
-
-function attendanceView(record) {
-  // 09:15 AM IST (UTC+05:30) corresponds to 03:45:00 UTC on attendance_date
-  const graceCutoffMs = new Date(`${record.attendance_date}T03:45:00.000Z`).getTime();
-  const checkInMs = new Date(record.check_in_at).getTime();
-  const isLate = checkInMs > graceCutoffMs;
-  const lateMinutesTotal = isLate ? Math.floor((checkInMs - graceCutoffMs) / 60000) : 0;
-
-  return {
-    id: String(record._id),
-    attendance_date: record.attendance_date,
-    check_in_at: record.check_in_at,
-    punctuality_status: isLate ? 'late' : 'on_time',
-    hours_late: Math.floor(lateMinutesTotal / 60),
-    minutes_late: lateMinutesTotal % 60,
-    check_out_at: record.check_out_at ?? null,
-    duration_seconds: record.duration_seconds ?? null,
-    created_at: record.created_at,
-    updated_at: record.updated_at,
-  };
+function parseTcAccept(value) {
+  if (value === undefined || value === null || value === '') return false;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true') return true;
+    if (normalized === 'false') return false;
+  }
+  throw new ApiError(400, 'tcaccept must be true or false');
 }
 
 function leaveView(leave, driver) {
@@ -107,6 +87,7 @@ function leaveView(leave, driver) {
 
 export const registerDriver = asyncHandler(async (req, res) => {
   const files = getUploadedFiles(req);
+  const uploadedAssets = [];
   let createdUserId = null;
 
   try {
@@ -134,12 +115,14 @@ export const registerDriver = asyncHandler(async (req, res) => {
       throw new ApiError(400, 'mobile_number or full_address is too long');
     }
 
-    const photo = getUploadedFile(req, 'profile_photo');
+    const tcaccept = parseTcAccept(body.tcaccept ?? body.tc_accept);
+    const signaturePayload = extractSignaturePayload(req);
+
+    const photo = req.files?.profile_photo?.[0] || null;
     const aadhaar = getUploadedFile(req, 'aadhaar');
     const pan = getUploadedFile(req, 'pan');
-    const vehicleRc = getUploadedFile(req, 'vehicle_rc');
 
-    if (photo.mimetype === 'application/pdf') {
+    if (photo && photo.mimetype === 'application/pdf') {
       throw new ApiError(400, 'profile_photo must be a JPG or PNG image');
     }
     const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
@@ -158,33 +141,56 @@ export const registerDriver = asyncHandler(async (req, res) => {
       mobile_number: mobileNumber,
       full_address: fullAddress,
       date_of_birth: dateOfBirth,
+      tcaccept,
+      kyc_status: 'PENDING',
       status: 'active',
     });
     createdUserId = user._id;
 
     const documents = [
-      { file: photo, document_type: 'profile_photo' },
+      ...(photo ? [{ file: photo, document_type: 'profile_photo' }] : []),
       { file: aadhaar, document_type: 'aadhaar' },
       { file: pan, document_type: 'pan' },
-      { file: vehicleRc, document_type: 'vehicle_rc' },
     ];
 
     await saveDriverDocumentsToCloudinary(user._id, documents);
 
-    res.status(201).json({
-      message: 'Driver registered successfully.',
-      documents_status: 'complete',
-      user: {
+    if (signaturePayload) {
+      const sigAsset = await uploadBufferToCloudinary(
+        signaturePayload.buffer,
+        signaturePayload.mimeType,
+        'transforthub/drivers/signatures',
+        `signature-${user._id}-${Date.now()}`,
+      );
+      uploadedAssets.push({ public_id: sigAsset.public_id, resource_type: sigAsset.resource_type });
+      user.signature_url = sigAsset.secure_url;
+      user.signature_public_id = sigAsset.public_id;
+      await user.save();
+    }
+
+    await recordAuditLog({
+      actorUserId: user._id,
+      action: 'DRIVER_REGISTERED',
+      entityType: 'User',
+      entityId: user._id,
+      metadata: {
         user_code: user.user_code,
-        full_name: user.full_name,
-        email: user.email,
-        role: 'driver',
+        documents: documents.map((d) => d.document_type),
+        has_signature: Boolean(user.signature_url),
       },
+    });
+
+    res.status(201).json({
+      message: 'Driver registered. Documents submitted for KYC verification.',
+      documents_status: 'complete',
+      kyc_status: user.kyc_status,
+      user: driverUserView(user),
     });
   } catch (error) {
     if (createdUserId) {
       await User.deleteOne({ _id: createdUserId }).catch(() => undefined);
     }
+    await deleteCloudinaryAssets(uploadedAssets);
     await cleanupUploadedFiles(files);
     if (error?.code === 11000) {
       throw new ApiError(409, 'Email is already registered');
@@ -193,14 +199,136 @@ export const registerDriver = asyncHandler(async (req, res) => {
   }
 });
 
-export const getDriverDocumentUploadStatus = asyncHandler(async (req, res) => {
-  const uploadedCount = await Upload.countDocuments({ user_id: req.authUser.id });
+export const getDriverProfile = asyncHandler(async (req, res) => {
+  if (req.authUser.role === 'driver') {
+    const profile = await fetchSingleDriverDetails(req.authUser.id);
+    res.json(profile);
+    return;
+  }
 
-  res.json({
-    status: uploadedCount >= 4 ? 'complete' : 'incomplete',
-    uploaded_documents: uploadedCount,
-    total_documents: 4,
-  });
+  const requestedDriverId =
+    req.params.driverId || req.query.driverId || req.query.driver_id || req.query.id;
+
+  if (requestedDriverId) {
+    const profile = await fetchSingleDriverDetails(String(requestedDriverId));
+    res.json(profile);
+    return;
+  }
+
+  const drivers = await fetchAllDriversDetails(req.query);
+  res.json({ drivers });
+});
+
+export const registerDriverVehicle = asyncHandler(async (req, res) => {
+  const files = getUploadedFiles(req);
+  const uploadedAssets = [];
+
+  try {
+    const user = await User.findOne({ _id: req.authUser.id, role: 'driver' });
+    if (!user) {
+      throw new ApiError(404, 'Driver account not found');
+    }
+    if (user.kyc_status !== 'APPROVED') {
+      throw new ApiError(403, 'Driver KYC must be approved before completing vehicle registration');
+    }
+
+    const body = req.body || {};
+    const vehicleNumber = requiredString(body.vehicle_number, 'vehicle_number')
+      .toUpperCase()
+      .replace(/\s+/g, '');
+    if (vehicleNumber.length < 4 || vehicleNumber.length > 20 || !/^[A-Z0-9-]+$/.test(vehicleNumber)) {
+      throw new ApiError(
+        400,
+        'vehicle_number must be 4 to 20 alphanumeric/hyphen characters',
+      );
+    }
+
+    let vehicleType = null;
+    if (body.vehicle_type !== undefined && body.vehicle_type !== '') {
+      vehicleType = requiredString(body.vehicle_type, 'vehicle_type');
+      if (vehicleType.length > 60) {
+        throw new ApiError(400, 'vehicle_type must be at most 60 characters');
+      }
+    }
+
+    const vehicleRc = getUploadedFile(req, 'vehicle_rc');
+    await validateUploadedFileSignature(vehicleRc);
+
+    const existingNumberOwner = await Vehicle.findOne({
+      vehicle_number: vehicleNumber,
+      driver_id: { $ne: user._id },
+    }).lean();
+    if (existingNumberOwner) {
+      throw new ApiError(409, 'vehicle_number is already registered to another driver');
+    }
+
+    const asset = await uploadBufferToCloudinary(
+      vehicleRc.buffer,
+      vehicleRc.mimetype,
+      'transforthub/vehicles/rc',
+      `vehicle-rc-${user._id}-${Date.now()}`,
+    );
+    uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
+
+    const existingVehicle = await Vehicle.findOne({ driver_id: user._id });
+    const oldAsset = existingVehicle?.rc_cloudinary_public_id
+      ? [
+          {
+            public_id: existingVehicle.rc_cloudinary_public_id,
+            resource_type: existingVehicle.rc_mime_type === 'application/pdf' ? 'raw' : 'image',
+          },
+        ]
+      : [];
+
+    const vehicle = await Vehicle.findOneAndUpdate(
+      { driver_id: user._id },
+      {
+        $set: {
+          driver_id: user._id,
+          vehicle_number: vehicleNumber,
+          ...(vehicleType !== null ? { vehicle_type: vehicleType } : {}),
+          rc_document_url: asset.secure_url,
+          rc_cloudinary_public_id: asset.public_id,
+          rc_file_name: path.basename(vehicleRc.originalname.replaceAll('\\', '/')),
+          rc_mime_type: vehicleRc.mimetype,
+          status: 'ACTIVE',
+        },
+      },
+      { upsert: true, returnDocument: 'after', runValidators: true },
+    );
+
+    void deleteCloudinaryAssets(oldAsset);
+    await recordAuditLog({
+      actorUserId: user._id,
+      action: existingVehicle ? 'DRIVER_VEHICLE_UPDATED' : 'DRIVER_VEHICLE_REGISTERED',
+      entityType: 'Vehicle',
+      entityId: vehicle._id,
+      metadata: {
+        vehicle_number: vehicle.vehicle_number,
+        vehicle_type: vehicle.vehicle_type,
+      },
+    });
+
+    res.status(existingVehicle ? 200 : 201).json({
+      message: 'Vehicle registration completed successfully.',
+      vehicle: vehicleView(vehicle),
+    });
+  } catch (error) {
+    await deleteCloudinaryAssets(uploadedAssets);
+    await cleanupUploadedFiles(files);
+    if (error?.code === 11000) {
+      throw new ApiError(409, 'vehicle_number is already registered');
+    }
+    throw error;
+  }
+});
+
+export const getDriverVehicle = asyncHandler(async (req, res) => {
+  const vehicle = await Vehicle.findOne({ driver_id: req.authUser.id }).lean();
+  if (!vehicle) {
+    throw new ApiError(404, 'Vehicle registration has not been completed yet');
+  }
+  res.json({ vehicle: vehicleView(vehicle) });
 });
 
 export const sendDriverLoginOtp = asyncHandler(async (req, res) => {
@@ -337,7 +465,20 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
     updates.full_address = fullAddress;
   }
 
-  if (!Object.keys(updates).length && !files.length) {
+  if (body.license_number !== undefined) {
+    updates.license_number = validateLicenseNumber(body.license_number);
+  }
+
+  if (body.license_expiry !== undefined) {
+    updates.license_expiry = validateLicenseExpiry(body.license_expiry);
+  }
+
+  const signaturePayload = extractSignaturePayload(req);
+  const kycFiles = files.filter(
+    (file) => !['signature', 'digital_signature'].includes(file.fieldname),
+  );
+
+  if (!Object.keys(updates).length && !files.length && !signaturePayload) {
     throw new ApiError(400, 'Send at least one profile field or replacement file');
   }
 
@@ -347,35 +488,62 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
   }
   await Promise.all(files.map(validateUploadedFileSignature));
 
+  const uploadedAssets = [];
   try {
+    const existing = await User.findOne({ _id: req.authUser.id, role: 'driver' });
+    if (!existing) {
+      throw new ApiError(404, 'Driver account not found');
+    }
+
+    let oldSignatureAssets = [];
+    if (signaturePayload) {
+      const sigAsset = await uploadBufferToCloudinary(
+        signaturePayload.buffer,
+        signaturePayload.mimeType,
+        'transforthub/drivers/signatures',
+        `signature-${existing._id}-${Date.now()}`,
+      );
+      uploadedAssets.push({ public_id: sigAsset.public_id, resource_type: sigAsset.resource_type });
+      updates.signature_url = sigAsset.secure_url;
+      updates.signature_public_id = sigAsset.public_id;
+      if (existing.signature_public_id) {
+        oldSignatureAssets = [{ public_id: existing.signature_public_id, resource_type: 'image' }];
+      }
+    }
+
+    if (kycFiles.length && existing.kyc_status === 'NEEDS_CORRECTION') {
+      updates.kyc_status = 'PENDING';
+      updates.kyc_remarks = null;
+    }
+
     const user = await User.findOneAndUpdate(
       { _id: req.authUser.id, role: 'driver' },
       { $set: updates },
       { returnDocument: 'after', runValidators: true },
     );
 
-    if (!user) {
-      throw new ApiError(404, 'Driver account not found');
-    }
-
-    if (files.length) {
+    if (kycFiles.length) {
       await saveDriverDocumentsToCloudinary(
         user._id,
-        files.map((file) => ({ document_type: file.fieldname, file })),
+        kycFiles.map((file) => ({ document_type: file.fieldname, file })),
       );
     }
 
+    void deleteCloudinaryAssets(oldSignatureAssets);
+
     res.json({
-      message: files.length
-        ? 'Driver profile and documents updated successfully'
-        : 'Driver profile updated successfully',
-      ...(files.length ? { documents_status: 'complete' } : {}),
+      message:
+        kycFiles.length || signaturePayload
+          ? 'Driver profile and documents updated successfully'
+          : 'Driver profile updated successfully',
+      ...(kycFiles.length ? { documents_status: 'complete' } : {}),
       user: driverUserView(user),
     });
   } catch (error) {
+    await deleteCloudinaryAssets(uploadedAssets);
     await cleanupUploadedFiles(files);
     if (error?.code === 11000) {
-      throw new ApiError(409, 'Email is already in use');
+      throw new ApiError(409, 'Email or license_number is already in use');
     }
     throw error;
   }
@@ -514,6 +682,303 @@ export const listDriverLeaves = asyncHandler(async (req, res) => {
 
   res.json({
     leaves: leaves.map((item) => leaveView(item, driverById.get(String(item.driver_id)))),
+  });
+});
+
+const REQUEST_TYPE_ALIASES = {
+  DELAY: 'DELAY',
+  ISSUE: 'ISSUE',
+  INCIDENT: 'ISSUE',
+  EXTRA_EXPENSE: 'EXTRA_EXPENSE',
+  EXPENSE: 'EXTRA_EXPENSE',
+};
+const ISSUE_CATEGORIES = [
+  'vehicle_breakdown',
+  'accident',
+  'recipient_unavailable',
+  'order_mismatch',
+  'road_blockage',
+  'app_problem',
+  'other',
+];
+const ISSUE_SEVERITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+const REQUEST_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'ESCALATED', 'RESOLVED'];
+
+function driverRequestView(item, driver) {
+  return {
+    id: String(item._id),
+    driver_id: String(item.driver_id),
+    request_type: item.request_type,
+    delivery_id: item.delivery_id ?? null,
+    reason: item.reason,
+    description: item.description ?? null,
+    expected_delay_minutes: item.expected_delay_minutes ?? null,
+    category: item.category ?? null,
+    severity: item.severity ?? null,
+    expense_type: item.expense_type ?? null,
+    amount: item.amount ?? null,
+    location: item.location ?? null,
+    attachment_url: item.attachment_url ?? null,
+    status: item.status,
+    reviewed_by: item.reviewed_by ? String(item.reviewed_by) : null,
+    reviewed_at: item.reviewed_at ?? null,
+    reviewer_note: item.reviewer_note ?? null,
+    created_at: item.created_at,
+    updated_at: item.updated_at,
+    ...(driver ? { driver_name: driver.full_name, driver_code: driver.user_code } : {}),
+  };
+}
+
+function parseLocationInput(body) {
+  const lat = body.latitude ?? body.location?.latitude;
+  const lon = body.longitude ?? body.location?.longitude;
+  if (lat !== undefined && lat !== '' && lon !== undefined && lon !== '') {
+    const latitude = Number(lat);
+    const longitude = Number(lon);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      throw new ApiError(400, 'latitude and longitude must be valid numbers');
+    }
+    const address =
+      typeof body.location === 'string' && body.location.trim()
+        ? body.location.trim().slice(0, 500)
+        : null;
+    return address ? { latitude, longitude, address } : { latitude, longitude };
+  }
+  if (typeof body.location === 'string' && body.location.trim()) {
+    return body.location.trim().slice(0, 500);
+  }
+  return null;
+}
+
+export const createDriverRequest = asyncHandler(async (req, res) => {
+  const files = getUploadedFiles(req);
+  const uploadedAssets = [];
+
+  try {
+    const body = req.body || {};
+    const rawType = requiredString(body.request_type, 'request_type').toUpperCase();
+    const requestType = REQUEST_TYPE_ALIASES[rawType];
+    if (!requestType) {
+      throw new ApiError(400, 'request_type must be DELAY, ISSUE, or EXTRA_EXPENSE');
+    }
+
+    const rawReason = body.reason ?? body.description;
+    if (typeof rawReason !== 'string' || !rawReason.trim()) {
+      throw new ApiError(400, 'reason is required');
+    }
+    const reason = rawReason.trim();
+    if (reason.length > 2000) {
+      throw new ApiError(400, 'reason must be at most 2000 characters');
+    }
+
+    const description =
+      typeof body.description === 'string' && body.description.trim()
+        ? body.description.trim().slice(0, 2000)
+        : null;
+
+    let deliveryId = null;
+    if (body.delivery_id !== undefined && body.delivery_id !== null && String(body.delivery_id).trim()) {
+      deliveryId = String(body.delivery_id).trim();
+      if (deliveryId.length > 100) {
+        throw new ApiError(400, 'delivery_id must be at most 100 characters');
+      }
+    }
+
+    let expectedDelayMinutes = null;
+    let category = null;
+    let severity = null;
+    let expenseType = null;
+    let amount = null;
+
+    if (requestType === 'DELAY') {
+      const rawDelay = body.expected_delay_minutes ?? body.expected_delay;
+      if (rawDelay !== undefined && rawDelay !== null && rawDelay !== '') {
+        expectedDelayMinutes = Number(rawDelay);
+        if (!Number.isFinite(expectedDelayMinutes) || expectedDelayMinutes < 1) {
+          throw new ApiError(400, 'expected_delay_minutes must be a positive number');
+        }
+      }
+    } else if (requestType === 'ISSUE') {
+      category = body.category ? String(body.category).trim().toLowerCase() : 'other';
+      if (!ISSUE_CATEGORIES.includes(category)) {
+        throw new ApiError(400, `category must be one of: ${ISSUE_CATEGORIES.join(', ')}`);
+      }
+      severity = body.severity ? String(body.severity).trim().toUpperCase() : 'MEDIUM';
+      if (!ISSUE_SEVERITIES.includes(severity)) {
+        throw new ApiError(400, `severity must be one of: ${ISSUE_SEVERITIES.join(', ')}`);
+      }
+    } else if (requestType === 'EXTRA_EXPENSE') {
+      expenseType = requiredString(body.expense_type ?? body.type, 'expense_type');
+      if (expenseType.length > 60) {
+        throw new ApiError(400, 'expense_type must be at most 60 characters');
+      }
+      amount = Number(body.amount);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        throw new ApiError(400, 'amount must be a positive number');
+      }
+    }
+
+    const location = parseLocationInput(body);
+    const attachment = files[0] || null;
+    let attachmentUrl = null;
+    let attachmentPublicId = null;
+    let attachmentMimeType = null;
+
+    if (attachment) {
+      await validateUploadedFileSignature(attachment);
+      const asset = await uploadBufferToCloudinary(
+        attachment.buffer,
+        attachment.mimetype,
+        `transforthub/driver-requests/${requestType.toLowerCase()}`,
+        `req-${req.authUser.id}-${Date.now()}`,
+      );
+      uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
+      attachmentUrl = asset.secure_url;
+      attachmentPublicId = asset.public_id;
+      attachmentMimeType = attachment.mimetype;
+    }
+
+    const created = await DriverRequest.create({
+      driver_id: req.authUser.id,
+      request_type: requestType,
+      delivery_id: deliveryId,
+      reason,
+      description,
+      expected_delay_minutes: expectedDelayMinutes,
+      category,
+      severity,
+      expense_type: expenseType,
+      amount,
+      location,
+      attachment_url: attachmentUrl,
+      attachment_public_id: attachmentPublicId,
+      attachment_mime_type: attachmentMimeType,
+    });
+
+    await recordAuditLog({
+      actorUserId: req.authUser.id,
+      action: `DRIVER_${requestType}_REQUEST_CREATED`,
+      entityType: 'DriverRequest',
+      entityId: created._id,
+      metadata: {
+        request_type: requestType,
+        delivery_id: deliveryId,
+        amount,
+        category,
+        severity,
+      },
+    });
+
+    res.status(201).json({
+      message: 'Request submitted and is pending review',
+      request: driverRequestView(created),
+    });
+  } catch (error) {
+    await deleteCloudinaryAssets(uploadedAssets);
+    await cleanupUploadedFiles(files);
+    throw error;
+  }
+});
+
+export const listDriverRequests = asyncHandler(async (req, res) => {
+  const filter = {};
+
+  if (req.authUser.role === 'driver') {
+    filter.driver_id = req.authUser.id;
+  } else if (req.query.driverId) {
+    if (!mongoose.Types.ObjectId.isValid(String(req.query.driverId))) {
+      throw new ApiError(400, 'driverId must be a valid MongoDB id');
+    }
+    filter.driver_id = String(req.query.driverId);
+  }
+
+  if (req.query.request_type !== undefined && String(req.query.request_type).trim() !== '') {
+    const rawType = String(req.query.request_type).trim().toUpperCase();
+    const mappedType = REQUEST_TYPE_ALIASES[rawType];
+    if (!mappedType) {
+      throw new ApiError(400, 'request_type must be DELAY, ISSUE, or EXTRA_EXPENSE');
+    }
+    filter.request_type = mappedType;
+  }
+
+  if (req.query.status !== undefined && String(req.query.status).trim() !== '') {
+    const status = String(req.query.status).trim().toUpperCase();
+    if (!REQUEST_STATUSES.includes(status)) {
+      throw new ApiError(400, `status must be one of: ${REQUEST_STATUSES.join(', ')}`);
+    }
+    filter.status = status;
+  }
+
+  const requests = await DriverRequest.find(filter)
+    .sort({ created_at: -1 })
+    .limit(200)
+    .lean();
+
+  const driverIds = [...new Set(requests.map((item) => String(item.driver_id)))];
+  const drivers = driverIds.length
+    ? await User.find({ _id: { $in: driverIds } }).select('full_name user_code').lean()
+    : [];
+  const driverById = new Map(drivers.map((item) => [String(item._id), item]));
+
+  res.json({
+    requests: requests.map((item) =>
+      driverRequestView(item, driverById.get(String(item.driver_id))),
+    ),
+  });
+});
+
+export const reviewDriverRequest = asyncHandler(async (req, res) => {
+  const { requestId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(requestId)) {
+    throw new ApiError(400, 'requestId must be a valid MongoDB id');
+  }
+
+  const status = String(req.body?.status || '').trim().toUpperCase();
+  if (!['APPROVED', 'REJECTED', 'ESCALATED', 'RESOLVED'].includes(status)) {
+    throw new ApiError(400, 'status must be APPROVED, REJECTED, ESCALATED, or RESOLVED');
+  }
+
+  const rawNote = req.body?.reviewer_note ?? req.body?.remarks ?? '';
+  if (typeof rawNote !== 'string' || rawNote.trim().length > 2000) {
+    throw new ApiError(400, 'reviewer_note must be a string up to 2000 characters');
+  }
+  const reviewerNote = rawNote.trim() || null;
+  if (status === 'REJECTED' && !reviewerNote) {
+    throw new ApiError(400, 'reviewer_note is required when status is REJECTED');
+  }
+
+  const updated = await DriverRequest.findOneAndUpdate(
+    { _id: requestId, status: { $in: ['PENDING', 'ESCALATED'] } },
+    {
+      $set: {
+        status,
+        reviewed_by: req.authUser.id,
+        reviewed_at: new Date(),
+        reviewer_note: reviewerNote,
+      },
+    },
+    { returnDocument: 'after' },
+  );
+
+  if (!updated) {
+    throw new ApiError(404, 'Pending or escalated request not found');
+  }
+
+  await recordAuditLog({
+    actorUserId: req.authUser.id,
+    action: `DRIVER_REQUEST_${status}`,
+    entityType: 'DriverRequest',
+    entityId: updated._id,
+    metadata: {
+      request_type: updated.request_type,
+      status,
+      reviewer_note: reviewerNote,
+    },
+  });
+
+  res.json({
+    message: `Driver request ${status.toLowerCase()}`,
+    request: driverRequestView(updated),
   });
 });
 
