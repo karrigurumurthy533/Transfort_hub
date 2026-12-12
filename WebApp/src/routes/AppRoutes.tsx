@@ -23,6 +23,7 @@ import { ForgotPassword } from "../pages/ForgotPassword";
 import { ResetPassword } from "../pages/ResetPassword";
 import { ChangePassword } from "../pages/ChangePassword";
 import { CreateLeave } from "../pages/CreateLeave";
+import { LeavesPage } from "../pages/LeavesPage";
 import { OrderManagement } from "../pages/OrderManagement";
 import { AssignOrder } from "../pages/AssignOrder";
 import { OrderDetailsPage } from "../pages/OrderDetailsPage";
@@ -132,6 +133,7 @@ export function AppRoutes() {
           />
           <Route path="profile" element={<Profile />} />
           <Route path="change-password" element={<ChangePassword />} />
+          <Route path="leaves" element={<LeavesPage />} />
           <Route path="leaves/new" element={<CreateLeave />} />
           <Route
             path="orders"

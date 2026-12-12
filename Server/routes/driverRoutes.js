@@ -7,8 +7,10 @@ import {
   createDriverRequest,
   getDriverAttendanceHistory,
   getDriverProfile,
+  getUnitManagerProfile,
   getDriverVehicle,
   listDriverLeaves,
+  listActiveUnitManagers,
   listDriverRequests,
   registerDriver,
   registerDriverVehicle,
@@ -25,6 +27,8 @@ const driverRoutes = Router();
 
 driverRoutes.post('/register', uploadDriverFiles, registerDriver);
 driverRoutes.patch('/assignUnitManager/:driverId', authenticate, authorizeRoles('admin', 'project_manager'), assignDriverToUnitManager);
+driverRoutes.get('/listUnitManagers', authenticate, authorizeRoles('admin', 'project_manager'), listActiveUnitManagers);
+driverRoutes.get('/getUnitManagerProfile/:unitManagerId', authenticate, authorizeRoles('admin', 'project_manager'), getUnitManagerProfile);
 driverRoutes.post('/sendDriverLoginOtp', sendDriverLoginOtp);
 driverRoutes.post('/verifyDriverOtp', verifyDriverOtp);
 

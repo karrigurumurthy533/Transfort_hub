@@ -69,7 +69,53 @@ export interface DriverListRecord {
   kyc_status: string;
   status: string;
   joined_at: string;
+  assigned_unit_manager_id?: string | null;
+  assigned_unit_manager_name?: string | null;
+  assigned_unit_id?: string | null;
 }
+export interface UnitManagerRecord { id: string; full_name: string; user_code: string; email?: string; status?: string; joined_at?: string; }
+export interface UnitManagerProfileResponse {
+  unit_manager: UnitManagerRecord & { gender?: string | null; mobile_number?: string | null; full_address?: string | null; created_at?: string; updated_at?: string };
+  drivers: DriverListRecord[];
+}
+export function listUnitManagersApi(): Promise<{ unit_managers: UnitManagerRecord[] }>;
+export function getUnitManagerProfileApi(unitManagerId: string): Promise<UnitManagerProfileResponse>;
+export function assignDriverToUnitManagerApi(driverId: string, unitManagerId: string): Promise<{ message: string; assigned_unit_manager?: { id: string; full_name: string; user_code: string } }>;
+export interface ApplyLeavePayload {
+  start_date: string;
+  end_date: string;
+  reason: string;
+  leave_type: 'Annual' | 'Sick' | 'Personal' | 'Other';
+}
+export interface AppliedLeaveResponse {
+  message: string;
+  leave: {
+    id: string;
+    start_date: string;
+    end_date: string;
+    leave_type: string;
+    reason: string;
+    status: string;
+  };
+}
+export interface LeaveRecord {
+  id: string;
+  applicant_id: string;
+  applicant_role: 'driver' | 'unit_manager' | 'project_manager';
+  applicant_name: string | null;
+  driver_name?: string;
+  driver_code?: string;
+  start_date: string;
+  end_date: string;
+  leave_type: 'Annual' | 'Sick' | 'Personal' | 'Other';
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  current_reviewer_role: string | null;
+  reviewer_note?: string | null;
+  created_at: string;
+}
+export function listLeavesApi(): Promise<{ leaves: LeaveRecord[] }>;
+export function reviewLeaveApi(leaveId: string, status: 'approved' | 'rejected', reviewerNote?: string): Promise<{ message: string; leave: LeaveRecord }>;
 export interface DriverProfileDocument {
   id: string;
   document_type: string;
@@ -117,6 +163,7 @@ export function createUnitManagerApi(payload: UnitManagerPayload): Promise<Creat
 export function createServiceApi(payload: ServicePayload): Promise<{ service: ServiceRecord }>;
 export function listServicesApi(): Promise<{ services: ServiceRecord[] }>;
 export function listDriversApi(): Promise<{ drivers: DriverListRecord[] }>;
+export function applyForLeaveApi(payload: ApplyLeavePayload): Promise<AppliedLeaveResponse>;
 export function getDriverProfileApi(driverId: string): Promise<DriverProfileResponse>;
 export function changePasswordApi(payload: { current_password: string; new_password: string }): Promise<{ message: string }>;
 export function requestPasswordResetApi(email: string): Promise<{ message: string }>;

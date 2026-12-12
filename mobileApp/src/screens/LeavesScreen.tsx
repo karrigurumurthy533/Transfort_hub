@@ -1,4 +1,5 @@
-﻿import { Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { AppScreen } from '@/shared/components/app-screen';
@@ -7,21 +8,27 @@ import { StatusPill } from '@/shared/components/status-pill';
 import { SurfaceCard } from '@/shared/components/surface-card';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
+import { listMyLeaves } from '@/features/leave/leave-api';
 
-const stats = [
-  { label: 'Applied', value: '8', tint: colors.primary, icon: { ios: 'doc.text.fill', android: 'description', web: 'description' } },
-  { label: 'Approved', value: '5', tint: colors.success, icon: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' } },
-  { label: 'Pending', value: '2', tint: colors.warning, icon: { ios: 'clock.fill', android: 'schedule', web: 'schedule' } },
-  { label: 'Rejected', value: '1', tint: colors.danger, icon: { ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' } },
-] as const;
+const leaveStatIcons = {
+  Applied: { tint: colors.primary, icon: { ios: 'doc.text.fill', android: 'description', web: 'description' } },
+  Approved: { tint: colors.success, icon: { ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' } },
+  Pending: { tint: colors.warning, icon: { ios: 'clock.fill', android: 'schedule', web: 'schedule' } },
+  Rejected: { tint: colors.danger, icon: { ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' } },
+} as const;
 
-const recentLeaves = [
-  { type: 'Casual leave', dates: '12 Nov 2026', status: 'Approved' },
-  { type: 'Sick leave', dates: '03 Dec 2026', status: 'Pending' },
-  { type: 'Personal leave', dates: '21 Oct 2026', status: 'Rejected' },
-] as const;
+function displayDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+}
 
 export default function LeavesScreen() {
+  const { data: leaves = [], isLoading, isError, error, refetch } = useQuery({ queryKey: ['driver-leaves'], queryFn: listMyLeaves });
+  const stats = [
+    { label: 'Applied', value: String(leaves.length), ...leaveStatIcons.Applied },
+    { label: 'Approved', value: String(leaves.filter((leave) => leave.status === 'approved').length), ...leaveStatIcons.Approved },
+    { label: 'Pending', value: String(leaves.filter((leave) => leave.status === 'pending').length), ...leaveStatIcons.Pending },
+    { label: 'Rejected', value: String(leaves.filter((leave) => leave.status === 'rejected').length), ...leaveStatIcons.Rejected },
+  ];
   return (
     <AppScreen backgroundColor={colors.primaryDark} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: colors.surface }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: colors.primaryDark }}>
@@ -52,19 +59,22 @@ export default function LeavesScreen() {
           <AppText variant="subtitle" style={{ color: colors.primaryDark }}>Recent leave requests</AppText>
           <AppText variant="caption" muted>Overview of your submitted leave applications.</AppText>
         </View>
-        {recentLeaves.map((item) => (
-          <SurfaceCard key={item.type + item.dates} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm }}>
+        {leaves.map((item) => {
+          const status = item.status.charAt(0).toUpperCase() + item.status.slice(1);
+          const dates = item.start_date === item.end_date ? displayDate(item.start_date) : `${displayDate(item.start_date)} – ${displayDate(item.end_date)}`;
+          return <SurfaceCard key={item.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm }}>
             <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.goldLight }}>
               <SymbolView name={{ ios: 'calendar', android: 'event', web: 'event' }} tintColor={colors.primary} size={21} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="label" style={{ color: colors.primaryDark }}>{item.type}</AppText>
-              <AppText variant="caption" muted>{item.dates}</AppText>
+              <AppText variant="label" style={{ color: colors.primaryDark }}>{item.leave_type} leave</AppText>
+              <AppText variant="caption" muted>{dates}</AppText>
             </View>
-            <StatusPill label={item.status} status={item.status === 'Approved' ? 'success' : item.status === 'Rejected' ? 'danger' : 'warning'} />
+            <StatusPill label={status} status={status === 'Approved' ? 'success' : status === 'Rejected' ? 'danger' : 'warning'} />
           </SurfaceCard>
-        ))}
-        <AppText variant="caption" muted style={{ textAlign: 'center', marginTop: spacing.xs }}>Sample leave activity shown for preview.</AppText>
+        })}
+        {isLoading ? <AppText variant="caption" muted>Loading leave requests…</AppText> : null}
+        {isError ? <View style={{ gap: spacing.sm }}><AppText style={{ color: colors.danger }}>{error instanceof Error ? error.message : 'Could not load leave requests.'}</AppText><Pressable accessibilityRole="button" onPress={() => void refetch()}><AppText variant="label" style={{ color: colors.primary }}>Retry</AppText></Pressable></View> : null}
       </View>
     </AppScreen>
   );

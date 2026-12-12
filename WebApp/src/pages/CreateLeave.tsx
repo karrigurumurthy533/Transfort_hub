@@ -1,7 +1,10 @@
 import React, { useState, type FormEvent } from 'react';
+import { isAxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
+import { applyForLeaveApi } from '../api/api.js';
+import type { ApplyLeavePayload } from '../api/api.js';
 
 export function CreateLeave() {
   const navigate = useNavigate();
@@ -12,8 +15,9 @@ export function CreateLeave() {
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!startDate || (duration === 'multiple' && !endDate)) {
       setError('Select the leave date or date range.');
@@ -23,10 +27,28 @@ export function CreateLeave() {
       setError('End date must be on or after the start date.');
       return;
     }
-    const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    const dates = duration === 'single' ? formatDate(startDate) : `${formatDate(startDate)} - ${formatDate(endDate)}`;
-    const createdLeave = [employee, `${leaveType} leave`, dates, 'Pending'];
-    navigate('/leaves', { replace: true, state: { createdLeave, reason } });
+    setSubmitting(true);
+    setError('');
+    const payload: ApplyLeavePayload = {
+      start_date: startDate,
+      end_date: duration === 'single' ? startDate : endDate,
+      reason: reason.trim(),
+      leave_type: leaveType as ApplyLeavePayload['leave_type'],
+    };
+    try {
+      await applyForLeaveApi(payload);
+      const formatDate = (value: string) => new Date(`${value}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const dates = duration === 'single' ? formatDate(startDate) : `${formatDate(startDate)} - ${formatDate(endDate)}`;
+      const createdLeave = [employee, `${leaveType} leave`, dates, 'Pending'];
+      navigate('/leaves', { replace: true, state: { createdLeave, reason } });
+    } catch (failure) {
+      const message = isAxiosError<{ message?: string; error?: { message?: string } }>(failure)
+        ? failure.response?.data?.message || failure.response?.data?.error?.message || 'Could not submit leave request.'
+        : failure instanceof Error ? failure.message : 'Could not submit leave request.';
+      setError(message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return <section className="create-pm-page create-um-page create-leave-page">
@@ -43,7 +65,7 @@ export function CreateLeave() {
         </section>
       </div>
       {error && <p className="create-pm-error" role="alert">{error}</p>}
-      <div className="create-pm-actions"><button type="button" className="create-pm-cancel" onClick={() => navigate('/leaves')}>Cancel</button><button type="submit">Submit leave request</button></div>
+      <div className="create-pm-actions"><button type="button" className="create-pm-cancel" onClick={() => navigate('/leaves')} disabled={submitting}>Cancel</button><button type="submit" disabled={submitting}>{submitting ? 'Submitting...' : 'Submit leave request'}</button></div>
     </form>
   </section>;
 }

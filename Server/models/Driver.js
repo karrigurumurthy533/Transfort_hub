@@ -13,6 +13,7 @@ const driverSchema = new Schema(
     date_of_birth: { type: String, required: true },
     full_address: { type: String, required: true, maxlength: 2000 },
     assigned_unit_manager_id: { type: Schema.Types.ObjectId, ref: 'Admin', default: null, index: true },
+    assigned_unit_id: { type: Schema.Types.ObjectId, ref: 'Admin', default: null, index: true },
     signature_text: { type: String, default: null, trim: true, maxlength: 160 },
     signature_svg: { type: String, default: null, maxlength: 200000 },
     signature_url: { type: String, default: null },

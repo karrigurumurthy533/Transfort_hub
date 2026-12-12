@@ -30,6 +30,45 @@ export async function listDriversApi() {
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
 
+export async function listUnitManagersApi() {
+  const response = await axiosInstance.get('/driver/listUnitManagers');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function getUnitManagerProfileApi(unitManagerId) {
+  const response = await axiosInstance.get(`/driver/getUnitManagerProfile/${encodeURIComponent(unitManagerId)}`);
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function assignDriverToUnitManagerApi(driverId, unitManagerId) {
+  const response = await axiosInstance.patch(`/driver/assignUnitManager/${encodeURIComponent(driverId)}`, { unit_manager_id: unitManagerId });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function applyForLeaveApi(payload) {
+  const response = await axiosInstance.post('/driver/applyForLeave', payload);
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function listLeavesApi() {
+  const response = await axiosInstance.get('/driver/listLeaves');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function reviewLeaveApi(leaveId, status, reviewerNote) {
+  const response = await axiosInstance.patch(`/driver/reviewLeave/${encodeURIComponent(leaveId)}`, {
+    status,
+    ...(reviewerNote ? { reviewer_note: reviewerNote } : {}),
+  });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
 export async function getDriverProfileApi(driverId) {
   const response = await axiosInstance.get(`/driver/getDriverProfile/${encodeURIComponent(driverId)}`);
   const body = response.data;

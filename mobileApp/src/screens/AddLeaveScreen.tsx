@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Modal, Pressable, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
@@ -6,8 +7,9 @@ import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
+import { applyForLeave, type ApplyLeaveInput } from '@/features/leave/leave-api';
 
-const leaveTypes = ['Casual', 'Sick', 'Personal', 'Emergency'] as const;
+const leaveTypes: ApplyLeaveInput['leave_type'][] = ['Annual', 'Sick', 'Personal', 'Other'];
 const weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 type LeaveDuration = 'single' | 'multiple';
 type DateTarget = 'start' | 'end';
@@ -18,7 +20,13 @@ function formatDate(date: Date) {
   return day + '/' + month + '/' + date.getFullYear();
 }
 
+function toIsoDate(value: string) {
+  const [day, month, year] = value.split('/');
+  return `${year}-${month}-${day}`;
+}
+
 export default function AddLeaveScreen() {
+  const queryClient = useQueryClient();
   const [duration, setDuration] = useState<LeaveDuration>('single');
   const [leaveType, setLeaveType] = useState<(typeof leaveTypes)[number] | null>(null);
   const [leaveTypeOpen, setLeaveTypeOpen] = useState(false);
@@ -28,6 +36,7 @@ export default function AddLeaveScreen() {
   const [dateTarget, setDateTarget] = useState<DateTarget>('start');
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => new Date());
+  const [submitting, setSubmitting] = useState(false);
 
   const monthYear = calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   const calendarDays = useMemo(() => {
@@ -53,12 +62,26 @@ export default function AddLeaveScreen() {
     setCalendarOpen(false);
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!leaveType || !startDate || (duration === 'multiple' && !endDate) || !reason.trim()) {
       Alert.alert('Complete the form', 'Choose a leave type, select the date or date range, and add a reason.');
       return;
     }
-    Alert.alert('Leave request submitted', 'Your leave request has been added.', [{ text: 'OK', onPress: () => router.back() }]);
+    setSubmitting(true);
+    try {
+      await applyForLeave({
+        start_date: toIsoDate(startDate),
+        end_date: toIsoDate(duration === 'single' ? startDate : endDate),
+        reason: reason.trim(),
+        leave_type: leaveType,
+      });
+      await queryClient.invalidateQueries({ queryKey: ['driver-leaves'] });
+      Alert.alert('Leave request submitted', 'Your leave request is pending review.', [{ text: 'OK', onPress: () => router.back() }]);
+    } catch (failure) {
+      Alert.alert('Could not apply for leave', failure instanceof Error ? failure.message : 'Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const dateField = (target: DateTarget, value: string, label: string) => (
@@ -129,9 +152,9 @@ export default function AddLeaveScreen() {
           <TextInput value={reason} onChangeText={setReason} placeholder="Write a short reason for your leave" placeholderTextColor={colors.textMuted} multiline textAlignVertical="top" style={{ minHeight: 104, paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: 12, color: colors.text, backgroundColor: colors.surface }} />
         </View>
 
-        <Pressable accessibilityRole="button" onPress={submit} style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: 15, backgroundColor: pressed ? colors.primaryDark : colors.primary })}>
+        <Pressable accessibilityRole="button" disabled={submitting} onPress={() => void submit()} style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: 15, backgroundColor: pressed ? colors.primaryDark : colors.primary, opacity: submitting ? 0.7 : 1 })}>
           <SymbolView name={{ ios: 'paperplane.fill', android: 'send', web: 'send' }} tintColor={colors.white} size={18} />
-          <AppText variant="label" style={{ color: colors.white }}>Submit leave request</AppText>
+          <AppText variant="label" style={{ color: colors.white }}>{submitting ? 'Submitting…' : 'Submit leave request'}</AppText>
         </Pressable>
       </View>
 

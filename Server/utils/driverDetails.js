@@ -1,17 +1,17 @@
 import mongoose from 'mongoose';
-import { Attendance, Bank, Driver, Leave, Upload, Vehicle } from '../models/index.js';
+import { Admin, Attendance, Bank, Driver, Leave, Upload, Vehicle } from '../models/index.js';
 import ApiError from './ApiError.js';
 
 export const KYC_STATUSES = ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'NEEDS_CORRECTION'];
 
 const DRIVER_PROJECTION =
-  'user_code full_name email gender role mobile_number full_address date_of_birth tcaccept signature_url assigned_unit_manager_id kyc_status kyc_remarks kyc_reviewed_by kyc_reviewed_at status joined_at created_at updated_at';
+  'user_code full_name email gender role mobile_number full_address date_of_birth tcaccept signature_url assigned_unit_manager_id assigned_unit_id kyc_status kyc_remarks kyc_reviewed_by kyc_reviewed_at status joined_at created_at updated_at';
 
 const BANK_PROJECTION =
   'driver_id account_holder_name account_number ifsc_code bank_name branch_name upi_id created_at updated_at';
 
 const BASIC_USER_PROJECTION =
-  'user_code full_name email gender mobile_number assigned_unit_manager_id kyc_status tcaccept status joined_at';
+  'user_code full_name email mobile_number assigned_unit_manager_id assigned_unit_id kyc_status tcaccept status joined_at';
 
 const UPLOAD_PROJECTION =
   'user_id document_type file_name mime_type storage_path verification_status rejection_reason verified_at created_at updated_at';
@@ -211,7 +211,8 @@ export function buildDriverFilter(query = {}) {
   if (query.assigned_unit_manager_id !== undefined && String(query.assigned_unit_manager_id).trim() !== '') {
     const managerId = String(query.assigned_unit_manager_id).trim();
     if (!mongoose.Types.ObjectId.isValid(managerId)) throw new ApiError(400, 'assigned_unit_manager_id must be a valid MongoDB id');
-    filter.assigned_unit_manager_id = new mongoose.Types.ObjectId(managerId);
+    const objectId = new mongoose.Types.ObjectId(managerId);
+    filter.$or = [{ assigned_unit_manager_id: objectId }, { assigned_unit_id: objectId }];
   }
 
   if (query.status !== undefined && String(query.status).trim() !== '') {
@@ -245,6 +246,10 @@ export async function fetchBasicDriversList(query = {}) {
     .limit(limit)
     .lean();
 
+  const managerIds = [...new Set(drivers.map((driver) => driver.assigned_unit_manager_id ?? driver.assigned_unit_id).filter(Boolean).map(String))];
+  const managers = managerIds.length ? await Admin.find({ _id: { $in: managerIds } }).select('_id full_name').lean() : [];
+  const managerNames = new Map(managers.map((manager) => [String(manager._id), manager.full_name]));
+
   return drivers.map((driver) => ({
     id: String(driver._id),
     user_code: driver.user_code,
@@ -256,5 +261,8 @@ export async function fetchBasicDriversList(query = {}) {
     tcaccept: Boolean(driver.tcaccept),
     status: driver.status,
     joined_at: driver.joined_at,
+    assigned_unit_id: driver.assigned_unit_id ? String(driver.assigned_unit_id) : (driver.assigned_unit_manager_id ? String(driver.assigned_unit_manager_id) : null),
+    assigned_unit_manager_id: driver.assigned_unit_manager_id ? String(driver.assigned_unit_manager_id) : (driver.assigned_unit_id ? String(driver.assigned_unit_id) : null),
+    assigned_unit_manager_name: (driver.assigned_unit_manager_id ?? driver.assigned_unit_id) ? managerNames.get(String(driver.assigned_unit_manager_id ?? driver.assigned_unit_id)) ?? null : null,
   }));
 }

@@ -22,7 +22,6 @@ async function setupDatabase() {
     $unset: {
       license_number: '',
       license_expiry: '',
-      assigned_unit_id: '',
       vehicle: '',
     },
   });

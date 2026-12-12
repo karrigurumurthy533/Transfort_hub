@@ -381,6 +381,7 @@ export const assignDriverToUnitManager = asyncHandler(async (req, res) => {
   if (!unitManager) throw new ApiError(404, 'Active Unit Manager not found');
 
   driver.assigned_unit_manager_id = unitManager._id;
+  driver.assigned_unit_id = unitManager._id;
   await driver.save();
   void recordAuditLog({
     actorUserId: req.authUser.id,
@@ -395,6 +396,33 @@ export const assignDriverToUnitManager = asyncHandler(async (req, res) => {
     message: 'Driver assigned to Unit Manager successfully',
     driver: { id: String(driver._id), full_name: driver.full_name },
     assigned_unit_manager: { id: String(unitManager._id), full_name: unitManager.full_name, user_code: unitManager.user_code },
+  });
+});
+
+export const listActiveUnitManagers = asyncHandler(async (_req, res) => {
+  const unitManagers = await Admin.find({ role: 'unit_manager' })
+    .select('_id full_name user_code email status joined_at').sort({ full_name: 1 }).lean();
+  res.json({ unit_managers: unitManagers.map((manager) => ({
+    id: String(manager._id), full_name: manager.full_name, user_code: manager.user_code, email: manager.email,
+    status: manager.status, joined_at: manager.joined_at,
+  })) });
+});
+
+export const getUnitManagerProfile = asyncHandler(async (req, res) => {
+  const { unitManagerId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(unitManagerId)) throw new ApiError(400, 'unitManagerId must be a valid MongoDB id');
+  const unitManager = await Admin.findOne({ _id: unitManagerId, role: 'unit_manager' })
+    .select('_id full_name user_code email gender mobile_number full_address status joined_at created_at updated_at').lean();
+  if (!unitManager) throw new ApiError(404, 'Unit Manager not found');
+  const drivers = await fetchBasicDriversList({ assigned_unit_manager_id: unitManagerId, limit: 500 });
+  res.json({
+    unit_manager: {
+      id: String(unitManager._id), full_name: unitManager.full_name, user_code: unitManager.user_code,
+      email: unitManager.email, gender: unitManager.gender ?? null, mobile_number: unitManager.mobile_number ?? null,
+      full_address: unitManager.full_address ?? null, status: unitManager.status, joined_at: unitManager.joined_at,
+      created_at: unitManager.created_at, updated_at: unitManager.updated_at,
+    },
+    drivers,
   });
 });
 

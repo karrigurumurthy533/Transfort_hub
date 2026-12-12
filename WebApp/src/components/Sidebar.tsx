@@ -95,9 +95,13 @@ export function Sidebar() {
         </NavLink>
         {isProjectManager ? (
           <>
-            <NavLink className="nav-item" to="/users">
+            <NavLink className="nav-item" to="/users/unit-managers">
               <Icon name="users" />
               Unit Managers
+            </NavLink>
+            <NavLink className="nav-item" to="/users/delivery-agents">
+              <Icon name="users" />
+              Drivers
             </NavLink>
             <NavLink className="nav-item" to="/leaves">
               <Icon name="leaves" />
