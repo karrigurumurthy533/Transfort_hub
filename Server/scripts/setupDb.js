@@ -5,6 +5,7 @@ import {
   AuditLog,
   Bank,
   Driver,
+  Order,
   DriverRequest,
   ErrorLog,
   Leave,
@@ -17,9 +18,18 @@ import {
 
 async function setupDatabase() {
   await connectDatabase();
+  await Driver.collection.updateMany({}, {
+    $unset: {
+      license_number: '',
+      license_expiry: '',
+      assigned_unit_id: '',
+      vehicle: '',
+    },
+  });
   const models = [
     Admin,
     Driver,
+    Order,
     Session,
     PasswordResetToken,
     Service,

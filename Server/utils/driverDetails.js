@@ -5,13 +5,13 @@ import ApiError from './ApiError.js';
 export const KYC_STATUSES = ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'NEEDS_CORRECTION'];
 
 const DRIVER_PROJECTION =
-  'user_code full_name email gender role mobile_number full_address date_of_birth license_number license_expiry tcaccept signature_url kyc_status kyc_remarks kyc_reviewed_by kyc_reviewed_at status joined_at created_at updated_at';
+  'user_code full_name email gender role mobile_number full_address date_of_birth tcaccept signature_url assigned_unit_manager_id kyc_status kyc_remarks kyc_reviewed_by kyc_reviewed_at status joined_at created_at updated_at';
 
 const BANK_PROJECTION =
   'driver_id account_holder_name account_number ifsc_code bank_name branch_name upi_id created_at updated_at';
 
 const BASIC_USER_PROJECTION =
-  'user_code full_name email gender mobile_number kyc_status tcaccept status joined_at';
+  'user_code full_name email gender mobile_number assigned_unit_manager_id kyc_status tcaccept status joined_at';
 
 const UPLOAD_PROJECTION =
   'user_id document_type file_name mime_type storage_path verification_status rejection_reason verified_at created_at updated_at';
@@ -56,10 +56,9 @@ export function driverUserView(user, profilePhotoUrl = null) {
     full_address: user.full_address ?? null,
     date_of_birth: user.date_of_birth ?? null,
     profile_photo_url: profilePhotoUrl,
-    license_number: user.license_number ?? null,
-    license_expiry: user.license_expiry ?? null,
     tcaccept: Boolean(user.tcaccept),
     signature_url: user.signature_url ?? null,
+    assigned_unit_manager_id: user.assigned_unit_manager_id ? String(user.assigned_unit_manager_id) : null,
     kyc_status: user.kyc_status ?? 'PENDING',
     registration_step: user.registration_step ?? 'DOCUMENTS_SUBMITTED',
     kyc_remarks: user.kyc_remarks ?? null,
@@ -208,6 +207,12 @@ export async function fetchSingleDriverDetails(driverId) {
 
 export function buildDriverFilter(query = {}) {
   const filter = {};
+
+  if (query.assigned_unit_manager_id !== undefined && String(query.assigned_unit_manager_id).trim() !== '') {
+    const managerId = String(query.assigned_unit_manager_id).trim();
+    if (!mongoose.Types.ObjectId.isValid(managerId)) throw new ApiError(400, 'assigned_unit_manager_id must be a valid MongoDB id');
+    filter.assigned_unit_manager_id = new mongoose.Types.ObjectId(managerId);
+  }
 
   if (query.status !== undefined && String(query.status).trim() !== '') {
     const raw = String(query.status).trim().toUpperCase();

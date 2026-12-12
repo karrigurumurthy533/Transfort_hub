@@ -11,7 +11,7 @@ const driverRequestSchema = new Schema(
       enum: ['DELAY', 'ISSUE', 'EXTRA_EXPENSE'],
       index: true,
     },
-    delivery_id: { type: String, default: null, trim: true },
+    order_id: { type: String, default: null, trim: true },
     reason: { type: String, required: true, trim: true },
     description: { type: String, default: null, trim: true },
     expected_delay_minutes: { type: Number, default: null, min: 1 },

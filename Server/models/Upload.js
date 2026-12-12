@@ -5,6 +5,8 @@ const { Schema } = mongoose;
 const uploadSchema = new Schema(
   {
     user_id: { type: Schema.Types.ObjectId, ref: 'Driver', required: true, index: true },
+    order_import_id: { type: Schema.Types.ObjectId, ref: 'Order', default: null, index: true },
+    order_id: { type: Schema.Types.ObjectId, default: null, index: true },
     document_type: { type: String, required: true },
     file_name: { type: String, required: true },
     mime_type: { type: String, required: true },
