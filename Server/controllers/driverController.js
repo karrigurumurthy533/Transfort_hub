@@ -390,15 +390,11 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
     }
 
     const vehicleRc = getUploadedFile(req, 'vehicle_rc');
-    await validateUploadedFileSignature(vehicleRc);
-
-    const existingNumberOwner = await Vehicle.findOne({
-      vehicle_number: vehicleNumber,
-      driver_id: { $ne: user._id },
-    }).lean();
-    if (existingNumberOwner) {
-      throw new ApiError(409, 'vehicle_number is already registered to another driver');
-    }
+    // Run the file check and current-vehicle lookup together before the remote upload.
+    const [, existingVehicle] = await Promise.all([
+      validateUploadedFileSignature(vehicleRc),
+      Vehicle.findOne({ driver_id: user._id }).lean(),
+    ]);
 
     const asset = await uploadBufferToCloudinary(
       vehicleRc.buffer,
@@ -408,7 +404,6 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
     );
     uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
 
-    const existingVehicle = await Vehicle.findOne({ driver_id: user._id });
     const oldAsset = existingVehicle?.rc_cloudinary_public_id
       ? [
         {
@@ -448,7 +443,7 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
     await user.save();
 
     void deleteCloudinaryAssets(oldAsset);
-    await recordAuditLog({
+    void recordAuditLog({
       actorUserId: user._id,
       actorModel: 'Driver',
       action: existingVehicle ? 'DRIVER_VEHICLE_UPDATED' : 'DRIVER_VEHICLE_REGISTERED',
@@ -458,7 +453,7 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
         vehicle_number: vehicle.vehicle_number,
         vehicle_type: vehicle.vehicle_type,
       },
-    });
+    }).catch((error) => console.error('Vehicle audit log failed:', error));
 
     res.status(existingVehicle ? 200 : 201).json({
       message: 'Vehicle registration completed successfully.',
@@ -874,7 +869,7 @@ function driverRequestView(item, driver) {
     id: String(item._id),
     driver_id: String(item.driver_id),
     request_type: item.request_type,
-    delivery_id: item.delivery_id ?? null,
+    orderId: item.order_id ?? item.delivery_id ?? null,
     reason: item.reason,
     description: item.description ?? null,
     expected_delay_minutes: item.expected_delay_minutes ?? null,
@@ -892,27 +887,6 @@ function driverRequestView(item, driver) {
     updated_at: item.updated_at,
     ...(driver ? { driver_name: driver.full_name, driver_code: driver.user_code } : {}),
   };
-}
-
-function parseLocationInput(body) {
-  const lat = body.latitude ?? body.location?.latitude;
-  const lon = body.longitude ?? body.location?.longitude;
-  if (lat !== undefined && lat !== '' && lon !== undefined && lon !== '') {
-    const latitude = Number(lat);
-    const longitude = Number(lon);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      throw new ApiError(400, 'latitude and longitude must be valid numbers');
-    }
-    const address =
-      typeof body.location === 'string' && body.location.trim()
-        ? body.location.trim().slice(0, 500)
-        : null;
-    return address ? { latitude, longitude, address } : { latitude, longitude };
-  }
-  if (typeof body.location === 'string' && body.location.trim()) {
-    return body.location.trim().slice(0, 500);
-  }
-  return null;
 }
 
 export const createDriverRequest = asyncHandler(async (req, res) => {
@@ -941,11 +915,11 @@ export const createDriverRequest = asyncHandler(async (req, res) => {
         ? body.description.trim().slice(0, 2000)
         : null;
 
-    let deliveryId = null;
-    if (body.delivery_id !== undefined && body.delivery_id !== null && String(body.delivery_id).trim()) {
-      deliveryId = String(body.delivery_id).trim();
-      if (deliveryId.length > 100) {
-        throw new ApiError(400, 'delivery_id must be at most 100 characters');
+    let orderId = null;
+    if (body.orderId !== undefined && body.orderId !== null && String(body.orderId).trim()) {
+      orderId = String(body.orderId).trim();
+      if (orderId.length > 100) {
+        throw new ApiError(400, 'orderId must be at most 100 characters');
       }
     }
 
@@ -983,7 +957,9 @@ export const createDriverRequest = asyncHandler(async (req, res) => {
       }
     }
 
-    const location = parseLocationInput(body);
+    const location = typeof body.location === 'string' && body.location.trim()
+      ? body.location.trim().slice(0, 500)
+      : null;
     const attachment = files[0] || null;
     let attachmentUrl = null;
     let attachmentPublicId = null;
@@ -1006,7 +982,7 @@ export const createDriverRequest = asyncHandler(async (req, res) => {
     const created = await DriverRequest.create({
       driver_id: req.authUser.id,
       request_type: requestType,
-      delivery_id: deliveryId,
+      order_id: orderId,
       reason,
       description,
       expected_delay_minutes: expectedDelayMinutes,
@@ -1028,7 +1004,7 @@ export const createDriverRequest = asyncHandler(async (req, res) => {
       entityId: created._id,
       metadata: {
         request_type: requestType,
-        delivery_id: deliveryId,
+        orderId,
         amount,
         category,
         severity,
