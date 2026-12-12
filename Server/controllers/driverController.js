@@ -3,7 +3,7 @@ import path from 'node:path';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import env from '../config/env.js';
-import { Attendance, Bank, Driver, DriverRequest, Leave, Session, Upload, Vehicle } from '../models/index.js';
+import { Admin, Attendance, Bank, Driver, DriverRequest, Leave, Session, Upload, Vehicle } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
@@ -61,17 +61,6 @@ function isIsoDate(value) {
   );
 }
 
-function validateLicenseExpiry(value) {
-  const expiry = requiredString(value, 'license_expiry');
-  if (!isIsoDate(expiry)) {
-    throw new ApiError(400, 'license_expiry must be a valid date in YYYY-MM-DD format');
-  }
-  if (expiry < currentIndiaDate()) {
-    throw new ApiError(400, 'license_expiry cannot be in the past');
-  }
-  return expiry;
-}
-
 function parseTcAccept(value) {
   if (value === undefined || value === null || value === '') return false;
   if (typeof value === 'boolean') return value;
@@ -86,14 +75,26 @@ function parseTcAccept(value) {
 function leaveView(leave, driver) {
   return {
     id: String(leave._id),
-    driver_id: String(leave.driver_id),
+    ...(leave.driver_id ? { driver_id: String(leave.driver_id) } : {}),
+    applicant_id: String(leave.applicant_id ?? leave.driver_id),
+    applicant_role: leave.applicant_role ?? 'driver',
+    applicant_name: driver?.full_name ?? null,
     start_date: leave.start_date,
     end_date: leave.end_date,
+    leave_type: leave.leave_type ?? 'Other',
     reason: leave.reason,
     status: leave.status,
     reviewed_by: leave.reviewed_by ? String(leave.reviewed_by) : null,
     reviewed_at: leave.reviewed_at ?? null,
     reviewer_note: leave.reviewer_note ?? null,
+    current_reviewer_role: leave.current_reviewer_role ?? null,
+    review_history: (leave.review_history ?? []).map((step) => ({
+      reviewer_id: String(step.reviewer_id),
+      reviewer_role: step.reviewer_role,
+      decision: step.decision,
+      reviewer_note: step.reviewer_note ?? null,
+      reviewed_at: step.reviewed_at,
+    })),
     created_at: leave.created_at,
     updated_at: leave.updated_at,
     ...(driver ? { driver_name: driver.full_name, driver_code: driver.user_code } : {}),
@@ -348,13 +349,53 @@ export const getDriverProfile = asyncHandler(async (req, res) => {
   }
 
   if (requestedDriverId) {
+    if (req.authUser.role === 'unit_manager' && !await Driver.exists({ _id: requestedDriverId, assigned_unit_manager_id: req.authUser.id })) {
+      throw new ApiError(404, 'Driver not found in your assigned team');
+    }
     const profile = await fetchSingleDriverDetails(String(requestedDriverId));
     res.json(profile);
     return;
   }
 
+  if (req.authUser.role === 'unit_manager') {
+    const drivers = await fetchBasicDriversList({ ...req.query, assigned_unit_manager_id: req.authUser.id });
+    res.json({ drivers });
+    return;
+  }
+
   const drivers = await fetchBasicDriversList(req.query);
   res.json({ drivers });
+});
+
+export const assignDriverToUnitManager = asyncHandler(async (req, res) => {
+  const { driverId } = req.params;
+  const unitManagerId = req.body?.unit_manager_id;
+  if (!mongoose.Types.ObjectId.isValid(driverId)) throw new ApiError(400, 'driverId must be a valid MongoDB id');
+  if (!mongoose.Types.ObjectId.isValid(unitManagerId)) throw new ApiError(400, 'unit_manager_id must be a valid Unit Manager id');
+
+  const [driver, unitManager] = await Promise.all([
+    Driver.findById(driverId),
+    Admin.findOne({ _id: unitManagerId, role: 'unit_manager', status: 'active' }).select('_id full_name user_code role'),
+  ]);
+  if (!driver) throw new ApiError(404, 'Driver not found');
+  if (!unitManager) throw new ApiError(404, 'Active Unit Manager not found');
+
+  driver.assigned_unit_manager_id = unitManager._id;
+  await driver.save();
+  void recordAuditLog({
+    actorUserId: req.authUser.id,
+    actorModel: 'Admin',
+    action: 'DRIVER_ASSIGNED_TO_UNIT_MANAGER',
+    entityType: 'Driver',
+    entityId: driver._id,
+    metadata: { unit_manager_id: String(unitManager._id), unit_manager_name: unitManager.full_name },
+  });
+
+  res.json({
+    message: 'Driver assigned to Unit Manager successfully',
+    driver: { id: String(driver._id), full_name: driver.full_name },
+    assigned_unit_manager: { id: String(unitManager._id), full_name: unitManager.full_name, user_code: unitManager.user_code },
+  });
 });
 
 export const registerDriverVehicle = asyncHandler(async (req, res) => {
@@ -431,15 +472,6 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
     );
 
     user.registration_step = 'VEHICLE_REGISTERED';
-    user.vehicle = {
-      vehicle_number: vehicle.vehicle_number,
-      vehicle_type: vehicle.vehicle_type,
-      rc_document_url: vehicle.rc_document_url,
-      rc_cloudinary_public_id: vehicle.rc_cloudinary_public_id,
-      rc_file_name: vehicle.rc_file_name,
-      rc_mime_type: vehicle.rc_mime_type,
-      status: vehicle.status,
-    };
     await user.save();
 
     void deleteCloudinaryAssets(oldAsset);
@@ -615,14 +647,6 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
     updates.full_address = fullAddress;
   }
 
-  if (body.license_number !== undefined) {
-    updates.license_number = validateLicenseNumber(body.license_number);
-  }
-
-  if (body.license_expiry !== undefined) {
-    updates.license_expiry = validateLicenseExpiry(body.license_expiry);
-  }
-
   const bankUpdates = parseBankDetails(body, { requireComplete: false });
   const signaturePayload = extractSignaturePayload(req);
   const kycFiles = files.filter(
@@ -703,7 +727,7 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
     await deleteCloudinaryAssets(uploadedAssets);
     await cleanupUploadedFiles(files);
     if (error?.code === 11000) {
-      throw new ApiError(409, 'Email or license_number is already in use');
+      throw new ApiError(409, 'Email is already in use');
     }
     throw error;
   }
@@ -782,6 +806,7 @@ export const getDriverAttendanceHistory = asyncHandler(async (req, res) => {
 
 export const applyForDriverLeave = asyncHandler(async (req, res) => {
   const { start_date: startDate, end_date: endDate, reason: rawReason } = req.body || {};
+  const leaveType = req.body?.leave_type ?? 'Other';
 
   if (!isIsoDate(startDate) || !isIsoDate(endDate)) {
     throw new ApiError(400, 'start_date and end_date are required in YYYY-MM-DD format');
@@ -792,13 +817,26 @@ export const applyForDriverLeave = asyncHandler(async (req, res) => {
   if (typeof rawReason !== 'string' || !rawReason.trim()) {
     throw new ApiError(400, 'reason is required');
   }
+  if (!['Annual', 'Sick', 'Personal', 'Other'].includes(leaveType)) {
+    throw new ApiError(400, 'leave_type must be Annual, Sick, Personal, or Other');
+  }
   const reason = rawReason.trim();
   if (reason.length > 2000) {
     throw new ApiError(400, 'reason must be at most 2000 characters');
   }
 
+  const applicantModel = req.authUser.role === 'driver' ? 'Driver' : 'Admin';
+  const driverApplicant = applicantModel === 'Driver'
+    ? await Driver.findById(req.authUser.id).select('assigned_unit_manager_id')
+    : null;
+  if (applicantModel === 'Driver' && !driverApplicant?.assigned_unit_manager_id) {
+    throw new ApiError(409, 'Your account must be assigned to a Unit Manager before applying for leave');
+  }
+  const applicantFilter = applicantModel === 'Driver'
+    ? { $or: [{ applicant_id: req.authUser.id, applicant_model: applicantModel }, { driver_id: req.authUser.id, applicant_id: { $exists: false } }] }
+    : { applicant_id: req.authUser.id, applicant_model: applicantModel };
   const overlap = await Leave.exists({
-    driver_id: req.authUser.id,
+    ...applicantFilter,
     status: { $in: ['pending', 'approved'] },
     start_date: { $lte: endDate },
     end_date: { $gte: startDate },
@@ -808,10 +846,21 @@ export const applyForDriverLeave = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'A pending or approved leave already overlaps these dates');
   }
 
+  const reviewerRole = {
+    driver: 'unit_manager',
+    unit_manager: 'project_manager_or_admin',
+    project_manager: 'admin',
+  }[req.authUser.role];
   const leave = await Leave.create({
-    driver_id: req.authUser.id,
+    ...(applicantModel === 'Driver' ? { driver_id: req.authUser.id } : {}),
+    applicant_id: req.authUser.id,
+    applicant_model: applicantModel,
+    applicant_role: req.authUser.role,
+    current_reviewer_role: reviewerRole,
+    ...(driverApplicant ? { assigned_unit_manager_id: driverApplicant.assigned_unit_manager_id } : {}),
     start_date: startDate,
     end_date: endDate,
+    leave_type: leaveType,
     reason,
   });
 
@@ -830,18 +879,41 @@ export const listDriverLeaves = asyncHandler(async (req, res) => {
   const filter = {};
   if (status) filter.status = status;
   if (req.authUser.role === 'driver') {
-    filter.driver_id = req.authUser.id;
+    filter.$or = [
+      { applicant_id: req.authUser.id, applicant_model: 'Driver' },
+      { driver_id: req.authUser.id, applicant_id: { $exists: false } },
+    ];
+  } else if (req.authUser.role === 'unit_manager') {
+    const assignedDriverIds = (await Driver.find({ assigned_unit_manager_id: req.authUser.id }).select('_id').lean()).map((driver) => driver._id);
+    filter.$or = [
+      { driver_id: { $in: assignedDriverIds }, $or: [{ applicant_role: 'driver' }, { applicant_role: { $exists: false } }] },
+      { applicant_id: req.authUser.id, applicant_model: 'Admin' },
+    ];
+  } else if (req.authUser.role === 'project_manager') {
+    filter.$or = [
+      { applicant_role: 'unit_manager', current_reviewer_role: 'project_manager_or_admin' },
+      { applicant_role: 'unit_manager', current_reviewer_role: { $exists: false } },
+      { applicant_id: req.authUser.id, applicant_model: 'Admin' },
+    ];
+  } else if (req.authUser.role !== 'admin') {
+    filter.$or = [
+      { applicant_role: 'unit_manager', current_reviewer_role: 'project_manager_or_admin' },
+      { applicant_role: 'unit_manager', current_reviewer_role: { $exists: false } },
+      { applicant_role: 'project_manager' },
+      { applicant_id: req.authUser.id, applicant_model: 'Admin' },
+    ];
   }
 
   const leaves = await Leave.find(filter).sort({ start_date: -1, created_at: -1 }).limit(200).lean();
-  const driverIds = [...new Set(leaves.map((item) => String(item.driver_id)))];
-  const drivers = await Driver.find({ _id: { $in: driverIds } })
+  const driverIds = [...new Set(leaves.filter((item) => item.applicant_model === 'Driver' || (!item.applicant_model && item.driver_id)).map((item) => String(item.applicant_id ?? item.driver_id)))];
+  const adminIds = [...new Set(leaves.filter((item) => item.applicant_model === 'Admin').map((item) => String(item.applicant_id)))];
+  const [drivers, admins] = await Promise.all([Driver.find({ _id: { $in: driverIds } })
     .select('full_name user_code')
-    .lean();
-  const driverById = new Map(drivers.map((item) => [String(item._id), item]));
+    .lean(), Admin.find({ _id: { $in: adminIds } }).select('full_name user_code role').lean()]);
+  const applicantById = new Map([...drivers, ...admins].map((item) => [String(item._id), item]));
 
   res.json({
-    leaves: leaves.map((item) => leaveView(item, driverById.get(String(item.driver_id)))),
+    leaves: leaves.map((item) => leaveView(item, applicantById.get(String(item.applicant_id ?? item.driver_id)))),
   });
 });
 
@@ -1138,22 +1210,44 @@ export const reviewDriverLeave = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'reviewer_note must be a string up to 2000 characters');
   }
 
-  const leave = await Leave.findOneAndUpdate(
-    { _id: leaveId, status: 'pending' },
-    {
-      $set: {
-        status,
-        reviewed_by: req.authUser.id,
-        reviewed_at: new Date(),
-        reviewer_note: typeof reviewerNote === 'string' ? reviewerNote.trim() || null : null,
-      },
-    },
-    { returnDocument: 'after' },
-  );
-
-  if (!leave) {
-    throw new ApiError(404, 'Pending leave request not found');
+  const leave = await Leave.findById(leaveId);
+  if (!leave || leave.status !== 'pending') throw new ApiError(404, 'Pending leave request not found');
+  const applicantRole = leave.applicant_role ?? 'driver';
+  const currentReviewerRole = leave.current_reviewer_role ?? (applicantRole === 'driver' ? 'unit_manager' : 'admin');
+  const reviewerIsAllowed = req.authUser.role === 'admin' || (currentReviewerRole === 'project_manager_or_admin'
+    ? ['project_manager', 'admin'].includes(req.authUser.role)
+    : req.authUser.role === currentReviewerRole);
+  if (!reviewerIsAllowed) {
+    throw new ApiError(403, `This leave request is awaiting review by ${currentReviewerRole}`);
   }
+  if (applicantRole === 'driver' && req.authUser.role === 'unit_manager') {
+    const assignedDriverId = leave.applicant_id ?? leave.driver_id;
+    if (!await Driver.exists({ _id: assignedDriverId, assigned_unit_manager_id: req.authUser.id })) {
+      throw new ApiError(403, 'Only the Unit Manager assigned to this driver can review this leave request');
+    }
+  }
+
+  const now = new Date();
+  const normalizedNote = typeof reviewerNote === 'string' ? reviewerNote.trim() || null : null;
+  leave.review_history.push({
+    reviewer_id: req.authUser.id,
+    reviewer_role: req.authUser.role,
+    decision: status,
+    reviewer_note: normalizedNote,
+    reviewed_at: now,
+  });
+  // Fill the new workflow fields when an older driver leave is reviewed.
+  if (!leave.applicant_id) {
+    leave.applicant_id = leave.driver_id;
+    leave.applicant_model = 'Driver';
+    leave.applicant_role = 'driver';
+  }
+  if (!leave.current_reviewer_role) leave.current_reviewer_role = currentReviewerRole;
+  leave.status = status;
+  leave.reviewed_by = req.authUser.id;
+  leave.reviewed_at = now;
+  leave.reviewer_note = normalizedNote;
+  await leave.save();
 
   res.json({
     message: `Leave request ${status}`,

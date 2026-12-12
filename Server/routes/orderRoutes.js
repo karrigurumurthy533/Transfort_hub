@@ -5,6 +5,7 @@ import {
   extractOrderDocument,
   getOrderImport,
   listDriverOrders,
+  listAllOrders,
   listOrderImports,
   uploadOrderPickupPhotos,
 } from '../controllers/orderController.js';
@@ -66,10 +67,11 @@ function handlePickupPhotoUpload(req, res, next) {
 }
 
 router.use(authenticate);
+router.get('/getAllOrders', authorizeRoles('admin', 'project_manager', 'unit_manager'), listAllOrders);
 router.get('/listOrderImports', authorizeRoles('unit_manager', 'admin', 'project_manager'), listOrderImports);
 router.post('/extractOrderDocument', authorizeRoles('unit_manager'), handleDocumentUpload, extractOrderDocument);
 router.get('/getOrderImport/:importId', authorizeRoles('unit_manager', 'admin', 'project_manager'), getOrderImport);
-router.post('/approveOrderImport/:importId', authorizeRoles('unit_manager'), approveOrderImport);
+router.post('/approveOrderImport/:importId', authorizeRoles('unit_manager', 'admin'), approveOrderImport);
 router.get('/getDriverOrders', authorizeRoles('driver'), listDriverOrders);
 router.post('/:orderId/pickupPhotos', authorizeRoles('driver'), handlePickupPhotoUpload, uploadOrderPickupPhotos);
 

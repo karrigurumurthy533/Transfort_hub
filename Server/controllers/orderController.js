@@ -345,6 +345,96 @@ export const listOrderImports = asyncHandler(async (req, res) => {
   res.json({ imports: records.map(importView) });
 });
 
+export const listAllOrders = asyncHandler(async (req, res) => {
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(200, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+  const orderMatch = {};
+  const isUnitManager = req.authUser.role === 'unit_manager';
+  const unitManagerDriverIds = isUnitManager
+    ? await Driver.find({ assigned_unit_manager_id: req.authUser.id }).distinct('_id')
+    : null;
+  if (req.query.status) orderMatch['orders.order_status'] = String(req.query.status).trim().toUpperCase();
+  else orderMatch['orders.order_status'] = { $ne: 'DRAFT' };
+  if (req.query.assigned_driver_id) {
+    if (!mongoose.Types.ObjectId.isValid(req.query.assigned_driver_id)) {
+      throw new ApiError(400, 'assigned_driver_id must be a valid MongoDB id');
+    }
+    const requestedDriverId = new mongoose.Types.ObjectId(req.query.assigned_driver_id);
+    orderMatch['orders.assigned_driver_id'] = isUnitManager
+      ? { $in: unitManagerDriverIds.some((id) => String(id) === String(requestedDriverId)) ? [requestedDriverId] : [] }
+      : requestedDriverId;
+  } else if (isUnitManager) {
+    orderMatch['orders.assigned_driver_id'] = { $in: unitManagerDriverIds };
+  }
+  const search = String(req.query.search ?? '').trim();
+  if (search) {
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    orderMatch.$or = [
+      { 'orders.external_order_id': { $regex: escapedSearch, $options: 'i' } },
+      { 'orders.recipient_name': { $regex: escapedSearch, $options: 'i' } },
+      { 'orders.recipient_phone': { $regex: escapedSearch, $options: 'i' } },
+      { 'orders.unit_id': { $regex: escapedSearch, $options: 'i' } },
+    ];
+  }
+
+  const [result] = await Order.aggregate([
+    { $match: { status: 'APPROVED' } },
+    { $unwind: '$orders' },
+    { $match: orderMatch },
+    { $sort: { approved_at: -1, 'orders.external_order_id': 1 } },
+    {
+      $facet: {
+        metadata: [{ $count: 'total' }],
+        orders: [
+          { $skip: (page - 1) * limit },
+          { $limit: limit },
+          {
+            $lookup: {
+              from: Upload.collection.name,
+              localField: 'orders._id',
+              foreignField: 'order_id',
+              pipeline: [
+                { $match: { document_type: 'pickup_photo' } },
+                { $project: { _id: 1, storage_path: 1, created_at: 1 } },
+              ],
+              as: 'pickup_photos',
+            },
+          },
+          {
+            $project: {
+              _id: '$orders._id',
+              import_id: '$_id',
+              external_order_id: '$orders.external_order_id',
+              unit_id: '$orders.unit_id',
+              recipient_name: '$orders.recipient_name',
+              recipient_phone: '$orders.recipient_phone',
+              pickup_location: '$orders.pickup_location',
+              drop_location: '$orders.drop_location',
+              assigned_driver_id: '$orders.assigned_driver_id',
+              items: '$orders.items',
+              scheduled_window: '$orders.scheduled_window',
+              status: '$orders.order_status',
+              pickup_photos: {
+                $map: {
+                  input: '$pickup_photos',
+                  as: 'photo',
+                  in: { id: '$$photo._id', url: '$$photo.storage_path', uploaded_at: '$$photo.created_at' },
+                },
+              },
+              source_file_name: '$source_file_name',
+              uploaded_by: 1,
+              uploaded_by_name: 1,
+              approved_at: 1,
+            },
+          },
+        ],
+      },
+    },
+  ]);
+  const total = result?.metadata?.[0]?.total ?? 0;
+  res.json({ page, limit, total, count: result?.orders?.length ?? 0, orders: result?.orders ?? [] });
+});
+
 export const getOrderImport = asyncHandler(async (req, res) => {
   const { importId } = req.params;
   if (!mongoose.Types.ObjectId.isValid(importId)) throw new ApiError(400, 'importId must be a valid MongoDB id');
