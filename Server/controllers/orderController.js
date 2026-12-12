@@ -222,16 +222,6 @@ function importView(record) {
 export const extractOrderDocument = asyncHandler(async (req, res) => {
   const file = req.file;
   if (!file) throw new ApiError(400, 'document file is required');
-  const assignedDriverId = req.body?.assigned_driver_id;
-  if (!mongoose.Types.ObjectId.isValid(assignedDriverId)) {
-    throw new ApiError(400, 'assigned_driver_id is required and must be a valid driver id');
-  }
-  const assignableDriver = await Driver.findOne({
-    _id: assignedDriverId,
-    status: 'active',
-    kyc_status: 'APPROVED',
-  }).select('_id').lean();
-  if (!assignableDriver) throw new ApiError(400, 'Assigned driver must be active and have approved KYC');
 
   const extension = file.originalname.toLowerCase().split('.').pop();
   const isPdf = extension === 'pdf' && file.mimetype === 'application/pdf' && file.buffer.subarray(0, 5).toString() === '%PDF-';
@@ -249,7 +239,6 @@ export const extractOrderDocument = asyncHandler(async (req, res) => {
       : await extractSpreadsheet(file.buffer, isCsv);
   if (!orders.length) throw new ApiError(422, 'No order rows were found in the uploaded document');
   if (orders.length > 500) throw new ApiError(413, 'An import can contain at most 500 orders');
-  const assignedOrders = orders.map((order) => ({ ...order, assigned_driver_id: assignedDriverId }));
   const record = await Order.create({
     uploaded_by: req.authUser.id,
     uploaded_by_name: req.authUser.full_name ?? 'Unit Manager',
@@ -257,8 +246,8 @@ export const extractOrderDocument = asyncHandler(async (req, res) => {
     source_mime_type: file.mimetype,
     source_sha256: createHash('sha256').update(file.buffer).digest('hex'),
     status: 'DRAFT',
-    extraction_warnings: orderWarnings(assignedOrders),
-    orders: assignedOrders,
+    extraction_warnings: orderWarnings(orders),
+    orders,
   });
 
   res.status(201).json({ message: 'Document text extracted. Review and correct the order data before approval.', import: importView(record) });
@@ -275,6 +264,17 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
   if (!Array.isArray(orders) || !orders.length || orders.length > 500) {
     throw new ApiError(400, 'orders must contain between 1 and 500 corrected order records');
   }
+  const assignedDriverId = req.body?.assigned_driver_id;
+  if (!mongoose.Types.ObjectId.isValid(assignedDriverId)) {
+    throw new ApiError(400, 'assigned_driver_id is required and must be a valid driver id');
+  }
+  const assignableDriver = await Driver.findOne({
+    _id: assignedDriverId,
+    status: 'active',
+    kyc_status: 'APPROVED',
+  }).select('_id').lean();
+  if (!assignableDriver) throw new ApiError(400, 'Assigned driver must be active and have approved KYC');
+
   const normalizedOrders = orders.map((order, index) => {
     if (!order || typeof order !== 'object' || Array.isArray(order)) throw new ApiError(400, `orders[${index}] must be an object`);
     const required = ['external_order_id', 'unit_id', 'recipient_name', 'recipient_phone', 'pickup_location', 'drop_location'];
@@ -288,10 +288,8 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
     }
     const originalOrder = (order._id && record.orders.find((candidate) => String(candidate._id) === String(order._id)))
       || record.orders.find((candidate) => candidate.external_order_id === order.external_order_id);
-    if (!originalOrder || !mongoose.Types.ObjectId.isValid(originalOrder.assigned_driver_id)) {
-      throw new ApiError(400, `orders[${index}] has no driver assignment from document upload`);
-    }
-    result.assigned_driver_id = String(originalOrder.assigned_driver_id);
+    if (!originalOrder) throw new ApiError(400, `orders[${index}] must match an order extracted from this document`);
+    result.assigned_driver_id = String(assignedDriverId);
     if (order.items !== undefined && !Array.isArray(order.items)) throw new ApiError(400, `orders[${index}].items must be an array`);
     result.items = (order.items || []).map((item, itemIndex) => {
       if (!item || typeof item !== 'object') throw new ApiError(400, `orders[${index}].items[${itemIndex}] is invalid`);
@@ -308,16 +306,6 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
     result.order_status = 'APPROVED';
     return result;
   });
-
-  const assignedDriverIds = [...new Set(normalizedOrders.map((order) => String(order.assigned_driver_id)))];
-  const assignableDrivers = await Driver.find({
-    _id: { $in: assignedDriverIds },
-    status: 'active',
-    kyc_status: 'APPROVED',
-  }).select('_id').lean();
-  if (assignableDrivers.length !== assignedDriverIds.length) {
-    throw new ApiError(400, 'Each assigned driver must exist, be active, and have approved KYC');
-  }
 
   record.orders = normalizedOrders;
   record.extraction_warnings = [];
