@@ -11,3 +11,4 @@ export { Attendance } from './Attendance.js';
 export { Leave } from './Leave.js';
 export { ErrorLog } from './ErrorLog.js';
 export { AuditLog } from './AuditLog.js';
+export { Order } from './Order.js';

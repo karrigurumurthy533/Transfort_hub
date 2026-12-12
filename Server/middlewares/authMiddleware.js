@@ -61,6 +61,7 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
 
   req.authUser = {
     id: String(user._id),
+    full_name: user.full_name,
     role: user.role,
     kyc_status: user.kyc_status ?? null,
   };

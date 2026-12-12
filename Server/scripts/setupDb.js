@@ -5,6 +5,7 @@ import {
   AuditLog,
   Bank,
   Driver,
+  Order,
   DriverRequest,
   ErrorLog,
   Leave,
@@ -20,6 +21,7 @@ async function setupDatabase() {
   const models = [
     Admin,
     Driver,
+    Order,
     Session,
     PasswordResetToken,
     Service,
