@@ -3,7 +3,7 @@ import path from 'node:path';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import env from '../config/env.js';
-import { Attendance, DriverRequest, Leave, Session, User, Vehicle } from '../models/index.js';
+import { Attendance, Driver, DriverRequest, Leave, Session, Upload, Vehicle } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
@@ -35,6 +35,20 @@ function requiredString(value, field) {
     throw new ApiError(400, `${field} is required`);
   }
   return value.trim();
+}
+
+function normalizeMobileNumber(value) {
+  const mobileNumber = requiredString(value, 'mobile_number');
+  if (!/^[+()\d\s-]+$/.test(mobileNumber)) {
+    throw new ApiError(400, 'mobile_number must contain only digits and phone separators');
+  }
+
+  const digits = mobileNumber.replace(/\D/g, '');
+  if (digits.length < 7 || digits.length > 15) {
+    throw new ApiError(400, 'mobile_number must contain 7 to 15 digits');
+  }
+
+  return { digits };
 }
 
 function isIsoDate(value) {
@@ -88,7 +102,7 @@ function leaveView(leave, driver) {
 export const registerDriver = asyncHandler(async (req, res) => {
   const files = getUploadedFiles(req);
   const uploadedAssets = [];
-  let createdUserId = null;
+  let createdDriverId = null;
 
   try {
     const body = req.body || {};
@@ -132,20 +146,19 @@ export const registerDriver = asyncHandler(async (req, res) => {
     await Promise.all(files.map(validateUploadedFileSignature));
 
     const userCode = `DRV-${randomBytes(5).toString('hex').toUpperCase()}`;
-    const user = await User.create({
+    const driver = await Driver.create({
       user_code: userCode,
+      role: 'driver',
       full_name: fullName,
       email,
-      gender,
-      role: 'driver',
       mobile_number: mobileNumber,
-      full_address: fullAddress,
+      gender,
       date_of_birth: dateOfBirth,
+      full_address: fullAddress,
       tcaccept,
       kyc_status: 'PENDING',
-      status: 'active',
+      registration_step: 'DOCUMENTS_SUBMITTED',
     });
-    createdUserId = user._id;
 
     const documents = [
       ...(photo ? [{ file: photo, document_type: 'profile_photo' }] : []),
@@ -153,42 +166,70 @@ export const registerDriver = asyncHandler(async (req, res) => {
       { file: pan, document_type: 'pan' },
     ];
 
-    await saveDriverDocumentsToCloudinary(user._id, documents);
+    createdDriverId = driver._id;
+    const storedDocuments = await saveDriverDocumentsToCloudinary(driver._id, documents);
+    driver.documents = storedDocuments.map((doc) => ({
+      document_type: doc.document_type,
+      document_url: doc.storage_path,
+      cloudinary_public_id: doc.cloudinary_public_id,
+      file_name: doc.file_name,
+      mime_type: doc.mime_type,
+      verification_status: doc.verification_status,
+      rejection_reason: doc.rejection_reason,
+      verified_by: doc.verified_by,
+      verified_at: doc.verified_at,
+    }));
 
     if (signaturePayload) {
       const sigAsset = await uploadBufferToCloudinary(
         signaturePayload.buffer,
         signaturePayload.mimeType,
         'transforthub/drivers/signatures',
-        `signature-${user._id}-${Date.now()}`,
+        `signature-${driver._id}-${Date.now()}`,
       );
       uploadedAssets.push({ public_id: sigAsset.public_id, resource_type: sigAsset.resource_type });
-      user.signature_url = sigAsset.secure_url;
-      user.signature_public_id = sigAsset.public_id;
-      await user.save();
+      driver.signature_url = sigAsset.secure_url;
+      driver.signature_public_id = sigAsset.public_id;
+      driver.documents.push({
+        document_type: 'signature',
+        document_url: sigAsset.secure_url,
+        cloudinary_public_id: sigAsset.public_id,
+        file_name:
+          req.files?.signature?.[0]?.originalname ||
+          req.files?.digital_signature?.[0]?.originalname ||
+          null,
+        mime_type: signaturePayload.mimeType,
+      });
     }
+    await driver.save();
 
     await recordAuditLog({
-      actorUserId: user._id,
+      actorUserId: driver._id,
+      actorModel: 'Driver',
       action: 'DRIVER_REGISTERED',
-      entityType: 'User',
-      entityId: user._id,
+      entityType: 'Driver',
+      entityId: driver._id,
       metadata: {
-        user_code: user.user_code,
+        user_code: driver.user_code,
         documents: documents.map((d) => d.document_type),
-        has_signature: Boolean(user.signature_url),
+        has_signature: Boolean(driver.signature_url),
       },
     });
 
     res.status(201).json({
       message: 'Driver registered. Documents submitted for KYC verification.',
       documents_status: 'complete',
-      kyc_status: user.kyc_status,
-      user: driverUserView(user),
+      kyc_status: driver.kyc_status,
+      user: driverUserView(
+        driver,
+        driver.documents.find((document) => document.document_type === 'profile_photo')
+          ?.document_url ?? null,
+      ),
     });
   } catch (error) {
-    if (createdUserId) {
-      await User.deleteOne({ _id: createdUserId }).catch(() => undefined);
+    if (createdDriverId) {
+      await Upload.deleteMany({ user_id: createdDriverId }).catch(() => undefined);
+      await Driver.deleteOne({ _id: createdDriverId }).catch(() => undefined);
     }
     await deleteCloudinaryAssets(uploadedAssets);
     await cleanupUploadedFiles(files);
@@ -224,7 +265,7 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
   const uploadedAssets = [];
 
   try {
-    const user = await User.findOne({ _id: req.authUser.id, role: 'driver' });
+    const user = await Driver.findById(req.authUser.id);
     if (!user) {
       throw new ApiError(404, 'Driver account not found');
     }
@@ -297,9 +338,30 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
       { upsert: true, returnDocument: 'after', runValidators: true },
     );
 
+    user.registration_step = 'VEHICLE_REGISTERED';
+    user.vehicle = {
+      vehicle_number: vehicle.vehicle_number,
+      vehicle_type: vehicle.vehicle_type,
+      rc_document_url: vehicle.rc_document_url,
+      rc_cloudinary_public_id: vehicle.rc_cloudinary_public_id,
+      rc_file_name: vehicle.rc_file_name,
+      rc_mime_type: vehicle.rc_mime_type,
+      status: vehicle.status,
+    };
+    user.documents = user.documents.filter((document) => document.document_type !== 'vehicle_rc');
+    user.documents.push({
+      document_type: 'vehicle_rc',
+      document_url: vehicle.rc_document_url,
+      cloudinary_public_id: vehicle.rc_cloudinary_public_id,
+      file_name: vehicle.rc_file_name,
+      mime_type: vehicle.rc_mime_type,
+    });
+    await user.save();
+
     void deleteCloudinaryAssets(oldAsset);
     await recordAuditLog({
       actorUserId: user._id,
+      actorModel: 'Driver',
       action: existingVehicle ? 'DRIVER_VEHICLE_UPDATED' : 'DRIVER_VEHICLE_REGISTERED',
       entityType: 'Vehicle',
       entityId: vehicle._id,
@@ -337,7 +399,7 @@ export const sendDriverLoginOtp = asyncHandler(async (req, res) => {
   }
 
   const { digits } = normalizeMobileNumber(req.body?.mobile_number);
-  const drivers = await User.find({ role: 'driver', status: 'active' }).lean();
+  const drivers = await Driver.find({ status: 'active' }).lean();
   const matches = drivers.filter((u) => (u.mobile_number || '').replace(/\D/g, '') === digits);
 
   if (!matches.length) {
@@ -372,7 +434,7 @@ export const verifyDriverOtp = asyncHandler(async (req, res) => {
     throw new ApiError(401, 'Invalid or expired one-time code');
   }
 
-  const drivers = await User.find({ role: 'driver', status: 'active' });
+  const drivers = await Driver.find({ status: 'active' });
   const matches = drivers.filter((u) => (u.mobile_number || '').replace(/\D/g, '') === digits);
 
   if (matches.length !== 1) {
@@ -398,6 +460,7 @@ export const verifyDriverOtp = asyncHandler(async (req, res) => {
   await Session.create({
     user_id: user._id,
     role: 'driver',
+    account_model: 'Driver',
     token_hash: createHash('sha256').update(token).digest('hex'),
     expires_at: expiresAt,
   });
@@ -407,7 +470,11 @@ export const verifyDriverOtp = asyncHandler(async (req, res) => {
     token_type: 'Bearer',
     access_token: token,
     expires_at: expiresAt.toISOString(),
-    user: driverUserView(user),
+    user: driverUserView(
+      user,
+      user.documents.find((document) => document.document_type === 'profile_photo')?.document_url ??
+        null,
+    ),
   });
 });
 
@@ -490,7 +557,7 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
 
   const uploadedAssets = [];
   try {
-    const existing = await User.findOne({ _id: req.authUser.id, role: 'driver' });
+    const existing = await Driver.findById(req.authUser.id);
     if (!existing) {
       throw new ApiError(404, 'Driver account not found');
     }
@@ -516,18 +583,49 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
       updates.kyc_remarks = null;
     }
 
-    const user = await User.findOneAndUpdate(
-      { _id: req.authUser.id, role: 'driver' },
+    const user = await Driver.findOneAndUpdate(
+      { _id: req.authUser.id },
       { $set: updates },
       { returnDocument: 'after', runValidators: true },
     );
 
+    if (signaturePayload) {
+      user.documents = user.documents.filter((document) => document.document_type !== 'signature');
+      user.documents.push({
+        document_type: 'signature',
+        document_url: user.signature_url,
+        cloudinary_public_id: user.signature_public_id,
+        file_name:
+          req.files?.signature?.[0]?.originalname ||
+          req.files?.digital_signature?.[0]?.originalname ||
+          null,
+        mime_type: signaturePayload.mimeType,
+      });
+    }
+
     if (kycFiles.length) {
-      await saveDriverDocumentsToCloudinary(
+      const storedDocuments = await saveDriverDocumentsToCloudinary(
         user._id,
         kycFiles.map((file) => ({ document_type: file.fieldname, file })),
       );
+      const replacementTypes = kycFiles.map((file) => file.fieldname);
+      user.documents = user.documents.filter(
+        (document) => !replacementTypes.includes(document.document_type),
+      );
+      user.documents.push(...storedDocuments.map((doc) => ({
+          document_type: doc.document_type,
+          document_url: doc.storage_path,
+          cloudinary_public_id: doc.cloudinary_public_id,
+          file_name: doc.file_name,
+          mime_type: doc.mime_type,
+          verification_status: doc.verification_status,
+          rejection_reason: doc.rejection_reason,
+          verified_by: doc.verified_by,
+          verified_at: doc.verified_at,
+        })));
     }
+
+    if (signaturePayload || kycFiles.length) await user.save();
 
     void deleteCloudinaryAssets(oldSignatureAssets);
 
@@ -537,7 +635,11 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
           ? 'Driver profile and documents updated successfully'
           : 'Driver profile updated successfully',
       ...(kycFiles.length ? { documents_status: 'complete' } : {}),
-      user: driverUserView(user),
+      user: driverUserView(
+        user,
+        user.documents.find((document) => document.document_type === 'profile_photo')
+          ?.document_url ?? null,
+      ),
     });
   } catch (error) {
     await deleteCloudinaryAssets(uploadedAssets);
@@ -675,7 +777,7 @@ export const listDriverLeaves = asyncHandler(async (req, res) => {
 
   const leaves = await Leave.find(filter).sort({ start_date: -1, created_at: -1 }).limit(200).lean();
   const driverIds = [...new Set(leaves.map((item) => String(item.driver_id)))];
-  const drivers = await User.find({ _id: { $in: driverIds } })
+  const drivers = await Driver.find({ _id: { $in: driverIds } })
     .select('full_name user_code')
     .lean();
   const driverById = new Map(drivers.map((item) => [String(item._id), item]));
@@ -857,6 +959,7 @@ export const createDriverRequest = asyncHandler(async (req, res) => {
 
     await recordAuditLog({
       actorUserId: req.authUser.id,
+      actorModel: req.authUser.role === 'driver' ? 'Driver' : 'User',
       action: `DRIVER_${requestType}_REQUEST_CREATED`,
       entityType: 'DriverRequest',
       entityId: created._id,
@@ -916,7 +1019,7 @@ export const listDriverRequests = asyncHandler(async (req, res) => {
 
   const driverIds = [...new Set(requests.map((item) => String(item.driver_id)))];
   const drivers = driverIds.length
-    ? await User.find({ _id: { $in: driverIds } }).select('full_name user_code').lean()
+    ? await Driver.find({ _id: { $in: driverIds } }).select('full_name user_code').lean()
     : [];
   const driverById = new Map(drivers.map((item) => [String(item._id), item]));
 

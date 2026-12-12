@@ -1,10 +1,10 @@
 import mongoose from 'mongoose';
-import { Attendance, Leave, Upload, User, Vehicle } from '../models/index.js';
+import { Attendance, Driver, Leave, Upload, Vehicle } from '../models/index.js';
 import ApiError from './ApiError.js';
 
 export const KYC_STATUSES = ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'NEEDS_CORRECTION'];
 
-const USER_PROJECTION =
+const DRIVER_PROJECTION =
   'user_code full_name email gender role mobile_number full_address date_of_birth license_number license_expiry tcaccept signature_url kyc_status kyc_remarks kyc_reviewed_by kyc_reviewed_at status joined_at created_at updated_at';
 
 const UPLOAD_PROJECTION =
@@ -146,7 +146,7 @@ export async function fetchSingleDriverDetails(driverId) {
 
   const [user, uploads, vehicle, todayAttendance, totalAttendanceDays, leaveCounts] =
     await Promise.all([
-      User.findOne({ _id: objectId, role: 'driver' }).select(USER_PROJECTION).lean(),
+      Driver.findById(objectId).select(DRIVER_PROJECTION).lean(),
       Upload.find({ user_id: objectId }).select(UPLOAD_PROJECTION).sort({ document_type: 1 }).lean(),
       Vehicle.findOne({ driver_id: objectId }).select(VEHICLE_PROJECTION).lean(),
       Attendance.findOne({ driver_id: objectId, attendance_date: today }).lean(),
@@ -180,7 +180,7 @@ export async function fetchSingleDriverDetails(driverId) {
 }
 
 export function buildDriverFilter(query = {}) {
-  const filter = { role: 'driver' };
+  const filter = {};
 
   if (query.status !== undefined && String(query.status).trim() !== '') {
     const raw = String(query.status).trim().toUpperCase();
@@ -207,8 +207,8 @@ export async function fetchAllDriversDetails(query = {}) {
   const rawLimit = Number(query.limit);
   const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 200;
 
-  const drivers = await User.find(filter)
-    .select(USER_PROJECTION)
+  const drivers = await Driver.find(filter)
+    .select(DRIVER_PROJECTION)
     .sort({ created_at: -1 })
     .limit(limit)
     .lean();

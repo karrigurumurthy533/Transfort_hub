@@ -123,7 +123,10 @@ export const signUp = asyncHandler(async (req, res) => {
   const role = ROLE_ALIASES[requestedRole];
 
   if (!role) {
-    throw new ApiError(400, 'role must be Admin, PM, UM, or Driver');
+    throw new ApiError(400, 'role must be Admin, PM, or UM');
+  }
+  if (role === 'driver') {
+    throw new ApiError(400, 'Drivers must register through the driver registration endpoint');
   }
 
   const temporaryCredentials =
@@ -296,7 +299,7 @@ export const signIn = asyncHandler(async (req, res) => {
   const email = requiredString(req.body?.email, 'email').toLowerCase();
   const password = requiredString(req.body?.password, 'password', false);
 
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email, role: { $ne: 'driver' } });
   if (!user || !(await verifyPassword(password, user.password_hash))) {
     throw new ApiError(401, 'Invalid email or password');
   }
@@ -355,6 +358,10 @@ export const signOut = asyncHandler(async (req, res) => {
 });
 
 export const changePassword = asyncHandler(async (req, res) => {
+  if (req.authUser.role === 'driver') {
+    throw new ApiError(400, 'Driver accounts sign in with OTP and do not use password login');
+  }
+
   const currentPassword = requiredString(req.body?.current_password, 'current_password', false);
   const newPassword = requiredString(req.body?.new_password, 'new_password', false);
 
@@ -391,7 +398,7 @@ export const requestPasswordReset = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'email must be a valid email address');
   }
 
-  const user = await User.findOne({ email, status: 'active' });
+  const user = await User.findOne({ email, status: 'active', role: { $ne: 'driver' } });
   if (user) {
     const token = randomBytes(32).toString('hex');
     const tokenHashValue = hashToken(token);
@@ -444,7 +451,14 @@ export const resetPassword = asyncHandler(async (req, res) => {
   }
 
   const passwordHash = await createPasswordHash(newPassword);
-  await User.updateOne({ _id: resetRecord.user_id }, { $set: { password_hash: passwordHash } });
+  const userUpdate = await User.updateOne(
+    { _id: resetRecord.user_id, role: { $ne: 'driver' } },
+    { $set: { password_hash: passwordHash } },
+  );
+  if (!userUpdate.matchedCount) {
+    await PasswordResetToken.deleteOne({ _id: resetRecord._id });
+    throw new ApiError(400, 'Password reset link is invalid or expired');
+  }
   await Session.updateMany(
     { user_id: resetRecord.user_id, revoked_at: null },
     { $set: { revoked_at: new Date() } },

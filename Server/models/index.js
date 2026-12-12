@@ -1,4 +1,5 @@
 export { User } from './User.js';
+export { Driver } from './Driver.js';
 export { Session } from './Session.js';
 export { PasswordResetToken } from './PasswordResetToken.js';
 export { Service } from './Service.js';

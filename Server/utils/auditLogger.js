@@ -1,9 +1,17 @@
 import { AuditLog } from '../models/index.js';
 
-export async function recordAuditLog({ actorUserId = null, action, entityType, entityId, metadata = {} }) {
+export async function recordAuditLog({
+  actorUserId = null,
+  actorModel = 'User',
+  action,
+  entityType,
+  entityId,
+  metadata = {},
+}) {
   try {
     await AuditLog.create({
       actor_user_id: actorUserId,
+      actor_model: actorModel,
       action,
       entity_type: entityType,
       entity_id: String(entityId),

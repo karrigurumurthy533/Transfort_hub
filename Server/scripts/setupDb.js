@@ -2,6 +2,7 @@ import { closeDatabaseConnection, connectDatabase } from '../config/db.js';
 import {
   Attendance,
   AuditLog,
+  Driver,
   DriverRequest,
   ErrorLog,
   Leave,
@@ -17,6 +18,7 @@ async function setupDatabase() {
   await connectDatabase();
   const models = [
     User,
+    Driver,
     Session,
     PasswordResetToken,
     Service,

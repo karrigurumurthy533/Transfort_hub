@@ -4,7 +4,7 @@ const { Schema } = mongoose;
 
 const vehicleSchema = new Schema(
   {
-    driver_id: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+    driver_id: { type: Schema.Types.ObjectId, ref: 'Driver', required: true, unique: true },
     vehicle_number: {
       type: String,
       required: true,

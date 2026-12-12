@@ -5,7 +5,8 @@ const { Schema } = mongoose;
 const errorLogSchema = new Schema(
   {
     request_id: { type: String, default: null },
-    user_id: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    user_id: { type: Schema.Types.ObjectId, refPath: 'user_model', default: null },
+    user_model: { type: String, enum: ['User', 'Driver'], default: 'User' },
     method: { type: String, default: null },
     request_path: { type: String, default: null },
     status_code: { type: Number, default: null },

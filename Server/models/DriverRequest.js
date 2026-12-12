@@ -4,7 +4,7 @@ const { Schema } = mongoose;
 
 const driverRequestSchema = new Schema(
   {
-    driver_id: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    driver_id: { type: Schema.Types.ObjectId, ref: 'Driver', required: true, index: true },
     request_type: {
       type: String,
       required: true,

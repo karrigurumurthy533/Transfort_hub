@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Upload, User } from '../models/index.js';
+import { Driver, Upload } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
@@ -41,7 +41,7 @@ export const reviewDriverKyc = asyncHandler(async (req, res) => {
     throw new ApiError(400, `reason is required when status is ${status}`);
   }
 
-  const driver = await User.findOne({ _id: driverId, role: 'driver' });
+  const driver = await Driver.findById(driverId);
   if (!driver) {
     throw new ApiError(404, 'Driver not found');
   }
@@ -51,13 +51,24 @@ export const reviewDriverKyc = asyncHandler(async (req, res) => {
   driver.kyc_remarks = note || null;
   driver.kyc_reviewed_by = req.authUser.id;
   driver.kyc_reviewed_at = now;
+  if (status === 'APPROVED' && driver.registration_step === 'DOCUMENTS_SUBMITTED') {
+    driver.registration_step = 'KYC_APPROVED';
+  }
+  if (status !== 'UNDER_REVIEW') {
+    for (const document of driver.documents) {
+      document.verification_status = status;
+      document.rejection_reason = status === 'APPROVED' ? null : note || null;
+      document.verified_by = req.authUser.id;
+      document.verified_at = now;
+    }
+  }
 
   const tasks = [
     driver.save(),
     recordAuditLog({
       actorUserId: req.authUser.id,
       action: `ADMIN_DRIVER_KYC_${status}`,
-      entityType: 'User',
+      entityType: 'Driver',
       entityId: driver._id,
       metadata: { user_code: driver.user_code, status, remarks: driver.kyc_remarks },
     }),

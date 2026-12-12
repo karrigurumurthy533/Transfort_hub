@@ -4,7 +4,7 @@ const { Schema } = mongoose;
 
 const leaveSchema = new Schema(
   {
-    driver_id: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    driver_id: { type: Schema.Types.ObjectId, ref: 'Driver', required: true, index: true },
     start_date: { type: String, required: true },
     end_date: { type: String, required: true },
     reason: { type: String, required: true },

@@ -4,7 +4,7 @@ const { Schema } = mongoose;
 
 const attendanceSchema = new Schema(
   {
-    driver_id: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    driver_id: { type: Schema.Types.ObjectId, ref: 'Driver', required: true },
     attendance_date: { type: String, required: true },
     check_in_at: { type: Date, default: Date.now },
     check_out_at: { type: Date, default: null },

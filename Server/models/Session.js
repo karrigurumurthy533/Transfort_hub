@@ -4,7 +4,8 @@ const { Schema } = mongoose;
 
 const sessionSchema = new Schema(
   {
-    user_id: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    user_id: { type: Schema.Types.ObjectId, refPath: 'account_model', required: true, index: true },
+    account_model: { type: String, enum: ['User', 'Driver'], default: 'User' },
     role: { type: String, required: true },
     token_hash: { type: String, required: true, unique: true },
     expires_at: { type: Date, required: true },
