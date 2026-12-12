@@ -6,7 +6,7 @@ const errorLogSchema = new Schema(
   {
     request_id: { type: String, default: null },
     user_id: { type: Schema.Types.ObjectId, refPath: 'user_model', default: null },
-    user_model: { type: String, enum: ['User', 'Driver'], default: 'User' },
+    user_model: { type: String, enum: ['Admin', 'Driver'], default: 'Admin' },
     method: { type: String, default: null },
     request_path: { type: String, default: null },
     status_code: { type: Number, default: null },

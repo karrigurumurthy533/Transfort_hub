@@ -40,7 +40,7 @@ const errorHandler = (error, req, res, _next) => {
       void ErrorLog.create({
         request_id: req.requestId || null,
         user_id: req.authUser?.id || null,
-        user_model: req.authUser?.role === 'driver' ? 'Driver' : 'User',
+        user_model: req.authUser?.role === 'driver' ? 'Driver' : 'Admin',
         method: req.method,
         request_path: req.path,
         status_code: status,

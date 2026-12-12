@@ -5,7 +5,7 @@ const { Schema } = mongoose;
 const auditLogSchema = new Schema(
   {
     actor_user_id: { type: Schema.Types.ObjectId, refPath: 'actor_model', default: null, index: true },
-    actor_model: { type: String, enum: ['User', 'Driver'], default: 'User' },
+    actor_model: { type: String, enum: ['Admin', 'Driver'], default: 'Admin' },
     action: { type: String, required: true, index: true },
     entity_type: { type: String, required: true, index: true },
     entity_id: { type: String, required: true, index: true },

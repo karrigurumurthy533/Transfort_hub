@@ -15,7 +15,7 @@ The API listens on port `8000` by default. Health check: `GET http://localhost:8
 
 - `server.js`, `app.js`, `router.js`: HTTP lifecycle, Express middleware, and `/api/v1` API mounting
 - `config/env.js`, `config/db.js`: Environment configuration and MongoDB connection helpers
-- `models/`: Mongoose schemas and models (`User`, `Session`, `PasswordResetToken`, `Service`, `Upload`, `Attendance`, `Leave`, `ErrorLog`)
+- `models/`: Mongoose schemas and models (`Admin`, `Driver`, `Session`, `PasswordResetToken`, `Service`, `Upload`, `Attendance`, `Leave`, `ErrorLog`)
 - `controllers/`: Request handlers for users, services, and drivers
 - `routes/`: Express route definitions (`userRoutes.js`, `serviceRoutes.js`, `driverRoutes.js`)
 - `middlewares/`: Authentication/RBAC, request logging, 404 handler, and centralized error handler

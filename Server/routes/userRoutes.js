@@ -14,20 +14,8 @@ import { authenticate, authorizeRoles } from '../middlewares/authMiddleware.js';
 const userRoutes = Router();
 
 userRoutes.post('/signup', signUp);
-userRoutes.post(
-  '/project-managers',
-  authenticate,
-  authorizeRoles('admin'),
-  forceProjectManagerRole,
-  signUp,
-);
-userRoutes.post(
-  '/unit-managers',
-  authenticate,
-  authorizeRoles('admin', 'project_manager'),
-  forceUnitManagerRole,
-  signUp,
-);
+userRoutes.post('/project-managers', authenticate, authorizeRoles('admin'), forceProjectManagerRole, signUp);
+userRoutes.post('/unit-managers', authenticate, authorizeRoles('admin', 'project_manager'), forceUnitManagerRole, signUp);
 userRoutes.post('/signin', signIn);
 userRoutes.post('/password-reset/request', requestPasswordReset);
 userRoutes.post('/password-reset/confirm', resetPassword);

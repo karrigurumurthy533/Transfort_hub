@@ -1,11 +1,17 @@
 import mongoose from 'mongoose';
-import { Attendance, Driver, Leave, Upload, Vehicle } from '../models/index.js';
+import { Attendance, Bank, Driver, Leave, Upload, Vehicle } from '../models/index.js';
 import ApiError from './ApiError.js';
 
 export const KYC_STATUSES = ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'NEEDS_CORRECTION'];
 
 const DRIVER_PROJECTION =
   'user_code full_name email gender role mobile_number full_address date_of_birth license_number license_expiry tcaccept signature_url kyc_status kyc_remarks kyc_reviewed_by kyc_reviewed_at status joined_at created_at updated_at';
+
+const BANK_PROJECTION =
+  'driver_id account_holder_name account_number ifsc_code bank_name branch_name upi_id created_at updated_at';
+
+const BASIC_USER_PROJECTION =
+  'user_code full_name email gender mobile_number kyc_status tcaccept status joined_at';
 
 const UPLOAD_PROJECTION =
   'user_id document_type file_name mime_type storage_path verification_status rejection_reason verified_at created_at updated_at';
@@ -20,6 +26,22 @@ export function currentIndiaDate() {
     month: '2-digit',
     day: '2-digit',
   }).format(new Date());
+}
+
+export function formatBankDetails(bank) {
+  if (!bank) return null;
+  return {
+    ...(bank._id ? { id: String(bank._id) } : {}),
+    ...(bank.driver_id ? { driver_id: String(bank.driver_id) } : {}),
+    account_holder_name: bank.account_holder_name ?? null,
+    account_number: bank.account_number ?? null,
+    ifsc_code: bank.ifsc_code ?? null,
+    bank_name: bank.bank_name ?? null,
+    branch_name: bank.branch_name ?? null,
+    upi_id: bank.upi_id ?? null,
+    created_at: bank.created_at ?? null,
+    updated_at: bank.updated_at ?? null,
+  };
 }
 
 export function driverUserView(user, profilePhotoUrl = null) {
@@ -103,6 +125,7 @@ export function attendanceView(record) {
 
 function buildDriverProfilePayload({
   user,
+  bank,
   uploads,
   vehicle,
   todayAttendance,
@@ -117,19 +140,20 @@ function buildDriverProfilePayload({
 
   return {
     user: driverUserView(user, documentsByType.profile_photo?.url ?? null),
+    bank_details: formatBankDetails(bank),
     documents_by_type: documentsByType,
     vehicle: vehicle ? vehicleView(vehicle) : null,
     today_attendance: todayAttendance
       ? {
-          checked_in: true,
-          checked_out: Boolean(todayAttendance.check_out_at),
-          record: attendanceView(todayAttendance),
-        }
+        checked_in: true,
+        checked_out: Boolean(todayAttendance.check_out_at),
+        record: attendanceView(todayAttendance),
+      }
       : {
-          checked_in: false,
-          checked_out: false,
-          record: null,
-        },
+        checked_in: false,
+        checked_out: false,
+        record: null,
+      },
     stats: {
       total_attendance_days: totalAttendanceDays,
       leaves: leaveSummary,
@@ -145,9 +169,10 @@ export async function fetchSingleDriverDetails(driverId) {
   const objectId = new mongoose.Types.ObjectId(driverId);
   const today = currentIndiaDate();
 
-  const [user, uploads, vehicle, todayAttendance, totalAttendanceDays, leaveCounts] =
+  const [user, bank, uploads, vehicle, todayAttendance, totalAttendanceDays, leaveCounts] =
     await Promise.all([
       Driver.findById(objectId).select(DRIVER_PROJECTION).lean(),
+      Bank.findOne({ driver_id: objectId }).select(BANK_PROJECTION).lean(),
       Upload.find({ user_id: objectId }).select(UPLOAD_PROJECTION).sort({ document_type: 1 }).lean(),
       Vehicle.findOne({ driver_id: objectId }).select(VEHICLE_PROJECTION).lean(),
       Attendance.findOne({ driver_id: objectId, attendance_date: today }).lean(),
@@ -172,6 +197,7 @@ export async function fetchSingleDriverDetails(driverId) {
 
   return buildDriverProfilePayload({
     user,
+    bank,
     uploads,
     vehicle,
     todayAttendance,
@@ -203,7 +229,7 @@ export function buildDriverFilter(query = {}) {
   return filter;
 }
 
-export async function fetchAllDriversDetails(query = {}) {
+export async function fetchBasicDriversList(query = {}) {
   const filter = buildDriverFilter(query);
   const rawLimit = Number(query.limit);
   const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 200;
@@ -214,72 +240,16 @@ export async function fetchAllDriversDetails(query = {}) {
     .limit(limit)
     .lean();
 
-  if (!drivers.length) {
-    return [];
-  }
-
-  const driverIds = drivers.map((driver) => driver._id);
-  const today = currentIndiaDate();
-
-  const [uploads, vehicles, todayAttendances, attendanceTotals, leaveCounts] = await Promise.all([
-    Upload.find({ user_id: { $in: driverIds } })
-      .select(UPLOAD_PROJECTION)
-      .sort({ document_type: 1 })
-      .lean(),
-    Vehicle.find({ driver_id: { $in: driverIds } }).select(VEHICLE_PROJECTION).lean(),
-    Attendance.find({ driver_id: { $in: driverIds }, attendance_date: today }).lean(),
-    Attendance.aggregate([
-      { $match: { driver_id: { $in: driverIds } } },
-      { $group: { _id: '$driver_id', count: { $sum: 1 } } },
-    ]),
-    Leave.aggregate([
-      { $match: { driver_id: { $in: driverIds } } },
-      { $group: { _id: { driver_id: '$driver_id', status: '$status' }, count: { $sum: 1 } } },
-    ]),
-  ]);
-
-  const uploadsByDriver = new Map();
-  for (const upload of uploads) {
-    const key = String(upload.user_id);
-    if (!uploadsByDriver.has(key)) uploadsByDriver.set(key, []);
-    uploadsByDriver.get(key).push(upload);
-  }
-
-  const vehicleByDriver = new Map(vehicles.map((item) => [String(item.driver_id), item]));
-  const todayAttendanceByDriver = new Map(
-    todayAttendances.map((item) => [String(item.driver_id), item]),
-  );
-  const attendanceTotalByDriver = new Map(
-    attendanceTotals.map((item) => [String(item._id), item.count]),
-  );
-
-  const leaveSummaryByDriver = new Map();
-  for (const row of leaveCounts) {
-    const key = String(row._id.driver_id);
-    if (!leaveSummaryByDriver.has(key)) {
-      leaveSummaryByDriver.set(key, { total: 0, pending: 0, approved: 0, rejected: 0 });
-    }
-    const summary = leaveSummaryByDriver.get(key);
-    if (row._id.status in summary) {
-      summary[row._id.status] = row.count;
-      summary.total += row.count;
-    }
-  }
-
-  return drivers.map((driver) => {
-    const key = String(driver._id);
-    return buildDriverProfilePayload({
-      user: driver,
-      uploads: uploadsByDriver.get(key) || [],
-      vehicle: vehicleByDriver.get(key) || null,
-      todayAttendance: todayAttendanceByDriver.get(key) || null,
-      totalAttendanceDays: attendanceTotalByDriver.get(key) || 0,
-      leaveSummary: leaveSummaryByDriver.get(key) || {
-        total: 0,
-        pending: 0,
-        approved: 0,
-        rejected: 0,
-      },
-    });
-  });
+  return drivers.map((driver) => ({
+    id: String(driver._id),
+    user_code: driver.user_code,
+    full_name: driver.full_name,
+    email: driver.email,
+    gender: driver.gender ?? null,
+    mobile_number: driver.mobile_number ?? null,
+    kyc_status: driver.kyc_status ?? 'PENDING',
+    tcaccept: Boolean(driver.tcaccept),
+    status: driver.status,
+    joined_at: driver.joined_at,
+  }));
 }

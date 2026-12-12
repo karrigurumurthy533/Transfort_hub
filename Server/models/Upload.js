@@ -16,7 +16,7 @@ const uploadSchema = new Schema(
       default: 'PENDING',
     },
     rejection_reason: { type: String, default: null },
-    verified_by: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    verified_by: { type: Schema.Types.ObjectId, ref: 'Admin', default: null },
     verified_at: { type: Date, default: null },
   },
   {

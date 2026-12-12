@@ -45,7 +45,7 @@ const driverRequestSchema = new Schema(
       enum: ['PENDING', 'APPROVED', 'REJECTED', 'ESCALATED', 'RESOLVED'],
       index: true,
     },
-    reviewed_by: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    reviewed_by: { type: Schema.Types.ObjectId, ref: 'Admin', default: null },
     reviewed_at: { type: Date, default: null },
     reviewer_note: { type: String, default: null },
   },

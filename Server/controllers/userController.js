@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import env from '../config/env.js';
-import { PasswordResetToken, Session, User } from '../models/index.js';
+import { Admin, Driver, PasswordResetToken, Session } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendPasswordResetLink, sendUserCredentials } from '../utils/emailService.js';
@@ -87,9 +87,12 @@ function publicUser(user) {
   };
 }
 
+const ADMIN_ROLES = new Set(['admin', 'project_manager', 'unit_manager']);
+const modelForRole = () => Admin;
+
 async function nextSequentialCode(prefix) {
   const pattern = new RegExp(`^${prefix}-\\d+$`);
-  const existing = await User.find({ user_code: pattern }).select('user_code').lean();
+  const existing = await Admin.find({ user_code: pattern }).select('user_code').lean();
   let maxNumber = 1000;
 
   for (const item of existing) {
@@ -169,6 +172,7 @@ export const signUp = asyncHandler(async (req, res) => {
 
   const uploadedAssets = [];
   const documentProofs = [];
+  const TargetModel = modelForRole(role);
   let createdUserId = null;
 
   try {
@@ -224,16 +228,16 @@ export const signUp = asyncHandler(async (req, res) => {
     const authMatch = /^Bearer\s+(.+)$/i.exec(req.get('authorization') || '');
     const session = authMatch
       ? await Session.findOne({
-          token_hash: hashToken(authMatch[1]),
-          revoked_at: null,
-          expires_at: { $gt: new Date() },
-        })
+        token_hash: hashToken(authMatch[1]),
+        revoked_at: null,
+        expires_at: { $gt: new Date() },
+      })
       : null;
     const creator = session
-      ? await User.findOne({ _id: session.user_id, role: session.role, status: 'active' })
+      ? await Admin.findOne({ _id: session.user_id, role: session.role, status: 'active' })
       : null;
 
-    const existingAdmin = await User.exists({ role: 'admin' });
+    const existingAdmin = await Admin.exists({ role: 'admin' });
     if (role === 'admin' && existingAdmin && creator?.role !== 'admin') {
       throw new ApiError(403, 'Only a signed-in admin can create another admin');
     }
@@ -252,8 +256,16 @@ export const signUp = asyncHandler(async (req, res) => {
       userCode = await nextSequentialCode('UM');
     }
 
+    const [dupAdmin, dupUser, dupDriver] = await Promise.all([
+      Admin.exists({ $or: [{ email }, { user_code: userCode }] }),
+      Driver.exists({ $or: [{ email }, { user_code: userCode }] }),
+    ]);
+    if (dupAdmin || dupDriver) {
+      throw new ApiError(409, 'Email or user_code is already in use');
+    }
+
     const passwordHash = await createPasswordHash(password);
-    const user = await User.create({
+    const user = await TargetModel.create({
       user_code: userCode,
       full_name: fullName,
       email,
@@ -285,7 +297,7 @@ export const signUp = asyncHandler(async (req, res) => {
     });
   } catch (error) {
     if (createdUserId) {
-      await User.deleteOne({ _id: createdUserId }).catch(() => undefined);
+      await TargetModel.deleteOne({ _id: createdUserId }).catch(() => undefined);
     }
     await deleteCloudinaryAssets(uploadedAssets);
     if (error?.code === 11000) {
@@ -299,7 +311,7 @@ export const signIn = asyncHandler(async (req, res) => {
   const email = requiredString(req.body?.email, 'email').toLowerCase();
   const password = requiredString(req.body?.password, 'password', false);
 
-  const user = await User.findOne({ email, role: { $ne: 'driver' } });
+  const user = await Admin.findOne({ email });
   if (!user || !(await verifyPassword(password, user.password_hash))) {
     throw new ApiError(401, 'Invalid email or password');
   }
@@ -322,6 +334,7 @@ export const signIn = asyncHandler(async (req, res) => {
   await Session.create({
     user_id: user._id,
     role: user.role,
+    account_model: 'Admin',
     token_hash: hashToken(token),
     expires_at: expiresAt,
   });
@@ -372,7 +385,8 @@ export const changePassword = asyncHandler(async (req, res) => {
     );
   }
 
-  const user = await User.findById(req.authUser.id);
+  const AccountModel = modelForRole(req.authUser.role);
+  const user = await AccountModel.findById(req.authUser.id);
   if (!user || !(await verifyPassword(currentPassword, user.password_hash))) {
     throw new ApiError(400, 'Current password is incorrect');
   }
@@ -383,6 +397,7 @@ export const changePassword = asyncHandler(async (req, res) => {
   await Session.updateMany(
     {
       user_id: user._id,
+      account_model: 'Admin',
       revoked_at: null,
       token_hash: { $ne: req.authTokenHash },
     },
@@ -398,7 +413,7 @@ export const requestPasswordReset = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'email must be a valid email address');
   }
 
-  const user = await User.findOne({ email, status: 'active', role: { $ne: 'driver' } });
+  const user = await Admin.findOne({ email, status: 'active' });
   if (user) {
     const token = randomBytes(32).toString('hex');
     const tokenHashValue = hashToken(token);
@@ -409,6 +424,7 @@ export const requestPasswordReset = asyncHandler(async (req, res) => {
 
     await PasswordResetToken.create({
       user_id: user._id,
+      user_model: 'Admin',
       token_hash: tokenHashValue,
       expires_at: new Date(Date.now() + 30 * 60 * 1000),
     });
@@ -451,8 +467,8 @@ export const resetPassword = asyncHandler(async (req, res) => {
   }
 
   const passwordHash = await createPasswordHash(newPassword);
-  const userUpdate = await User.updateOne(
-    { _id: resetRecord.user_id, role: { $ne: 'driver' } },
+  const userUpdate = await Admin.updateOne(
+    { _id: resetRecord.user_id },
     { $set: { password_hash: passwordHash } },
   );
   if (!userUpdate.matchedCount) {
@@ -460,7 +476,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Password reset link is invalid or expired');
   }
   await Session.updateMany(
-    { user_id: resetRecord.user_id, revoked_at: null },
+    { user_id: resetRecord.user_id, account_model: 'Admin', revoked_at: null },
     { $set: { revoked_at: new Date() } },
   );
   await PasswordResetToken.deleteMany({ user_id: resetRecord.user_id });

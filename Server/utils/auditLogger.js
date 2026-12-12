@@ -2,7 +2,7 @@ import { AuditLog } from '../models/index.js';
 
 export async function recordAuditLog({
   actorUserId = null,
-  actorModel = 'User',
+  actorModel = 'Admin',
   action,
   entityType,
   entityId,

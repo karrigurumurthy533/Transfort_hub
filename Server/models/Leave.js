@@ -9,7 +9,7 @@ const leaveSchema = new Schema(
     end_date: { type: String, required: true },
     reason: { type: String, required: true },
     status: { type: String, default: 'pending', enum: ['pending', 'approved', 'rejected'], index: true },
-    reviewed_by: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    reviewed_by: { type: Schema.Types.ObjectId, ref: 'Admin', default: null },
     reviewed_at: { type: Date, default: null },
     reviewer_note: { type: String, default: null },
   },

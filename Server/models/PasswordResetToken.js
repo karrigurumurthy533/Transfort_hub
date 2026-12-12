@@ -4,7 +4,8 @@ const { Schema } = mongoose;
 
 const passwordResetTokenSchema = new Schema(
   {
-    user_id: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    user_id: { type: Schema.Types.ObjectId, refPath: 'user_model', required: true, index: true },
+    user_model: { type: String, enum: ['Admin'], default: 'Admin' },
     token_hash: { type: String, required: true, unique: true },
     expires_at: { type: Date, required: true },
     used_at: { type: Date, default: null },

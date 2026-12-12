@@ -3,23 +3,8 @@ import { Driver, Upload } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
-import { fetchAllDriversDetails, fetchSingleDriverDetails } from '../utils/driverDetails.js';
 
 const REVIEW_STATUSES = ['UNDER_REVIEW', 'APPROVED', 'REJECTED', 'NEEDS_CORRECTION'];
-
-export const getDrivers = asyncHandler(async (req, res) => {
-  const requestedDriverId =
-    req.params.driverId || req.query.driverId || req.query.driver_id || req.query.id;
-
-  if (requestedDriverId) {
-    const driver = await fetchSingleDriverDetails(String(requestedDriverId));
-    res.json({ driver });
-    return;
-  }
-
-  const drivers = await fetchAllDriversDetails(req.query);
-  res.json({ drivers });
-});
 
 export const reviewDriverKyc = asyncHandler(async (req, res) => {
   const { driverId } = req.params;
@@ -54,15 +39,6 @@ export const reviewDriverKyc = asyncHandler(async (req, res) => {
   if (status === 'APPROVED' && driver.registration_step === 'DOCUMENTS_SUBMITTED') {
     driver.registration_step = 'KYC_APPROVED';
   }
-  if (status !== 'UNDER_REVIEW') {
-    for (const document of driver.documents) {
-      document.verification_status = status;
-      document.rejection_reason = status === 'APPROVED' ? null : note || null;
-      document.verified_by = req.authUser.id;
-      document.verified_at = now;
-    }
-  }
-
   const tasks = [
     driver.save(),
     recordAuditLog({

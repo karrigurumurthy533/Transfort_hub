@@ -11,7 +11,7 @@ const acceptedMimeTypes = new Set(['image/jpeg', 'image/png', 'application/pdf']
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { files: 6, fileSize: 5 * 1024 * 1024, fields: 14, fieldSize: 1024 * 1024 },
+  limits: { files: 6, fileSize: 5 * 1024 * 1024, fields: 25, fieldSize: 1024 * 1024 },
   fileFilter: (_req, file, callback) => {
     if (!acceptedMimeTypes.has(file.mimetype)) {
       callback(new ApiError(400, 'Files must be JPG, PNG, or PDF'));

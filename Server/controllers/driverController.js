@@ -3,7 +3,7 @@ import path from 'node:path';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import env from '../config/env.js';
-import { Attendance, Driver, DriverRequest, Leave, Session, Upload, Vehicle } from '../models/index.js';
+import { Attendance, Bank, Driver, DriverRequest, Leave, Session, Upload, Vehicle } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
@@ -11,8 +11,9 @@ import {
   attendanceView,
   currentIndiaDate,
   driverUserView,
-  fetchAllDriversDetails,
+  fetchBasicDriversList,
   fetchSingleDriverDetails,
+  formatBankDetails,
   vehicleView,
 } from '../utils/driverDetails.js';
 import {
@@ -99,10 +100,96 @@ function leaveView(leave, driver) {
   };
 }
 
+function parseBankDetails(body, { requireComplete = false } = {}) {
+  let raw = body.bank_details;
+  if (typeof raw === 'string') {
+    if (!raw.trim()) {
+      raw = undefined;
+    } else {
+      try {
+        raw = JSON.parse(raw);
+      } catch {
+        throw new ApiError(400, 'bank_details must be a valid JSON object');
+      }
+    }
+  }
+  if (raw !== undefined && (!raw || typeof raw !== 'object' || Array.isArray(raw))) {
+    throw new ApiError(400, 'bank_details must be an object');
+  }
+
+    const branchValue = body.branch_name !== undefined
+      ? body.branch_name
+      : body.bank_branch !== undefined
+        ? body.bank_branch
+        : body.branch;
+  const source = {
+    ...(raw || {}),
+    ...(body.account_holder_name !== undefined ? { account_holder_name: body.account_holder_name } : {}),
+    ...(body.account_holder !== undefined ? { account_holder_name: body.account_holder } : {}),
+    ...(body.account_number !== undefined ? { account_number: body.account_number } : {}),
+    ...(body.ifsc_code !== undefined ? { ifsc_code: body.ifsc_code } : {}),
+    ...(body.bank_name !== undefined ? { bank_name: body.bank_name } : {}),
+    ...(branchValue !== undefined ? { branch_name: branchValue } : {}),
+    ...(body.upi_id !== undefined ? { upi_id: body.upi_id } : {}),
+  };
+
+  if (requireComplete) {
+    for (const field of ['account_holder_name', 'account_number', 'ifsc_code', 'bank_name']) {
+      if (typeof source[field] !== 'string' || !source[field].trim()) {
+        throw new ApiError(400, `${field} is required`);
+      }
+    }
+  }
+
+  if (!Object.keys(source).length) return null;
+
+  const bankUpdates = {};
+  if (source.account_holder_name !== undefined && source.account_holder_name !== '') {
+    const val = requiredString(source.account_holder_name, 'account_holder_name');
+    if (val.length > 160) throw new ApiError(400, 'account_holder_name must be at most 160 characters');
+    bankUpdates.account_holder_name = val;
+  }
+  if (source.account_number !== undefined && source.account_number !== '') {
+    const val = requiredString(source.account_number, 'account_number').replace(/\s+/g, '');
+    if (!/^\d{6,20}$/.test(val)) {
+      throw new ApiError(400, 'account_number must contain 6 to 20 digits');
+    }
+    bankUpdates.account_number = val;
+  }
+  if (source.ifsc_code !== undefined && source.ifsc_code !== '') {
+    const val = requiredString(source.ifsc_code, 'ifsc_code').toUpperCase().replace(/\s+/g, '');
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(val)) {
+      throw new ApiError(400, 'ifsc_code must be a valid 11-character IFSC code');
+    }
+    bankUpdates.ifsc_code = val;
+  }
+  if (source.bank_name !== undefined && source.bank_name !== '') {
+    const val = requiredString(source.bank_name, 'bank_name');
+    if (val.length > 120) throw new ApiError(400, 'bank_name must be at most 120 characters');
+    bankUpdates.bank_name = val;
+  }
+  const branchInput = source.branch_name ?? source.branch;
+  if (branchInput !== undefined && branchInput !== '') {
+    const val = requiredString(branchInput, 'branch_name');
+    if (val.length > 120) throw new ApiError(400, 'branch_name must be at most 120 characters');
+    bankUpdates.branch_name = val;
+  }
+  if (source.upi_id !== undefined && source.upi_id !== '') {
+    const val = requiredString(source.upi_id, 'upi_id');
+    if (val.length > 100 || !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(val)) {
+      throw new ApiError(400, 'upi_id must be a valid UPI ID');
+    }
+    bankUpdates.upi_id = val;
+  }
+
+  return Object.keys(bankUpdates).length ? bankUpdates : null;
+}
+
 export const registerDriver = asyncHandler(async (req, res) => {
   const files = getUploadedFiles(req);
   const uploadedAssets = [];
   let createdDriverId = null;
+  let createdBankId = null;
 
   try {
     const body = req.body || {};
@@ -112,15 +199,6 @@ export const registerDriver = asyncHandler(async (req, res) => {
     const gender = requiredString(body.gender, 'gender').toLowerCase();
     const dateOfBirth = requiredString(body.date_of_birth, 'date_of_birth');
     const fullAddress = requiredString(body.full_address, 'full_address');
-    const accountHolder = body.account_holder ? requiredString(body.account_holder, 'account_holder') : null;
-    const bankAccountNumber = body.account_number
-      ? requiredString(body.account_number, 'account_number').replace(/[\s-]/g, '')
-      : null;
-    const ifscCode = body.ifsc_code
-      ? requiredString(body.ifsc_code, 'ifsc_code').toUpperCase()
-      : null;
-    const bankName = body.bank_name ? requiredString(body.bank_name, 'bank_name') : null;
-    const bankBranch = body.bank_branch ? requiredString(body.bank_branch, 'bank_branch') : null;
     const signatureText = body.signature_text
       ? requiredString(body.signature_text, 'signature_text')
       : null;
@@ -143,22 +221,6 @@ export const registerDriver = asyncHandler(async (req, res) => {
     if (fullAddress.length > 2000 || mobileNumber.length > 32) {
       throw new ApiError(400, 'mobile_number or full_address is too long');
     }
-    const hasAnyBankField = Boolean(
-      accountHolder || bankAccountNumber || ifscCode || bankName || bankBranch,
-    );
-    if (
-      hasAnyBankField &&
-      (!accountHolder || !bankAccountNumber || !ifscCode || !bankName ||
-        !/^\d{6,34}$/.test(bankAccountNumber) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode))
-    ) {
-      throw new ApiError(400, 'Complete bank details with a valid account number and IFSC code');
-    }
-    if (accountHolder && accountHolder.length > 160) {
-      throw new ApiError(400, 'account_holder must be at most 160 characters');
-    }
-    if (bankName && bankName.length > 120 || bankBranch && bankBranch.length > 120) {
-      throw new ApiError(400, 'bank_name and bank_branch must be at most 120 characters');
-    }
     if (signatureText && signatureText.length > 160) {
       throw new ApiError(400, 'signature_text must be at most 160 characters');
     }
@@ -170,6 +232,7 @@ export const registerDriver = asyncHandler(async (req, res) => {
     }
 
     const tcaccept = parseTcAccept(body.tcaccept ?? body.tc_accept);
+    const bankDetails = parseBankDetails(body, { requireComplete: true });
     const signaturePayload = extractSignaturePayload(req);
 
     const photo = req.files?.profile_photo?.[0] || null;
@@ -195,11 +258,6 @@ export const registerDriver = asyncHandler(async (req, res) => {
       gender,
       date_of_birth: dateOfBirth,
       full_address: fullAddress,
-      account_holder: accountHolder,
-      bank_account_number: bankAccountNumber,
-      ifsc_code: ifscCode,
-      bank_name: bankName,
-      bank_branch: bankBranch,
       signature_text: signatureText,
       signature_svg: signatureSvg,
       tcaccept,
@@ -214,18 +272,9 @@ export const registerDriver = asyncHandler(async (req, res) => {
     ];
 
     createdDriverId = driver._id;
+    const bank = await Bank.create({ driver_id: driver._id, ...bankDetails });
+    createdBankId = bank._id;
     const storedDocuments = await saveDriverDocumentsToCloudinary(driver._id, documents);
-    driver.documents = storedDocuments.map((doc) => ({
-      document_type: doc.document_type,
-      document_url: doc.storage_path,
-      cloudinary_public_id: doc.cloudinary_public_id,
-      file_name: doc.file_name,
-      mime_type: doc.mime_type,
-      verification_status: doc.verification_status,
-      rejection_reason: doc.rejection_reason,
-      verified_by: doc.verified_by,
-      verified_at: doc.verified_at,
-    }));
 
     if (signaturePayload) {
       const sigAsset = await uploadBufferToCloudinary(
@@ -237,16 +286,6 @@ export const registerDriver = asyncHandler(async (req, res) => {
       uploadedAssets.push({ public_id: sigAsset.public_id, resource_type: sigAsset.resource_type });
       driver.signature_url = sigAsset.secure_url;
       driver.signature_public_id = sigAsset.public_id;
-      driver.documents.push({
-        document_type: 'signature',
-        document_url: sigAsset.secure_url,
-        cloudinary_public_id: sigAsset.public_id,
-        file_name:
-          req.files?.signature?.[0]?.originalname ||
-          req.files?.digital_signature?.[0]?.originalname ||
-          null,
-        mime_type: signaturePayload.mimeType,
-      });
     }
     await driver.save();
 
@@ -269,13 +308,13 @@ export const registerDriver = asyncHandler(async (req, res) => {
       kyc_status: driver.kyc_status,
       user: driverUserView(
         driver,
-        driver.documents.find((document) => document.document_type === 'profile_photo')
-          ?.document_url ?? null,
+        storedDocuments.find((document) => document.document_type === 'profile_photo')?.storage_path ?? null,
       ),
     });
   } catch (error) {
     const clientDisconnected = Boolean(req.aborted || res.destroyed);
     if (createdDriverId && !clientDisconnected) {
+      if (createdBankId) await Bank.deleteOne({ _id: createdBankId }).catch(() => undefined);
       await Upload.deleteMany({ user_id: createdDriverId }).catch(() => undefined);
       await Driver.deleteOne({ _id: createdDriverId }).catch(() => undefined);
     }
@@ -296,14 +335,17 @@ export const registerDriver = asyncHandler(async (req, res) => {
 });
 
 export const getDriverProfile = asyncHandler(async (req, res) => {
+  const requestedDriverId =
+    req.params.driverId || req.query.driverId || req.query.driver_id || req.query.id;
+
   if (req.authUser.role === 'driver') {
+    if (requestedDriverId && String(requestedDriverId) !== req.authUser.id) {
+      throw new ApiError(403, 'You can only view your own driver profile');
+    }
     const profile = await fetchSingleDriverDetails(req.authUser.id);
     res.json(profile);
     return;
   }
-
-  const requestedDriverId =
-    req.params.driverId || req.query.driverId || req.query.driver_id || req.query.id;
 
   if (requestedDriverId) {
     const profile = await fetchSingleDriverDetails(String(requestedDriverId));
@@ -311,7 +353,7 @@ export const getDriverProfile = asyncHandler(async (req, res) => {
     return;
   }
 
-  const drivers = await fetchAllDriversDetails(req.query);
+  const drivers = await fetchBasicDriversList(req.query);
   res.json({ drivers });
 });
 
@@ -369,11 +411,11 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
     const existingVehicle = await Vehicle.findOne({ driver_id: user._id });
     const oldAsset = existingVehicle?.rc_cloudinary_public_id
       ? [
-          {
-            public_id: existingVehicle.rc_cloudinary_public_id,
-            resource_type: existingVehicle.rc_mime_type === 'application/pdf' ? 'raw' : 'image',
-          },
-        ]
+        {
+          public_id: existingVehicle.rc_cloudinary_public_id,
+          resource_type: existingVehicle.rc_mime_type === 'application/pdf' ? 'raw' : 'image',
+        },
+      ]
       : [];
 
     const vehicle = await Vehicle.findOneAndUpdate(
@@ -403,14 +445,6 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
       rc_mime_type: vehicle.rc_mime_type,
       status: vehicle.status,
     };
-    user.documents = user.documents.filter((document) => document.document_type !== 'vehicle_rc');
-    user.documents.push({
-      document_type: 'vehicle_rc',
-      document_url: vehicle.rc_document_url,
-      cloudinary_public_id: vehicle.rc_cloudinary_public_id,
-      file_name: vehicle.rc_file_name,
-      mime_type: vehicle.rc_mime_type,
-    });
     await user.save();
 
     void deleteCloudinaryAssets(oldAsset);
@@ -527,8 +561,7 @@ export const verifyDriverOtp = asyncHandler(async (req, res) => {
     expires_at: expiresAt.toISOString(),
     user: driverUserView(
       user,
-      user.documents.find((document) => document.document_type === 'profile_photo')?.document_url ??
-        null,
+      (await Upload.findOne({ user_id: user._id, document_type: 'profile_photo' }).select('storage_path').lean())?.storage_path ?? null,
     ),
   });
 });
@@ -595,12 +628,13 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
     updates.license_expiry = validateLicenseExpiry(body.license_expiry);
   }
 
+  const bankUpdates = parseBankDetails(body, { requireComplete: false });
   const signaturePayload = extractSignaturePayload(req);
   const kycFiles = files.filter(
     (file) => !['signature', 'digital_signature'].includes(file.fieldname),
   );
 
-  if (!Object.keys(updates).length && !files.length && !signaturePayload) {
+  if (!Object.keys(updates).length && !bankUpdates && !files.length && !signaturePayload) {
     throw new ApiError(400, 'Send at least one profile field or replacement file');
   }
 
@@ -645,42 +679,17 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
     );
 
     if (signaturePayload) {
-      user.documents = user.documents.filter((document) => document.document_type !== 'signature');
-      user.documents.push({
-        document_type: 'signature',
-        document_url: user.signature_url,
-        cloudinary_public_id: user.signature_public_id,
-        file_name:
-          req.files?.signature?.[0]?.originalname ||
-          req.files?.digital_signature?.[0]?.originalname ||
-          null,
-        mime_type: signaturePayload.mimeType,
-      });
+      // Signature data and its Cloudinary reference are stored only on Driver.
     }
 
     if (kycFiles.length) {
-      const storedDocuments = await saveDriverDocumentsToCloudinary(
+      await saveDriverDocumentsToCloudinary(
         user._id,
         kycFiles.map((file) => ({ document_type: file.fieldname, file })),
       );
-      const replacementTypes = kycFiles.map((file) => file.fieldname);
-      user.documents = user.documents.filter(
-        (document) => !replacementTypes.includes(document.document_type),
-      );
-      user.documents.push(...storedDocuments.map((doc) => ({
-          document_type: doc.document_type,
-          document_url: doc.storage_path,
-          cloudinary_public_id: doc.cloudinary_public_id,
-          file_name: doc.file_name,
-          mime_type: doc.mime_type,
-          verification_status: doc.verification_status,
-          rejection_reason: doc.rejection_reason,
-          verified_by: doc.verified_by,
-          verified_at: doc.verified_at,
-        })));
     }
 
-    if (signaturePayload || kycFiles.length) await user.save();
+    if (signaturePayload) await user.save();
 
     void deleteCloudinaryAssets(oldSignatureAssets);
 
@@ -692,8 +701,7 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
       ...(kycFiles.length ? { documents_status: 'complete' } : {}),
       user: driverUserView(
         user,
-        user.documents.find((document) => document.document_type === 'profile_photo')
-          ?.document_url ?? null,
+        (await Upload.findOne({ user_id: user._id, document_type: 'profile_photo' }).select('storage_path').lean())?.storage_path ?? null,
       ),
     });
   } catch (error) {
@@ -1014,7 +1022,7 @@ export const createDriverRequest = asyncHandler(async (req, res) => {
 
     await recordAuditLog({
       actorUserId: req.authUser.id,
-      actorModel: req.authUser.role === 'driver' ? 'Driver' : 'User',
+      actorModel: req.authUser.role === 'driver' ? 'Driver' : 'Admin',
       action: `DRIVER_${requestType}_REQUEST_CREATED`,
       entityType: 'DriverRequest',
       entityId: created._id,
