@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { DataTablePage } from './DataTablePage';
-import { DriverDetailsPage, type DriverDemoProfile } from './DriverDetailsPage';
+import { DriverProfilePage } from './DriverProfilePage';
 import type { RootState } from '../store/store';
+import { listDriversApi } from '../api/api.js';
+import type { DriverListRecord } from '../api/api.js';
 
 const adminRows = [
   ['Ravi Kumar', 'Staff', 'Nov 24, 2025', 'Active'],
@@ -21,25 +23,56 @@ const projectManagerRows = [
   ['Ravi Kumar', 'Project Manager', 'Nov 24, 2025', 'Active'],
   ['Suresh Reddy', 'Project Manager', 'Nov 23, 2025', 'Active'],
 ];
-const driverRows = [
-  ['Arun Kumar', 'Driver', 'Nov 22, 2025', 'Active'],
-  ['Nimal Perera', 'Driver', 'Nov 20, 2025', 'Active'],
-  ['Kasun Silva', 'Driver', 'Nov 18, 2025', 'Pending'],
-];
-const driverProfiles: Record<string, DriverDemoProfile> = {
-  "arun-kumar": { id: "arun-kumar", name: "Arun Kumar", code: "DRV-2048", role: "Driver", joined: "Nov 22, 2025", status: "Active", email: "arun.kumar@example.com", phone: "+91 98765 43210", gender: "Male", dateOfBirth: "14 May 1996", address: "12 Lake View Road, Kukatpally, Hyderabad, Telangana", accountHolder: "Arun Kumar", accountNumber: "•••• •••• 4821", bank: "State Bank of India", ifsc: "SBIN0001234", branch: "Kukatpally", aadhaar: "aadhaar-demo.pdf", pan: "pan-demo.pdf" },
-  "nimal-perera": { id: "nimal-perera", name: "Nimal Perera", code: "DRV-2051", role: "Driver", joined: "Nov 20, 2025", status: "Active", email: "nimal.perera@example.com", phone: "+94 77 123 4567", gender: "Male", dateOfBirth: "03 Feb 1993", address: "24 Park Street, Colombo 05, Sri Lanka", accountHolder: "Nimal Perera", accountNumber: "•••• •••• 7316", bank: "Bank of Ceylon", ifsc: "BOCE0000123", branch: "Colombo 05", aadhaar: "aadhaar-demo.pdf", pan: "pan-demo.pdf" },
-  "kasun-silva": { id: "kasun-silva", name: "Kasun Silva", code: "DRV-2060", role: "Driver", joined: "Nov 18, 2025", status: "Pending", email: "kasun.silva@example.com", phone: "+94 71 234 5678", gender: "Male", dateOfBirth: "22 Aug 1998", address: "8 Temple Lane, Dehiwala, Sri Lanka", accountHolder: "Kasun Silva", accountNumber: "•••• •••• 9042", bank: "Commercial Bank", ifsc: "COMM0000456", branch: "Dehiwala", aadhaar: "aadhaar-demo.pdf", pan: "pan-demo.pdf" },
-};
-
-const driverSlug = (name: string) => name.toLowerCase().trim().replace(/\s+/g, "-");
-
 export function Users() {
   const role = useSelector((state: RootState) => state.auth.user?.role);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const isAdmin = role === 'admin';
   const adminPath = pathname.replace(/\/$/, '');
+  const isDriverTable = adminPath === '/users/delivery-agents';
+  const selectedDriverId = adminPath.match(/^\/users\/delivery-agents\/([^/]+)$/)?.[1];
+  const [drivers, setDrivers] = useState<DriverListRecord[]>([]);
+  const [driversLoading, setDriversLoading] = useState(false);
+  const [driversError, setDriversError] = useState('');
+
+  useEffect(() => {
+    if (!isDriverTable) return;
+    let active = true;
+    setDriversLoading(true);
+    setDriversError('');
+    listDriversApi()
+      .then((response) => { if (active) setDrivers(response.drivers ?? []); })
+      .catch((error: unknown) => {
+        if (active) setDriversError(error instanceof Error ? error.message : 'Could not load drivers.');
+      })
+      .finally(() => { if (active) setDriversLoading(false); });
+    return () => { active = false; };
+  }, [isDriverTable]);
+
+  if (selectedDriverId) return <DriverProfilePage driverId={selectedDriverId} />;
+
+  if (isDriverTable) {
+    const rows = drivers.map((driver) => [
+      driver.full_name || '—',
+      driver.email || '—',
+      driver.mobile_number || '—',
+      driver.joined_at ? new Date(driver.joined_at).toLocaleDateString() : '—',
+      driver.kyc_status || driver.status || 'Pending',
+    ]);
+    return <>
+      {driversError && <p role="alert" className="form-error">{driversError}</p>}
+      {driversLoading && <p role="status">Loading drivers…</p>}
+      <DataTablePage title="Drivers" description="Drivers registered in TransportHub." summaries={[
+        { label: 'Drivers', value: String(drivers.length), change: 'Registered drivers', tone: 'blue' },
+        { label: 'Active', value: String(drivers.filter((driver) => driver.status === 'active').length), change: 'Active accounts', tone: 'mint' },
+        { label: 'Inactive', value: String(drivers.filter((driver) => driver.status?.toLowerCase() === 'inactive').length), change: 'Inactive accounts', tone: 'sky' },
+        { label: 'Pending', value: String(drivers.filter((driver) => ['PENDING', 'UNDER_REVIEW', 'NEEDS_CORRECTION'].includes(driver.kyc_status?.toUpperCase())).length), change: 'KYC review', tone: 'amber' },
+      ]} columns={['Name', 'Email', 'Phone', 'Joined On', 'KYC Status']} rows={rows} showAdd={false} onRowClick={(row) => {
+        const driver = drivers.find((item) => item.email === row[1]);
+        if (driver?.id) navigate(`/users/delivery-agents/${driver.id}`);
+      }} />
+    </>;
+  }
   if (isAdmin && adminPath === '/users/project-managers') {
     return <DataTablePage title="Project Managers" description="Manage project managers." summaries={[
       { label: 'Project Managers', value: '18', change: 'Across projects', tone: 'blue' },
@@ -65,16 +98,12 @@ export function Users() {
     ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={unitManagerRows} addHref="/users/unit-managers/new" />;
   }
   if (isUnitManager) {
-    const driverId = pathname.match(/^\/users\/delivery-agents\/([^/]+)$/)?.[1];
-    if (driverId && driverProfiles[driverId]) {
-      return <DriverDetailsPage profile={driverProfiles[driverId]} />;
-    }
     return <DataTablePage title="Drivers" description="Drivers assigned to your unit." summaries={[
       { label: 'Drivers', value: '24', change: 'Assigned to your unit', tone: 'blue' },
       { label: 'Active', value: '21', change: 'On duty', tone: 'mint' },
       { label: 'Pending', value: '3', change: 'Needs review', tone: 'amber' },
       { label: "Today's Leaves", value: '2', change: 'Drivers on leave today', tone: 'sky' },
-    ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={driverRows} showAdd={false} onRowClick={(row) => navigate(`/users/delivery-agents/${driverSlug(row[0])}`)} />;
+    ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={[]} showAdd={false} />;
   }
 
   return <section className="users-admin-page">

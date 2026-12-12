@@ -1,1 +1,5 @@
-export { default } from '@/screens/DriverDocumentsScreen';
+import DriverDocumentsScreen from '@/screens/DriverDocumentsScreen';
+
+export default function DocumentsRoute() {
+  return <DriverDocumentsScreen />;
+}

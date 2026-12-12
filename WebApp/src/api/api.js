@@ -24,6 +24,18 @@ export async function listServicesApi() {
   return response.data;
 }
 
+export async function listDriversApi() {
+  const response = await axiosInstance.get('/driver/getDriverProfile');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function getDriverProfileApi(driverId) {
+  const response = await axiosInstance.get(`/driver/getDriverProfile/${encodeURIComponent(driverId)}`);
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
 export async function createServiceApi(payload) {
   const response = await axiosInstance.post('/services', payload);
   return response.data;

@@ -1,22 +1,39 @@
-﻿import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
+import { Image } from 'expo-image';
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { StatusPill } from '@/shared/components/status-pill';
 import { SurfaceCard } from '@/shared/components/surface-card';
-import { useRegistrationDraft } from '@/features/registration/registration-context';
+import { getDriverProfile, type DriverProfileDocument } from '@/features/driver-profile/driver-profile-api';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
+function getDownloadUrl(url: string) {
+  return url.includes('/upload/') ? url.replace('/upload/', '/upload/fl_attachment/') : url;
+}
+
 export default function DriverDocumentsScreen() {
-  const { draft } = useRegistrationDraft();
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ['driver-profile'], queryFn: getDriverProfile });
+  const documents = data?.documents_by_type;
   const items = [
-    { title: 'Identity document', detail: 'Aadhaar / national ID', file: draft.aadhaar, icon: { ios: 'person.text.rectangle.fill', android: 'badge', web: 'badge' } },
-    { title: 'Tax document', detail: 'PAN card', file: draft.pan, icon: { ios: 'doc.text.fill', android: 'description', web: 'description' } },
-    { title: 'Vehicle registration', detail: 'Registration certificate', file: draft.rc, icon: { ios: 'car.fill', android: 'directions_car', web: 'directions_car' } },
+    { title: 'Identity document', detail: 'Aadhaar / national ID', file: documents?.aadhaar, icon: { ios: 'person.text.rectangle.fill', android: 'badge', web: 'badge' } },
+    { title: 'Tax document', detail: 'PAN card', file: documents?.pan, icon: { ios: 'doc.text.fill', android: 'description', web: 'description' } },
+    { title: 'Vehicle registration', detail: 'Registration certificate', file: documents?.vehicle_rc ?? (data?.vehicle?.rc_document_url ? { id: 'vehicle-rc', document_type: 'vehicle_rc', file_name: data.vehicle.rc_file_name ?? null, mime_type: data.vehicle.rc_mime_type ?? null, url: data.vehicle.rc_document_url, verification_status: 'PENDING', rejection_reason: null } satisfies DriverProfileDocument : undefined), icon: { ios: 'car.fill', android: 'directions_car', web: 'directions_car' } },
   ] as const;
   const uploadedCount = items.filter((item) => Boolean(item.file)).length;
+
+  const previewDocument = async (document: DriverProfileDocument) => {
+    if (!document.url) return;
+    try { await Linking.openURL(document.url); } catch { /* The document remains available through its preview link. */ }
+  };
+
+  const downloadDocument = async (document: DriverProfileDocument) => {
+    if (!document.url) return;
+    try { await Linking.openURL(getDownloadUrl(document.url)); } catch { /* Linking reports unsupported URLs through the system. */ }
+  };
 
   return (
     <AppScreen backgroundColor={colors.primaryDark} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: colors.surface }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }}>
@@ -37,7 +54,7 @@ export default function DriverDocumentsScreen() {
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <AppText variant="label" style={{ color: colors.primaryDark }}>Verification documents</AppText>
-            <AppText variant="caption" muted>{uploadedCount} of 3 documents uploaded</AppText>
+            <AppText variant="caption" muted>{isLoading ? 'Loading documents…' : `${uploadedCount} of 3 documents uploaded`}</AppText>
           </View>
           <StatusPill label={uploadedCount === 3 ? 'Complete' : 'In progress'} status={uploadedCount === 3 ? 'success' : 'warning'} />
         </SurfaceCard>
@@ -46,19 +63,38 @@ export default function DriverDocumentsScreen() {
           <AppText variant="subtitle" style={{ color: colors.primaryDark }}>Required documents</AppText>
           <AppText variant="caption" muted>Check the upload status for each item.</AppText>
         </View>
-        {items.map((item) => (
-          <SurfaceCard key={item.title} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md }}>
-            <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: colors.goldLight }}>
-              <SymbolView name={item.icon} tintColor={colors.primary} size={23} />
+        {items.map((item) => {
+          const verification = item.file?.verification_status?.toUpperCase();
+          const pillStatus: 'success' | 'danger' | 'warning' = verification === 'APPROVED' || verification === 'VERIFIED' ? 'success' : verification === 'REJECTED' || verification === 'NEEDS_CORRECTION' ? 'danger' : 'warning';
+          const pillLabel = item.file ? (verification?.replaceAll('_', ' ') || 'Uploaded') : 'Missing';
+          const file = item.file;
+          const isImage = Boolean(file?.mime_type?.startsWith('image/'));
+          return <SurfaceCard key={item.title} style={{ gap: spacing.sm, padding: spacing.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: colors.goldLight }}>
+                <SymbolView name={item.icon} tintColor={colors.primary} size={23} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="label" style={{ color: colors.primaryDark }}>{item.title}</AppText>
+                <AppText variant="caption" muted numberOfLines={1}>{file?.file_name || item.detail}</AppText>
+              </View>
+              <StatusPill label={pillLabel} status={pillStatus} />
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="label" style={{ color: colors.primaryDark }}>{item.title}</AppText>
-              <AppText variant="caption" muted numberOfLines={1}>{item.file?.name || item.detail}</AppText>
-            </View>
-            <StatusPill label={item.file ? 'Uploaded' : 'Pending'} status={item.file ? 'success' : 'warning'} />
-          </SurfaceCard>
-        ))}
-        <AppText variant="caption" muted style={{ textAlign: 'center', marginTop: spacing.xs }}>Document updates are stored locally in this preview.</AppText>
+            {file?.url && isImage ? <Image source={{ uri: file.url }} contentFit="contain" accessibilityLabel={`${item.title} preview`} style={{ width: '100%', height: 180, borderRadius: 12, backgroundColor: colors.canvas }} /> : null}
+            {file?.url ? <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Pressable accessibilityRole="button" onPress={() => void previewDocument(file)} style={{ flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 12, borderWidth: 1, borderColor: colors.primary }}>
+                <SymbolView name={{ ios: 'eye', android: 'visibility', web: 'visibility' }} tintColor={colors.primary} size={17} />
+                <AppText variant="label" style={{ color: colors.primary }}>Preview</AppText>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => void downloadDocument(file)} style={{ flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 12, backgroundColor: colors.primary }}>
+                <SymbolView name={{ ios: 'arrow.down.to.line', android: 'download', web: 'download' }} tintColor={colors.white} size={17} />
+                <AppText variant="label" style={{ color: colors.white }}>Download</AppText>
+              </Pressable>
+            </View> : null}
+          </SurfaceCard>;
+        })}
+        {isLoading ? <ActivityIndicator color={colors.primary} /> : null}
+        {isError ? <View style={{ gap: spacing.sm }}><AppText style={{ color: colors.danger }}>{error instanceof Error ? error.message : 'Could not load driver documents.'}</AppText><Pressable accessibilityRole="button" onPress={() => void refetch()}><AppText variant="label" style={{ color: colors.primary }}>Retry</AppText></Pressable></View> : null}
       </View>
     </AppScreen>
   );

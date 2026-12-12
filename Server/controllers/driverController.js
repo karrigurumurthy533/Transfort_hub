@@ -672,11 +672,21 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
       updates.kyc_remarks = null;
     }
 
-    const user = await Driver.findOneAndUpdate(
-      { _id: req.authUser.id },
-      { $set: updates },
-      { returnDocument: 'after', runValidators: true },
-    );
+    const user = Object.keys(updates).length
+      ? await Driver.findOneAndUpdate(
+        { _id: req.authUser.id },
+        { $set: updates },
+        { returnDocument: 'after', runValidators: true },
+      )
+      : existing;
+
+    const bank = bankUpdates
+      ? await Bank.findOneAndUpdate(
+        { driver_id: user._id },
+        { $set: bankUpdates, $setOnInsert: { driver_id: user._id } },
+        { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
+      )
+      : null;
 
     if (signaturePayload) {
       // Signature data and its Cloudinary reference are stored only on Driver.
@@ -698,6 +708,7 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
         kycFiles.length || signaturePayload
           ? 'Driver profile and documents updated successfully'
           : 'Driver profile updated successfully',
+      ...(bank ? { bank_details: formatBankDetails(bank) } : {}),
       ...(kycFiles.length ? { documents_status: 'complete' } : {}),
       user: driverUserView(
         user,

@@ -3,12 +3,12 @@ import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { router, type Href } from 'expo-router';
 import type { ComponentProps } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { SurfaceCard } from '@/shared/components/surface-card';
 import { StatusPill } from '@/shared/components/status-pill';
-import { useAuth } from '@/core/auth/auth-provider';
-import { useRegistrationDraft } from '@/features/registration/registration-context';
+import { getDriverProfile } from '@/features/driver-profile/driver-profile-api';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
@@ -30,9 +30,11 @@ const stats = [
 ];
 
 export default function ProfileScreen() {
-  const { demoDriverName } = useAuth();
-  const { draft } = useRegistrationDraft();
-  const name = draft.fullName || demoDriverName || 'Driver';
+  const { data } = useQuery({ queryKey: ['driver-profile'], queryFn: getDriverProfile });
+  const user = data?.user;
+  const name = user?.full_name || 'Driver';
+  const kycStatus = user?.kyc_status || 'PENDING';
+  const pillStatus = kycStatus === 'APPROVED' ? 'success' : kycStatus === 'REJECTED' || kycStatus === 'NEEDS_CORRECTION' ? 'danger' : 'warning';
   const openOption = (option: ProfileOption) => {
     if (option.route) {
       router.push(option.route);
@@ -63,20 +65,17 @@ export default function ProfileScreen() {
       <View style={{ flexGrow: 1, marginTop: -18, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: colors.surface, gap: spacing.md }}>
         <SurfaceCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: 20 }}>
           <View style={{ width: 76, height: 76, borderRadius: 38, overflow: 'hidden', borderWidth: 3, borderColor: colors.gold, backgroundColor: colors.primaryDark }}>
-            <Image source={draft.photoUri ? { uri: draft.photoUri } : require('../../assets/images/driver.png')} contentFit="cover" accessibilityLabel="Driver profile photo" style={{ width: '100%', height: '100%' }} />
+            <Image source={user?.profile_photo_url ? { uri: user.profile_photo_url } : require('../../assets/images/driver.png')} contentFit="cover" accessibilityLabel={`${name} profile photo`} style={{ width: '100%', height: '100%' }} />
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <AppText variant="heading" numberOfLines={1} style={{ color: colors.primaryDark, fontSize: 18 }}>{name}</AppText>
               <SymbolView name={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }} tintColor={colors.accent} size={17} />
             </View>
-            <AppText variant="caption" muted>Delivery Partner</AppText>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
-              <SymbolView name={{ ios: 'star.fill', android: 'star', web: 'star' }} tintColor={colors.gold} size={15} />
-              <AppText variant="caption" style={{ color: colors.textMuted }}>4.8 (120 reviews)</AppText>
-            </View>
+            <AppText variant="caption" numberOfLines={1} muted>{user?.email || 'Email not provided'}</AppText>
+            <AppText variant="caption" numberOfLines={1} muted>{user?.mobile_number || 'Phone not provided'}</AppText>
           </View>
-          <StatusPill label="Pending" status="warning" />
+          <StatusPill label={kycStatus.replaceAll('_', ' ')} status={pillStatus} />
         </SurfaceCard>
 
         <SurfaceCard style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.xxs, borderRadius: 20, borderColor: colors.surface, elevation: 2 }}>

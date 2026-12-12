@@ -5,13 +5,14 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useSelector } from 'react-redux';
+import { useQuery } from '@tanstack/react-query';
 import type { RootState } from '@/store';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { SurfaceCard } from '@/shared/components/surface-card';
 import { StatusPill } from '@/shared/components/status-pill';
 import { useAuth } from '@/core/auth/auth-provider';
-import { useRegistrationDraft } from '@/features/registration/registration-context';
+import { getDriverProfile } from '@/features/driver-profile/driver-profile-api';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
@@ -47,10 +48,12 @@ function Metric({ label, value, tint, icon, flex = 1 }: { label: string; value: 
 
 export default function DashboardScreen() {
   const { demoDriverName, clearToken } = useAuth();
-  const { draft } = useRegistrationDraft();
+  const { data: driverProfile } = useQuery({ queryKey: ['driver-profile'], queryFn: getDriverProfile });
+  const driverName = driverProfile?.user.full_name || demoDriverName || 'Driver';
+  const profilePhotoUrl = driverProfile?.user.profile_photo_url;
   const orderStatuses = useSelector((state: RootState) => state.orderFlow.statuses);
   const [menuOpen, setMenuOpen] = useState(false);
-  const firstName = demoDriverName?.trim().split(/\s+/)[0];
+  const firstName = driverName.trim().split(/\s+/)[0];
   const { width } = useWindowDimensions();
   const drawerWidth = Math.min(width * 0.84, 320);
   const drawerTranslateX = useRef(new Animated.Value(-320)).current;
@@ -95,7 +98,7 @@ export default function DashboardScreen() {
               <View style={{ position: 'absolute', top: 8, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1, borderColor: colors.primaryDark }} />
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => router.navigate('/(driver)/(tabs)/profile')} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, borderWidth: 1, borderColor: colors.gold, padding: 2, backgroundColor: colors.primaryDark, overflow: 'hidden', elevation: 2 }}>
-              <Image source={draft.photoUri ? { uri: draft.photoUri } : require('../../assets/images/driver.png')} contentFit="cover" accessibilityLabel="Driver profile photo" style={{ width: '100%', height: '100%', borderRadius: 18, backgroundColor: colors.primaryDark }} />
+              {profilePhotoUrl ? <Image source={{ uri: profilePhotoUrl }} contentFit="cover" accessibilityLabel={`${driverName} profile photo`} style={{ width: '100%', height: '100%', borderRadius: 18, backgroundColor: colors.primaryDark }} /> : <SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} tintColor={colors.goldSoft} size={22} />}
             </Pressable>
           </View>
         </View>
@@ -253,10 +256,10 @@ export default function DashboardScreen() {
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                 <View style={{ width: 48, height: 48, borderRadius: 24, overflow: 'hidden', borderWidth: 2, borderColor: colors.gold, backgroundColor: colors.primaryDark }}>
-                  <Image source={draft.photoUri ? { uri: draft.photoUri } : require('../../assets/images/driver.png')} contentFit="cover" accessibilityLabel="Driver profile photo" style={{ width: '100%', height: '100%' }} />
+                  {profilePhotoUrl ? <Image source={{ uri: profilePhotoUrl }} contentFit="cover" accessibilityLabel={`${driverName} profile photo`} style={{ width: '100%', height: '100%' }} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} tintColor={colors.goldSoft} size={25} /></View>}
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <AppText variant="label" style={{ color: colors.white }}>{draft.fullName || demoDriverName || 'Driver'}</AppText>
+                  <AppText variant="label" style={{ color: colors.white }}>{driverName}</AppText>
                   <AppText variant="caption" style={{ color: colors.goldSoft }}>Driver partner</AppText>
                 </View>
               </View>

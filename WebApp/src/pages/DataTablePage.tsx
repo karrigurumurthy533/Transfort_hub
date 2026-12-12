@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom';
 import type { FormEvent } from 'react'
 import type { Summary } from './DataPage'
@@ -11,7 +11,7 @@ type Props = {
   rows: string[][]
   addHref?: string
   showAdd?: boolean
-  onRowClick?: (row: string[]) => void
+  onRowClick?: (row: string[], index: number) => void
 }
 
 const summaryShapes: Record<string, string> = {
@@ -37,6 +37,9 @@ export function DataTablePage({ title, summaries, columns, rows, addHref, showAd
   const [status, setStatus] = useState('All statuses')
   const [adding, setAdding] = useState(false)
   const [newRow, setNewRow] = useState<string[]>(columns.map(() => ''))
+  useEffect(() => {
+    setRecords(rows)
+  }, [rows])
   const visibleRows = useMemo(() => records.filter((row) => {
     const matchesSearch = row.join(' ').toLowerCase().includes(search.trim().toLowerCase())
     const matchesStatus = status === 'All statuses' || row.some((cell) => cell.toLowerCase() === status.toLowerCase())
@@ -55,7 +58,7 @@ export function DataTablePage({ title, summaries, columns, rows, addHref, showAd
     <section className="analytics-stats data-page-stats">{summaries.map((item) => <article className={`analytics-stat ${item.tone ?? 'blue'}`} key={item.label}><SummaryIcon label={item.label}/><div className="analytics-stat-copy"><span>{item.label}</span><strong>{item.value}</strong><small>{item.change ?? 'Current overview'}</small></div></article>)}</section>
     <section className="analytics-panel data-table-panel"><header className="analytics-heading"><h2>{title} Data</h2><div className="data-table-actions"><input className="data-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search records..." aria-label="Search table"/><select className="data-filter-select" value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filter by status"><option>All statuses</option><option>Active</option><option>Pending</option><option>Completed</option><option>Paid</option><option>Present</option><option>Absent</option><option>Approved</option><option>Delayed</option></select>{showAdd && (addHref ? <Link className="data-add-button" to={addHref}>+ Add {title.replace(/s$/, '')}</Link> : <button className="data-add-button" type="button" onClick={() => setAdding((open) => !open)}>{adding ? 'Cancel' : `+ Add ${title.replace(/s$/, '')}`}</button>)}</div></header>
       {adding && <form className="data-add-form" onSubmit={addRecord}>{columns.map((column, index) => <label key={column}>{column}<input value={newRow[index]} onChange={(event) => setNewRow((current) => current.map((value, valueIndex) => valueIndex === index ? event.target.value : value))} placeholder={column} /></label>)}<button type="submit">Save record</button></form>}
-      <div className="table-scroll"><table className="overview-table data-overview-table"><thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}<th>Actions</th></tr></thead><tbody>{visibleRows.length ? visibleRows.map((row, index) => <tr key={`${row[0]}-${index}`} className={onRowClick ? 'data-clickable-row' : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(row)} onKeyDown={(event) => { if (onRowClick && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onRowClick(row); } }}>{columns.map((column, cellIndex) => { const cell = row[cellIndex] ?? '—'; const isActive = /^(Active|Completed|Paid|On Time|Present|Approved)$/i.test(cell); const isPending = /^(Pending|Delayed|Review|Absent)$/i.test(cell); return <td key={`${column}-${index}`}>{isActive ? <span className="status-pill active">{cell}</span> : isPending ? <span className="status-pill pending">{cell}</span> : cell}</td> })}<td><button className="table-row-action" type="button" onClick={(event) => { event.stopPropagation(); onRowClick ? onRowClick(row) : setSearch(row[0]); }}>{onRowClick ? 'View details' : 'View'}</button></td></tr>) : <tr><td className="data-empty" colSpan={columns.length + 1}>No matching records found.</td></tr>}</tbody></table></div>
+      <div className="table-scroll"><table className="overview-table data-overview-table"><thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}<th>Actions</th></tr></thead><tbody>{visibleRows.length ? visibleRows.map((row, index) => <tr key={`${row[0]}-${index}`} className={onRowClick ? 'data-clickable-row' : undefined} tabIndex={onRowClick ? 0 : undefined} onClick={() => onRowClick?.(row, index)} onKeyDown={(event) => { if (onRowClick && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onRowClick(row, index); } }}>{columns.map((column, cellIndex) => { const cell = row[cellIndex] ?? '—'; const isActive = /^(Active|Completed|Paid|On Time|Present|Approved)$/i.test(cell); const isPending = /^(Pending|Delayed|Review|Absent)$/i.test(cell); return <td key={`${column}-${index}`}>{isActive ? <span className="status-pill active">{cell}</span> : isPending ? <span className="status-pill pending">{cell}</span> : cell}</td> })}<td><button className="table-row-action" type="button" onClick={(event) => { event.stopPropagation(); onRowClick ? onRowClick(row, index) : setSearch(row[0]); }}>{onRowClick ? 'View details' : 'View'}</button></td></tr>) : <tr><td className="data-empty" colSpan={columns.length + 1}>No matching records found.</td></tr>}</tbody></table></div>
       <div className="data-table-footer">Showing {visibleRows.length} of {records.length} records</div>
     </section>
   </section>
