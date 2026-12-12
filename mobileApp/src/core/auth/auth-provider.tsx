@@ -9,7 +9,8 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   accessToken: string | null;
   demoDriverName: string | null;
-  setToken(token: string): Promise<void>;
+  setToken(token: string, nextRoute?: '/(driver)/(tabs)' | '/(driver)/vehicle-registration'): Promise<void>;
+  nextAuthenticatedRoute: '/(driver)/(tabs)' | '/(driver)/vehicle-registration';
   clearToken(): Promise<void>;
   completeDemoRegistration(name: string): void;
 }
@@ -18,6 +19,7 @@ function AuthStateProvider({ children }: React.PropsWithChildren) {
   const dispatch = useDispatch<AppDispatch>();
   const { accessToken, demoDriverName } = useSelector((state: RootState) => state.session);
   const [isReady, setIsReady] = useState(false);
+  const [nextAuthenticatedRoute, setNextAuthenticatedRoute] = useState<AuthContextValue['nextAuthenticatedRoute']>('/(driver)/(tabs)');
   useEffect(() => {
     let active = true;
     void readAccessToken().catch(() => null).then((token) => {
@@ -28,14 +30,16 @@ function AuthStateProvider({ children }: React.PropsWithChildren) {
     });
     return () => { active = false; };
   }, [dispatch]);
-  const setToken = useCallback(async (token: string) => {
+  const setToken = useCallback(async (token: string, nextRoute: AuthContextValue['nextAuthenticatedRoute'] = '/(driver)/(tabs)') => {
     await writeAccessToken(token);
+    setNextAuthenticatedRoute(nextRoute);
     setApiAccessToken(token);
     dispatch(clearDemoDriverName());
     dispatch(setAccessToken(token));
   }, [dispatch]);
   const clearToken = useCallback(async () => {
     await deleteAccessToken();
+    setNextAuthenticatedRoute('/(driver)/(tabs)');
     setApiAccessToken(null);
     dispatch(setAccessToken(null));
     dispatch(clearDemoDriverName());
@@ -46,12 +50,13 @@ function AuthStateProvider({ children }: React.PropsWithChildren) {
   const value = useMemo<AuthContextValue>(() => ({
     isReady,
     isAuthenticated: Boolean(accessToken || demoDriverName),
+    nextAuthenticatedRoute,
     accessToken,
     demoDriverName,
     setToken,
     clearToken,
     completeDemoRegistration,
-  }), [accessToken, clearToken, completeDemoRegistration, demoDriverName, isReady, setToken]);
+  }), [accessToken, clearToken, completeDemoRegistration, demoDriverName, isReady, nextAuthenticatedRoute, setToken]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 export function AuthProvider({ children }: React.PropsWithChildren) {

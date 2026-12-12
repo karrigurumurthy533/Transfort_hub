@@ -42,7 +42,7 @@ function BankDetailsForm() {
     <View style={styles.fieldGroup}><TextField icon={{ ios: 'barcode.viewfinder', android: 'qr_code_2', web: 'qr_code_2' }} label="IFSC code *" placeholder="e.g. SBIN0001234" autoCapitalize="characters" autoCorrect={false} maxLength={11} value={ifsc} onChangeText={(value) => { setIfsc(normalizeIfscInput(value)); setErrors((current) => ({ ...current, ifsc: undefined })); }} />{errors.ifsc ? <AppText style={styles.errorText}>{errors.ifsc}</AppText> : <AppText variant="caption" muted>Exactly 11 characters: 4 bank letters, 0 in position 5, then 6 letters or numbers.</AppText>}</View>
     <View style={styles.fieldGroup}><TextField icon={{ ios: 'building.columns.fill', android: 'account_balance', web: 'account_balance' }} label="Bank name *" placeholder="Enter bank name" value={bankName} onChangeText={(value) => { setBankName(value); setErrors((current) => ({ ...current, bankName: undefined })); }} />{errors.bankName ? <AppText style={styles.errorText}>{errors.bankName}</AppText> : null}</View>
     <TextField icon={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }} label="Branch (optional)" placeholder="Enter branch name" onFocus={scrollToEnd} value={branch} onChangeText={setBranch} />
-    <AppText variant="caption" muted>Bank details stay on this device in this preview and are not submitted to a server.</AppText>
+    <AppText variant="caption" muted>Bank details are submitted with your driver registration for payout setup.</AppText>
     <PrimaryButton title="Register" onPress={register} />
   </>;
 }

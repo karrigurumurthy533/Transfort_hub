@@ -1,30 +1,56 @@
 ﻿import { useRef, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { PrimaryButton } from '@/shared/components/primary-button';
 import { useAuth } from '@/core/auth/auth-provider';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
-
-const DEMO_OTP = '111111';
+import { sendDriverLoginOtp, verifyDriverLoginOtp } from '@/features/authentication/data/driver-otp-api';
 
 export default function OtpScreen() {
-  const { mobile } = useLocalSearchParams<{ mobile?: string }>();
-  const router = useRouter();
-  const { completeDemoRegistration } = useAuth();
+  const { mobile, previewOtp } = useLocalSearchParams<{ mobile?: string; previewOtp?: string }>();
+  const { setToken } = useAuth();
   const [code, setCode] = useState('');
-  const otpInputRef = useRef<TextInput>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [previewCode, setPreviewCode] = useState(previewOtp || '');
+  const otpInputRef = useRef<TextInputInstance | null>(null);
 
-  const verify = () => {
-    if (code !== DEMO_OTP) {
-      Alert.alert('Incorrect code', 'Check the one-time code and try again.');
-      return;
+  const verify = async () => {
+    if (busy || code.length !== 6 || !mobile) return;
+    setBusy(true);
+    setError('');
+    try {
+      const session = await verifyDriverLoginOtp(mobile, code);
+      const needsVehicleDetails = session.user.kyc_status === 'PENDING' &&
+        !['VEHICLE_REGISTERED', 'COMPLETE'].includes(session.user.registration_step ?? '');
+      await setToken(
+        session.access_token,
+        needsVehicleDetails ? '/(driver)/vehicle-registration' : '/(driver)/(tabs)',
+      );
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Code verification failed. Please try again.');
+    } finally {
+      setBusy(false);
     }
-    completeDemoRegistration('Driver');
-    router.replace('/(driver)/setup-permissions');
+  };
+
+  const resend = async () => {
+    if (busy || !mobile) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await sendDriverLoginOtp(mobile);
+      setPreviewCode(result.preview_otp || '');
+      setCode('');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not resend the code. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return <AppScreen backgroundColor={colors.primaryDark} scrollContentStyle={{ paddingBottom: 0 }} contentStyle={styles.screen}>
@@ -50,8 +76,10 @@ export default function OtpScreen() {
             <TextInput ref={otpInputRef} accessibilityLabel="6-digit verification code" autoComplete="sms-otp" textContentType="oneTimeCode" keyboardType="number-pad" maxLength={6} value={code} onChangeText={(value) => setCode(value.replace(/\D/g, '').slice(0, 6))} caretHidden style={styles.otpInput} />
           </View>
         </Pressable>
-        <AppText variant="caption" muted>Local preview code: 111111. SMS verification is not connected.</AppText>
-        <PrimaryButton title="Verify & continue" disabled={code.length !== 6} onPress={verify} />
+        {previewCode ? <AppText variant="caption" muted>Development preview code: {previewCode}</AppText> : null}
+        {error ? <AppText style={styles.errorText}>{error}</AppText> : null}
+        <PrimaryButton title={busy ? 'Please wait…' : 'Verify & continue'} disabled={code.length !== 6 || busy} onPress={() => void verify()} />
+        <Pressable accessibilityRole="button" disabled={busy} onPress={() => void resend()}><AppText variant="label" style={styles.resend}>Resend code</AppText></Pressable>
       </View>
     </View>
   </AppScreen>;
@@ -71,6 +99,8 @@ const styles = StyleSheet.create({
   otpImage: { width: 150, height: 170, marginRight: -8 },
   body: { flexGrow: 1, backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: spacing.lg, marginHorizontal: -spacing.lg, marginTop: -spacing.md, gap: spacing.md },
   formCard: { gap: spacing.md },
+  errorText: { color: colors.danger, fontSize: 13, fontWeight: '600' },
+  resend: { color: colors.primary, textAlign: 'center', paddingVertical: spacing.xs },
   otpBoxes: { flexDirection: 'row', gap: spacing.xs, position: 'relative' },
   otpBox: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: 13, backgroundColor: colors.surface },
   otpBoxActive: { borderWidth: 2, borderColor: colors.primary },

@@ -53,7 +53,7 @@ export function AppRoot() {
   }, [assetsReady, isReady, splashOpacity, splashVisible]);
   return <View style={[styles.appRoot, { backgroundColor: splashVisible ? splashBackground : colors.canvas }]}>
     <StatusBar style={splashVisible ? 'light' : 'dark'} />
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }} />
+    <Stack screenOptions={{ headerShown: false, animation: 'none', contentStyle: { backgroundColor: colors.canvas } }} />
     {splashVisible ? <Animated.View style={[StyleSheet.absoluteFill, { opacity: splashOpacity }]}><BrandedSplash active={splashAnimationStarted} onRiderLoaded={() => setRiderLoaded(true)} onLogoLoaded={() => setLogoLoaded(true)} /></Animated.View> : null}
   </View>;
 }

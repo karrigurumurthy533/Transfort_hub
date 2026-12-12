@@ -188,6 +188,7 @@ export default function PhotoCaptureGuideScreen() {
         name: previewAsset.fileName || `${target}-photo.jpg`,
         size: previewAsset.fileSize,
         uri: previewAsset.uri,
+        mimeType: 'image/jpeg',
       };
       updateDraft({ [target]: file } as Pick<RegistrationDraft, 'aadhaar' | 'pan'>);
     }

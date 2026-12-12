@@ -39,6 +39,7 @@ export function driverUserView(user, profilePhotoUrl = null) {
     tcaccept: Boolean(user.tcaccept),
     signature_url: user.signature_url ?? null,
     kyc_status: user.kyc_status ?? 'PENDING',
+    registration_step: user.registration_step ?? 'DOCUMENTS_SUBMITTED',
     kyc_remarks: user.kyc_remarks ?? null,
     kyc_reviewed_by: user.kyc_reviewed_by ? String(user.kyc_reviewed_by) : null,
     kyc_reviewed_at: user.kyc_reviewed_at ?? null,

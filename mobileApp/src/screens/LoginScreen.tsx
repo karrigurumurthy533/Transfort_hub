@@ -10,6 +10,7 @@ import { useRegistrationDraft } from '@/features/registration/registration-conte
 import { useLegalAgreements } from '@/features/legal-agreements/legal-agreement-context';
 import { spacing } from '@/theme/spacing';
 import { colors } from '@/theme/colors';
+import { sendDriverLoginOtp } from '@/features/authentication/data/driver-otp-api';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -18,14 +19,24 @@ export default function LoginScreen() {
   const [mobile, setMobile] = useState('');
   const [mobileFocused, setMobileFocused] = useState(false);
   const [mobileError, setMobileError] = useState('');
+  const [sendingOtp, setSendingOtp] = useState(false);
 
-  const continueToOtp = () => {
+  const continueToOtp = async () => {
+    if (sendingOtp) return;
     if (mobile.length !== 10) {
       setMobileError(mobile.length === 0 ? 'Mobile number is required.' : 'Enter exactly 10 digits.');
       return;
     }
     setMobileError('');
-    router.push({ pathname: '/(auth)/otp', params: { mobile: mobile.trim() } });
+    setSendingOtp(true);
+    try {
+      const result = await sendDriverLoginOtp(mobile);
+      router.push({ pathname: '/(auth)/otp', params: { mobile, previewOtp: result.preview_otp ?? '' } });
+    } catch (error) {
+      setMobileError(error instanceof Error ? error.message : 'Could not send a verification code. Please try again.');
+    } finally {
+      setSendingOtp(false);
+    }
   };
   const startSignup = () => {
     resetDraft();
@@ -46,7 +57,7 @@ export default function LoginScreen() {
       <View style={styles.form}>
         <View style={styles.mobileFieldGroup}><View style={[styles.inputPill, mobileFocused && styles.inputPillFocused]}><View style={styles.iconCircle}><PhoneFieldIcon /></View><TextInput accessibilityLabel="Mobile number" value={mobile} maxLength={10} onChangeText={(value) => { setMobile(value.replace(/\D/g, '').slice(0, 10)); setMobileError(''); }} onFocus={() => setMobileFocused(true)} onBlur={() => setMobileFocused(false)} placeholder="Mobile number" placeholderTextColor="#8B958C" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" style={styles.input} /></View>
         {mobileError ? <AppText style={styles.errorText}>{mobileError}</AppText> : null}</View>
-        <PrimaryButton title="Sign In" onPress={continueToOtp} style={styles.loginButton} />
+        <PrimaryButton title={sendingOtp ? 'Sending code…' : 'Sign In'} disabled={sendingOtp} onPress={() => void continueToOtp()} style={styles.loginButton} />
       </View>
       <View style={styles.divider}><View style={styles.dividerLine} /><AppText variant="caption" style={styles.dividerLabel}>Or continue with</AppText><View style={styles.dividerLine} /></View>
       <View style={styles.socialRow}><Pressable accessibilityRole="button" onPress={() => showStaticProvider('Google')} style={styles.socialButton}><GoogleIcon /><AppText variant="label" style={styles.socialText}>Google</AppText></Pressable><Pressable accessibilityRole="button" onPress={() => showStaticProvider('Apple')} style={styles.socialButton}><AppleIcon /><AppText variant="label" style={styles.socialText}>Apple</AppText></Pressable></View>

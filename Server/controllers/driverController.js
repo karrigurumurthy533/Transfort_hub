@@ -112,6 +112,21 @@ export const registerDriver = asyncHandler(async (req, res) => {
     const gender = requiredString(body.gender, 'gender').toLowerCase();
     const dateOfBirth = requiredString(body.date_of_birth, 'date_of_birth');
     const fullAddress = requiredString(body.full_address, 'full_address');
+    const accountHolder = body.account_holder ? requiredString(body.account_holder, 'account_holder') : null;
+    const bankAccountNumber = body.account_number
+      ? requiredString(body.account_number, 'account_number').replace(/[\s-]/g, '')
+      : null;
+    const ifscCode = body.ifsc_code
+      ? requiredString(body.ifsc_code, 'ifsc_code').toUpperCase()
+      : null;
+    const bankName = body.bank_name ? requiredString(body.bank_name, 'bank_name') : null;
+    const bankBranch = body.bank_branch ? requiredString(body.bank_branch, 'bank_branch') : null;
+    const signatureText = body.signature_text
+      ? requiredString(body.signature_text, 'signature_text')
+      : null;
+    const signatureSvg = body.signature_svg
+      ? requiredString(body.signature_svg, 'signature_svg')
+      : null;
 
     if (fullName.length > 160) {
       throw new ApiError(400, 'full_name must be at most 160 characters');
@@ -127,6 +142,31 @@ export const registerDriver = asyncHandler(async (req, res) => {
     }
     if (fullAddress.length > 2000 || mobileNumber.length > 32) {
       throw new ApiError(400, 'mobile_number or full_address is too long');
+    }
+    const hasAnyBankField = Boolean(
+      accountHolder || bankAccountNumber || ifscCode || bankName || bankBranch,
+    );
+    if (
+      hasAnyBankField &&
+      (!accountHolder || !bankAccountNumber || !ifscCode || !bankName ||
+        !/^\d{6,34}$/.test(bankAccountNumber) || !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode))
+    ) {
+      throw new ApiError(400, 'Complete bank details with a valid account number and IFSC code');
+    }
+    if (accountHolder && accountHolder.length > 160) {
+      throw new ApiError(400, 'account_holder must be at most 160 characters');
+    }
+    if (bankName && bankName.length > 120 || bankBranch && bankBranch.length > 120) {
+      throw new ApiError(400, 'bank_name and bank_branch must be at most 120 characters');
+    }
+    if (signatureText && signatureText.length > 160) {
+      throw new ApiError(400, 'signature_text must be at most 160 characters');
+    }
+    if (
+      signatureSvg &&
+      (signatureSvg.length > 200000 || !signatureSvg.startsWith('<svg ') || !signatureSvg.endsWith('</svg>'))
+    ) {
+      throw new ApiError(400, 'signature_svg must be a valid SVG up to 200 KB');
     }
 
     const tcaccept = parseTcAccept(body.tcaccept ?? body.tc_accept);
@@ -155,6 +195,13 @@ export const registerDriver = asyncHandler(async (req, res) => {
       gender,
       date_of_birth: dateOfBirth,
       full_address: fullAddress,
+      account_holder: accountHolder,
+      bank_account_number: bankAccountNumber,
+      ifsc_code: ifscCode,
+      bank_name: bankName,
+      bank_branch: bankBranch,
+      signature_text: signatureText,
+      signature_svg: signatureSvg,
       tcaccept,
       kyc_status: 'PENDING',
       registration_step: 'DOCUMENTS_SUBMITTED',
@@ -227,14 +274,22 @@ export const registerDriver = asyncHandler(async (req, res) => {
       ),
     });
   } catch (error) {
-    if (createdDriverId) {
+    const clientDisconnected = Boolean(req.aborted || res.destroyed);
+    if (createdDriverId && !clientDisconnected) {
       await Upload.deleteMany({ user_id: createdDriverId }).catch(() => undefined);
       await Driver.deleteOne({ _id: createdDriverId }).catch(() => undefined);
     }
     await deleteCloudinaryAssets(uploadedAssets);
     await cleanupUploadedFiles(files);
     if (error?.code === 11000) {
-      throw new ApiError(409, 'Email is already registered');
+      const duplicateFields = Object.keys(error.keyPattern || {});
+      const isEmailDuplicate = duplicateFields.includes('email') ||
+        (error.keyValue && Object.hasOwn(error.keyValue, 'email')) ||
+        /index:\s*email_1\s+dup key/i.test(error.message || '');
+      if (isEmailDuplicate) {
+        throw new ApiError(409, 'Email is already registered');
+      }
+      throw new ApiError(409, 'Registration conflicts with an existing record. Please try again.');
     }
     throw error;
   }
@@ -269,8 +324,8 @@ export const registerDriverVehicle = asyncHandler(async (req, res) => {
     if (!user) {
       throw new ApiError(404, 'Driver account not found');
     }
-    if (user.kyc_status !== 'APPROVED') {
-      throw new ApiError(403, 'Driver KYC must be approved before completing vehicle registration');
+    if (!['PENDING', 'APPROVED'].includes(user.kyc_status)) {
+      throw new ApiError(403, 'Vehicle details can be submitted while KYC is pending or after it is approved');
     }
 
     const body = req.body || {};

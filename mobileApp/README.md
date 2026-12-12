@@ -6,10 +6,10 @@ Expo React Native driver app using Expo Router and a feature-based source layout
 
 1. Install Node.js 22.13 or newer and npm.
 2. Install dependencies with `npm install`.
-3. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL` to the confirmed TransportHub API base URL when available.
+3. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL` to the backend origin, such as `http://192.168.1.20:8000` (use your computer's LAN IP on a physical phone; do not add `/api/v1`).
 4. Start Expo with `npx expo start` and open the project on an Android or iOS device/simulator.
 
-The onboarding is a static local preview: enter any non-empty login values, use demo OTP `11111`, select documents locally, and complete the personal details form to open the dashboard. The demo profile is kept in app memory and is not sent to a server. Login, trips, notifications, and profile are not connected to a backend. No endpoint paths or sample server data are included. `src/core/api/endpoints.ts` is intentionally empty pending review of the existing Server APIs.
+Driver registration submits the personal details, profile photo, Aadhaar, PAN, bank details and agreement confirmation to `POST /api/v1/driver/register` as multipart form data. Keep the backend running and restart Expo after changing `.env` so the API URL is reloaded. Login, trips, notifications and profile remain local preview flows unless otherwise connected.
 
 ## Architecture
 

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type PropsWithChildren } from 'react';
 
-export type RegistrationFile = { name: string; uri: string; size?: number };
+export type RegistrationFile = { name: string; uri: string; size?: number; mimeType?: string | null };
 export type RegistrationDraft = {
   termsAccepted: boolean;
   fullName: string;

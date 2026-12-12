@@ -33,8 +33,8 @@ export default function DocumentsScreen() {
     try {
       const result = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'], copyToCacheDirectory: true, multiple: false });
       if (!result.canceled && result.assets[0]) {
-        const { name, size, uri } = result.assets[0];
-        const file = { name, size, uri };
+        const { name, size, uri, mimeType } = result.assets[0];
+        const file = { name, size, uri, mimeType };
         updateDraft({ [key]: file } as Pick<RegistrationDraft, DocumentKey>);
       }
     } catch {
@@ -84,6 +84,6 @@ export default function DocumentsScreen() {
         </Pressable>
       </View>;
     })}
-    <AppText variant="caption" muted>Selected files stay on this device in this preview; server upload is not connected.</AppText>
+    <AppText variant="caption" muted>Your Aadhaar and PAN will be uploaded when you complete registration.</AppText>
   </RegistrationPage>;
 }

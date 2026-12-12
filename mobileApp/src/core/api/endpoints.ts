@@ -1,5 +1,6 @@
-/**
- * Intentionally empty until the existing Server API is inspected.
- * Add endpoint paths here only after confirming them against the backend.
- */
-export const API_ENDPOINTS = {} as const;
+export const API_ENDPOINTS = {
+  driverRegister: "/api/v1/driver/register",
+  driverSendLoginOtp: "/api/v1/driver/sendDriverLoginOtp",
+  driverVerifyOtp: "/api/v1/driver/verifyDriverOtp",
+  driverVehicle: "/api/v1/driver/vehicle",
+} as const;

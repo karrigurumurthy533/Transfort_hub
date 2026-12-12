@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { SymbolView } from 'expo-symbols';
@@ -8,6 +8,7 @@ import { LegalPage } from '@/features/legal-agreements/legal-page';
 import { AppText } from '@/shared/components/app-text';
 import { PrimaryButton } from '@/shared/components/primary-button';
 import { useRegistrationDraft } from '@/features/registration/registration-context';
+import { submitDriverRegistration } from '@/features/registration/driver-registration-api';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
@@ -23,6 +24,9 @@ export default function LegalConfirmationScreen() {
   const { draft } = useRegistrationDraft();
   const { accepted, allAccepted } = useLegalAgreements();
   const [typedName, setTypedName] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const submissionLock = useRef(false);
   const [confirmed, setConfirmed] = useState(false);
   const [paths, setPaths] = useState<string[]>([]);
   const [padSize, setPadSize] = useState({ width: 1, height: 1 });
@@ -49,12 +53,27 @@ export default function LegalConfirmationScreen() {
   }), []);
 
   const canComplete = allAccepted && confirmed && (typedName.trim().length > 0 || hasSignature);
-  const complete = () => {
-    if (canComplete) router.replace('/(auth)/registration-success');
+  const complete = async () => {
+    if (!canComplete || submissionLock.current) return;
+    submissionLock.current = true;
+    setSubmitting(true);
+    setSubmissionError(null);
+    try {
+      const signatureSvg = paths.length
+        ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${padSize.width} ${padSize.height}">${paths.map((path) => `<path d="${path}" fill="none" stroke="#3B3D18" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`
+        : '';
+      await submitDriverRegistration(draft, allAccepted, typedName, signatureSvg);
+      router.replace('/(auth)/registration-success');
+    } catch (error) {
+      setSubmissionError(error instanceof Error ? error.message : 'Registration could not be submitted. Please try again.');
+    } finally {
+      submissionLock.current = false;
+      setSubmitting(false);
+    }
   };
 
-  return <LegalPage title="Review & Confirm" subtitle="Confirm the documents and provide your signature to finish registration." eyebrow="FINAL STEP" onBack={() => router.back()} footer={<>
-    <PrimaryButton title="Complete Registration" disabled={!canComplete} onPress={complete} />
+  return <LegalPage title="Review & Confirm" subtitle="Confirm the documents and provide your signature to finish registration." eyebrow="FINAL STEP" onBack={() => { if (!submitting) router.back(); }} footer={<>
+    <PrimaryButton title={submitting ? 'Submitting…' : 'Complete Registration'} disabled={!canComplete || submitting} onPress={() => void complete()} />
     <PrimaryButton secondary title="Review Documents" onPress={() => router.push({ pathname: '/(auth)/legal', params: { returnTo: 'confirmation' } })} />
   </>}>
     <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
@@ -98,5 +117,8 @@ export default function LegalConfirmationScreen() {
       <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: confirmed ? colors.primary : colors.border, backgroundColor: confirmed ? colors.primary : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{confirmed ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
       <AppText style={{ flex: 1 }}>I confirm that I have reviewed and voluntarily agreed to all the above documents.</AppText>
     </Pressable>
+    {submissionError ? <View accessibilityRole="alert" style={{ padding: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: colors.danger, backgroundColor: '#FFF1F0' }}>
+      <AppText style={{ color: colors.danger }}>{submissionError}</AppText>
+    </View> : null}
   </LegalPage>;
 }

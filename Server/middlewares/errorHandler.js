@@ -4,31 +4,51 @@ import { ErrorLog } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 
 const errorHandler = (error, req, res, _next) => {
-  const candidate = error instanceof Error ? error : new Error('Internal server error');
+  let candidate = error;
+  if (!(candidate instanceof Error)) {
+    const message =
+      typeof candidate === 'string'
+        ? candidate
+        : typeof candidate?.message === 'string'
+          ? candidate.message
+          : `Non-Error rejection (${candidate === null ? 'null' : typeof candidate})`;
+    const normalized = new Error(message);
+    if (candidate && typeof candidate === 'object') {
+      if (typeof candidate.name === 'string') normalized.name = candidate.name;
+      if (typeof candidate.stack === 'string') normalized.stack = candidate.stack;
+      if (candidate.status !== undefined) normalized.status = candidate.status;
+      if (candidate.statusCode !== undefined) normalized.statusCode = candidate.statusCode;
+      if (candidate.code !== undefined) normalized.code = candidate.code;
+    }
+    candidate = normalized;
+  }
   let status = Number(candidate.status || candidate.statusCode) || 500;
 
-  if (!(error instanceof ApiError) && (error?.name === 'ValidationError' || error?.name === 'CastError')) {
+  if (!(candidate instanceof ApiError) && (candidate.name === 'ValidationError' || candidate.name === 'CastError')) {
     status = 400;
   }
 
   const message =
-    status >= 500 && env.nodeEnv === 'production' && !(error instanceof ApiError)
+    status >= 500 && env.nodeEnv === 'production' && !(candidate instanceof ApiError)
       ? 'Internal server error'
       : candidate.message || 'Internal server error';
 
-  if (status >= 500) {
-    console.error(`[${req.requestId || 'no-request-id'}]`, error);
+  const isRegistrationOrLogin = /^\/api\/v1\/(?:driver\/(?:register|sendDriverLoginOtp|verifyDriverOtp)|user\/signin)\/?$/.test(req.path || '');
+  if (status >= 500 || isRegistrationOrLogin) {
+    console.error(`[${req.requestId || 'no-request-id'}]`, candidate);
     if (mongoose.connection.readyState === 1) {
       void ErrorLog.create({
         request_id: req.requestId || null,
         user_id: req.authUser?.id || null,
         user_model: req.authUser?.role === 'driver' ? 'Driver' : 'User',
         method: req.method,
-        request_path: req.originalUrl,
+        request_path: req.path,
         status_code: status,
         message: candidate.message || 'Internal server error',
         stack_trace: candidate.stack || null,
-      }).catch(() => undefined);
+      }).catch((logError) => {
+        console.error(`[${req.requestId || 'no-request-id'}] Failed to store API error log:`, logError);
+      });
     }
   }
 

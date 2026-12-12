@@ -11,7 +11,7 @@ type AuthGuardProps = React.PropsWithChildren<{
 }>;
 
 export function AuthGuard({ mode, children }: AuthGuardProps) {
-  const { isReady, isAuthenticated } = useAuth();
+  const { isReady, isAuthenticated, nextAuthenticatedRoute } = useAuth();
 
   if (!isReady) {
     return (
@@ -22,7 +22,7 @@ export function AuthGuard({ mode, children }: AuthGuardProps) {
   }
 
   if (mode === 'driver' && !isAuthenticated) return <Redirect href={'/(auth)/login' as Href} />;
-  if (mode === 'guest' && isAuthenticated) return <Redirect href={'/(driver)/(tabs)' as Href} />;
+  if (mode === 'guest' && isAuthenticated) return <Redirect href={nextAuthenticatedRoute as Href} />;
 
   return <>{children}</>;
 }
