@@ -84,6 +84,18 @@ export async function createUnitManagerApi(payload) {
   return response.data;
 }
 
+export async function extractOrderDocumentApi(file, assignedDriverId) {
+  const payload = new FormData();
+  payload.append('document', file);
+  payload.append('assigned_driver_id', assignedDriverId);
+  const response = await axiosInstance.post('/orders/extractOrderDocument', payload, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000,
+  });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
 export async function changePasswordApi(payload) {
   const response = await axiosInstance.post('/user/change-password', payload);
   return response.data;
