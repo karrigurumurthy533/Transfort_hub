@@ -4,8 +4,8 @@ import { authenticate, authorizeRoles } from '../middlewares/authMiddleware.js';
 
 const adminRoutes = Router();
 
-adminRoutes.use(authenticate, authorizeRoles('admin'));
+adminRoutes.use(authenticate, authorizeRoles('admin', 'project_manager'));
 
-adminRoutes.patch('/reviewDriverKyc/:driverId/kyc', reviewDriverKyc);
+adminRoutes.patch('/reviewDriverKyc/:driverId', reviewDriverKyc);
 
 export default adminRoutes;
