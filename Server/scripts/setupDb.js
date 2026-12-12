@@ -6,6 +6,7 @@ import {
   DriverRequest,
   ErrorLog,
   Leave,
+  Order,
   PasswordResetToken,
   Service,
   Session,
@@ -27,6 +28,7 @@ async function setupDatabase() {
     DriverRequest,
     Attendance,
     Leave,
+    Order,
     ErrorLog,
     AuditLog,
   ];
