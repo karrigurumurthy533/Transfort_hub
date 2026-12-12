@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { addLocalOrder } from "./OrderManagement";
+import { extractOrderDocumentApi, listDriversApi } from "../api/api.js";
+import type { DriverListRecord, ExtractedOrderRecord } from "../api/api.js";
 
 function AssignIcon({
   name,
@@ -81,13 +83,29 @@ function AssignIcon({
 export function AssignOrder() {
   const navigate = useNavigate();
   const documentInputRef = useRef<HTMLInputElement>(null);
+  const lastExtractionKey = useRef("");
   const [fileName, setFileName] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [drivers, setDrivers] = useState<DriverListRecord[]>([]);
+  const [driversLoading, setDriversLoading] = useState(true);
+  const [driverLoadError, setDriverLoadError] = useState("");
+  const [extracting, setExtracting] = useState(false);
+  const [extractError, setExtractError] = useState("");
+  const [extractedImport, setExtractedImport] = useState<{
+    id: string;
+    source_file_name: string;
+    status: string;
+    extraction_warnings: string[];
+    orders: ExtractedOrderRecord[];
+  } | null>(null);
   const [documentPreview, setDocumentPreview] = useState<{
     url: string;
     mimeType: string;
   } | null>(null);
   const [saved, setSaved] = useState(false);
   const [form, setForm] = useState({
+    externalOrderId: "",
+    unitId: "",
     customer: "",
     phone: "",
     type: "",
@@ -97,20 +115,82 @@ export function AssignOrder() {
     driver: "",
     deliveryDate: "",
   });
+  const eligibleDrivers = drivers.filter((driver) => driver.status === "active" && driver.kyc_status === "APPROVED");
+  useEffect(() => {
+    let active = true;
+    listDriversApi()
+      .then((response) => {
+        if (!active) return;
+        const assignedDrivers = response.drivers ?? [];
+        const eligible = assignedDrivers.find((driver) => driver.status === "active" && driver.kyc_status === "APPROVED");
+        setDrivers(assignedDrivers);
+        if (eligible) setForm((current) => ({ ...current, driver: current.driver || eligible.id }));
+      })
+      .catch((error: unknown) => { if (active) setDriverLoadError(error instanceof Error ? error.message : "Could not load eligible drivers."); })
+      .finally(() => { if (active) setDriversLoading(false); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     return () => {
       if (documentPreview) URL.revokeObjectURL(documentPreview.url);
     };
   }, [documentPreview]);
 
+  const extractDocument = async (file: File, assignedDriverId: string) => {
+    setExtracting(true);
+    setExtractError("");
+    setExtractedImport(null);
+    try {
+      const response = await extractOrderDocumentApi(file, assignedDriverId);
+      setExtractedImport(response.import);
+      const firstOrder = response.import.orders[0];
+      if (firstOrder) {
+        const itemDetails = (firstOrder.items ?? []).map((item) => [item.item_name, item.quantity ? `qty ${item.quantity}` : ""].filter(Boolean).join(" · ")).filter(Boolean).join(", ");
+        const scheduleDate = firstOrder.scheduled_window?.match(/\d{4}-\d{2}-\d{2}/)?.[0] || "";
+        setForm((current) => ({
+          ...current,
+          externalOrderId: firstOrder.external_order_id || current.externalOrderId,
+          unitId: firstOrder.unit_id || current.unitId,
+          customer: firstOrder.recipient_name || current.customer,
+          phone: firstOrder.recipient_phone || current.phone,
+          type: "Other",
+          details: itemDetails || firstOrder.external_order_id,
+          pickup: firstOrder.pickup_location || current.pickup,
+          destination: firstOrder.drop_location || current.destination,
+          deliveryDate: scheduleDate || current.deliveryDate,
+          driver: assignedDriverId,
+        }));
+      }
+    } catch (error) {
+      setExtractError(error instanceof Error ? error.message : "Could not extract the uploaded order document.");
+    } finally {
+      setExtracting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedFile || !form.driver || driversLoading) return;
+    const key = `${selectedFile.name}:${selectedFile.size}:${selectedFile.lastModified}:${form.driver}`;
+    if (lastExtractionKey.current === key) return;
+    lastExtractionKey.current = key;
+    void extractDocument(selectedFile, form.driver);
+  }, [selectedFile, form.driver, driversLoading]);
+
   const selectDocument = (file?: File) => {
     if (!file) {
       setFileName("");
+      setSelectedFile(null);
       setDocumentPreview(null);
+      setExtractedImport(null);
+      setExtractError("");
+      lastExtractionKey.current = "";
       if (documentInputRef.current) documentInputRef.current.value = "";
       return;
     }
     setFileName(file.name);
+    setSelectedFile(file);
+    setExtractedImport(null);
+    setExtractError("");
     setDocumentPreview({ url: URL.createObjectURL(file), mimeType: file.type });
   };
   const update = (key: keyof typeof form, value: string) =>
@@ -124,7 +204,7 @@ export function AssignOrder() {
       item: `${form.type} · ${form.details}`,
       pickup: form.pickup,
       destination: form.destination,
-      driver: form.driver || undefined,
+      driver: drivers.find((driver) => driver.id === form.driver)?.full_name,
       date: new Date().toLocaleDateString("en-IN", {
         day: "2-digit",
         month: "short",
@@ -151,13 +231,15 @@ export function AssignOrder() {
               onClick={() => {
                 setSaved(false);
                 setForm({
+                  externalOrderId: "",
+                  unitId: "",
                   customer: "",
                   phone: "",
                   type: "",
                   details: "",
                   pickup: "",
                   destination: "",
-                  driver: "",
+                  driver: eligibleDrivers[0]?.id || "",
                   deliveryDate: "",
                 });
                 selectDocument();
@@ -192,7 +274,7 @@ export function AssignOrder() {
               <input
                 ref={documentInputRef}
                 type="file"
-                accept=".pdf,.jpg,.jpeg,.png"
+                accept=".pdf,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp,.tif,.tiff"
                 onChange={(event) => selectDocument(event.target.files?.[0])}
               />
               {fileName ? (
@@ -209,7 +291,7 @@ export function AssignOrder() {
                     <AssignIcon name="upload" />
                   </span>
                   <b>Upload order document</b>
-                  <small>Choose a PDF, JPG or PNG file</small>
+                  <small>Choose a PDF, XLSX, CSV or supported image file</small>
                   <em>Browse files</em>
                 </>
               )}
@@ -230,6 +312,12 @@ export function AssignOrder() {
                 )}
               </div>
             )}
+            {driverLoadError && <p className="assign-document-error" role="alert">{driverLoadError}</p>}
+            {extractError && <p className="assign-document-error" role="alert">{extractError}</p>}
+            {extracting && <div className="assign-extracting" role="status"><span />Extracting order data…</div>}
+            {selectedFile && !form.driver && <p className="assign-extract-hint">Select an approved driver to extract this document.</p>}
+            {selectedFile && form.driver && !extracting && !extractedImport && extractError && <button className="assign-extract-retry" type="button" onClick={() => void extractDocument(selectedFile, form.driver)}>Retry extraction</button>}
+            {extractedImport && <section className="assign-extracted-orders"><header><div><h3>Extracted orders</h3><p>{extractedImport.orders.length} order(s) found and saved as a draft.</p></div><span>{extractedImport.status}</span></header>{extractedImport.extraction_warnings.length > 0 && <ul>{extractedImport.extraction_warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}<div className="assign-extracted-list">{extractedImport.orders.map((order, index) => <article key={order._id || `${order.external_order_id}-${index}`}><b>Order ID: {order.external_order_id || "Not found"}</b><span>Customer: {order.recipient_name || "Not found"} · Phone: {order.recipient_phone || "Not found"}</span><small>Unit: {order.unit_id || "Not found"}</small><small>Pickup: {order.pickup_location || "Not found"}</small><small>Destination: {order.drop_location || "Not found"}</small><small>Items: {order.items?.length ? order.items.map((item) => [item.item_name || item.item_code, item.quantity != null ? `Qty ${item.quantity}` : ""].filter(Boolean).join(" · ")).join(", ") : "Not found"}</small><small>Schedule: {order.scheduled_window || "Not found"}</small><small>Driver: {drivers.find((driver) => driver.id === order.assigned_driver_id)?.full_name || "Selected driver"}</small></article>)}</div></section>}
             <div className="assign-upload-hint">
               <span>i</span>
               <p>
@@ -249,6 +337,14 @@ export function AssignOrder() {
               </div>
             </header>
             <div className="assign-form-grid">
+              <label className="assign-field">
+                <span>Order ID</span>
+                <input placeholder="Extracted order ID" value={form.externalOrderId} onChange={(e) => update("externalOrderId", e.target.value)} />
+              </label>
+              <label className="assign-field">
+                <span>Unit ID</span>
+                <input placeholder="Extracted unit ID" value={form.unitId} onChange={(e) => update("unitId", e.target.value)} />
+              </label>
               <label className="assign-field">
                 <span>
                   Customer name <i>Required</i>
@@ -337,18 +433,23 @@ export function AssignOrder() {
               </label>
               <label className="assign-field">
                 <span>
-                  Assign driver <i>Optional</i>
+                  Assigned drivers <i>{drivers.length} assigned · {eligibleDrivers.length} eligible</i>
                 </span>
                 <div className="assign-input-wrap">
                   <AssignIcon name="user" />
                   <select
+                    required={Boolean(selectedFile)}
                     value={form.driver}
-                    onChange={(e) => update("driver", e.target.value)}
+                    onChange={(e) => {
+                      update("driver", e.target.value);
+                      if (!e.target.value) setExtractedImport(null);
+                    }}
                   >
-                    <option value="">Assign later</option>
-                    <option>Ravi Kumar</option>
-                    <option>Suresh Reddy</option>
-                    <option>Arun Kumar</option>
+                    <option value="">{driversLoading ? "Loading assigned drivers…" : eligibleDrivers.length ? "Select an eligible driver" : "No eligible assigned drivers"}</option>
+                    {drivers.map((driver) => {
+                      const eligible = driver.status === "active" && driver.kyc_status === "APPROVED";
+                      return <option key={driver.id} value={driver.id} disabled={!eligible}>{driver.full_name} · {driver.user_code}{eligible ? "" : ` · ${driver.kyc_status}`}</option>;
+                    })}
                   </select>
                 </div>
               </label>
@@ -370,8 +471,8 @@ export function AssignOrder() {
               <span>
                 <i /> Required fields must be completed
               </span>
-              <button type="submit" className="orders-primary-button">
-                Save order <AssignIcon name="back" />
+              <button type="submit" className="orders-primary-button" disabled={extracting || Boolean(selectedFile && !extractedImport)}>
+                {extracting ? "Extracting…" : "Save order"} <AssignIcon name="back" />
               </button>
             </footer>
           </section>

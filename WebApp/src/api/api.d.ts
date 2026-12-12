@@ -73,6 +73,28 @@ export interface DriverListRecord {
   assigned_unit_manager_name?: string | null;
   assigned_unit_id?: string | null;
 }
+export interface ExtractedOrderRecord {
+  _id?: string;
+  external_order_id: string;
+  unit_id: string;
+  recipient_name: string;
+  recipient_phone: string;
+  pickup_location: string;
+  drop_location: string;
+  items: Array<{ item_code?: string | null; item_name?: string | null; quantity?: number | null }>;
+  scheduled_window?: string;
+  assigned_driver_id: string;
+}
+export interface ExtractOrderDocumentResponse {
+  message: string;
+  import: {
+    id: string;
+    source_file_name: string;
+    status: string;
+    extraction_warnings: string[];
+    orders: ExtractedOrderRecord[];
+  };
+}
 export interface UnitManagerRecord { id: string; full_name: string; user_code: string; email?: string; status?: string; joined_at?: string; }
 export interface UnitManagerProfileResponse {
   unit_manager: UnitManagerRecord & { gender?: string | null; mobile_number?: string | null; full_address?: string | null; created_at?: string; updated_at?: string };
@@ -163,6 +185,7 @@ export function createUnitManagerApi(payload: UnitManagerPayload): Promise<Creat
 export function createServiceApi(payload: ServicePayload): Promise<{ service: ServiceRecord }>;
 export function listServicesApi(): Promise<{ services: ServiceRecord[] }>;
 export function listDriversApi(): Promise<{ drivers: DriverListRecord[] }>;
+export function extractOrderDocumentApi(file: File, assignedDriverId: string): Promise<ExtractOrderDocumentResponse>;
 export function applyForLeaveApi(payload: ApplyLeavePayload): Promise<AppliedLeaveResponse>;
 export function getDriverProfileApi(driverId: string): Promise<DriverProfileResponse>;
 export function changePasswordApi(payload: { current_password: string; new_password: string }): Promise<{ message: string }>;
