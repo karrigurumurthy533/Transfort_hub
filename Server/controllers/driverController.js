@@ -399,33 +399,6 @@ export const assignDriverToUnitManager = asyncHandler(async (req, res) => {
   });
 });
 
-export const listActiveUnitManagers = asyncHandler(async (_req, res) => {
-  const unitManagers = await Admin.find({ role: 'unit_manager' })
-    .select('_id full_name user_code email status joined_at').sort({ full_name: 1 }).lean();
-  res.json({ unit_managers: unitManagers.map((manager) => ({
-    id: String(manager._id), full_name: manager.full_name, user_code: manager.user_code, email: manager.email,
-    status: manager.status, joined_at: manager.joined_at,
-  })) });
-});
-
-export const getUnitManagerProfile = asyncHandler(async (req, res) => {
-  const { unitManagerId } = req.params;
-  if (!mongoose.Types.ObjectId.isValid(unitManagerId)) throw new ApiError(400, 'unitManagerId must be a valid MongoDB id');
-  const unitManager = await Admin.findOne({ _id: unitManagerId, role: 'unit_manager' })
-    .select('_id full_name user_code email gender mobile_number full_address status joined_at created_at updated_at').lean();
-  if (!unitManager) throw new ApiError(404, 'Unit Manager not found');
-  const drivers = await fetchBasicDriversList({ assigned_unit_manager_id: unitManagerId, limit: 500 });
-  res.json({
-    unit_manager: {
-      id: String(unitManager._id), full_name: unitManager.full_name, user_code: unitManager.user_code,
-      email: unitManager.email, gender: unitManager.gender ?? null, mobile_number: unitManager.mobile_number ?? null,
-      full_address: unitManager.full_address ?? null, status: unitManager.status, joined_at: unitManager.joined_at,
-      created_at: unitManager.created_at, updated_at: unitManager.updated_at,
-    },
-    drivers,
-  });
-});
-
 export const registerDriverVehicle = asyncHandler(async (req, res) => {
   const files = getUploadedFiles(req);
   const uploadedAssets = [];
@@ -838,9 +811,15 @@ export const getDriverAttendanceHistory = asyncHandler(async (req, res) => {
       ...(isIsoDate(to) ? { $lte: to } : {}),
     };
   }
-
-  const records = await Attendance.find(filter).sort({ attendance_date: -1 }).limit(366).lean();
-  res.json({ attendance: records.map(attendanceView) });
+  const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 500) : 50;
+  const sortOrder = String(req.query.sortOrder || 'desc').toLowerCase() === 'asc' ? 1 : -1;
+  let recordsQuery = Attendance.find(filter).sort({ attendance_date: sortOrder, _id: sortOrder });
+  if (hasPagination) recordsQuery = recordsQuery.skip((page - 1) * limit).limit(limit);
+  const records = await recordsQuery.lean();
+  res.json({ ...(hasPagination ? { page, limit } : {}), attendance: records.map(attendanceView) });
 });
 
 export const applyForDriverLeave = asyncHandler(async (req, res) => {
@@ -943,7 +922,24 @@ export const listDriverLeaves = asyncHandler(async (req, res) => {
     ];
   }
 
-  const leaves = await Leave.find(filter).sort({ start_date: -1, created_at: -1 }).limit(200).lean();
+  const search = String(req.query.search ?? '').trim();
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$and = [...(filter.$and || []), { $or: [
+      { reason: { $regex: escaped, $options: 'i' } },
+      { leave_type: { $regex: escaped, $options: 'i' } },
+    ] }];
+  }
+  const sortFields = { start_date: 'start_date', end_date: 'end_date', created_at: 'created_at', status: 'status', leave_type: 'leave_type' };
+  const sortField = sortFields[String(req.query.sortBy || 'start_date')] || 'start_date';
+  const direction = String(req.query.sortOrder || 'desc').toLowerCase() === 'asc' ? 1 : -1;
+  const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
+  let leavesQuery = Leave.find(filter).sort({ [sortField]: direction, _id: direction });
+  if (hasPagination) leavesQuery = leavesQuery.skip((page - 1) * limit).limit(limit);
+  const leaves = await leavesQuery.lean();
   const driverIds = [...new Set(leaves.filter((item) => item.applicant_model === 'Driver' || (!item.applicant_model && item.driver_id)).map((item) => String(item.applicant_id ?? item.driver_id)))];
   const adminIds = [...new Set(leaves.filter((item) => item.applicant_model === 'Admin').map((item) => String(item.applicant_id)))];
   const [drivers, admins] = await Promise.all([Driver.find({ _id: { $in: driverIds } })
@@ -951,7 +947,9 @@ export const listDriverLeaves = asyncHandler(async (req, res) => {
     .lean(), Admin.find({ _id: { $in: adminIds } }).select('full_name user_code role').lean()]);
   const applicantById = new Map([...drivers, ...admins].map((item) => [String(item._id), item]));
 
+  const total = hasPagination ? await Leave.countDocuments(filter) : undefined;
   res.json({
+    ...(hasPagination ? { page, limit, total, count: leaves.length } : {}),
     leaves: leaves.map((item) => leaveView(item, applicantById.get(String(item.applicant_id ?? item.driver_id)))),
   });
 });
@@ -1161,11 +1159,29 @@ export const listDriverRequests = asyncHandler(async (req, res) => {
     }
     filter.status = status;
   }
-
-  const requests = await DriverRequest.find(filter)
-    .sort({ created_at: -1 })
-    .limit(200)
-    .lean();
+  const search = String(req.query.search ?? '').trim();
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$and = [...(filter.$and || []), { $or: [
+      { title: { $regex: escaped, $options: 'i' } },
+      { description: { $regex: escaped, $options: 'i' } },
+      { reason: { $regex: escaped, $options: 'i' } },
+      { order_id: { $regex: escaped, $options: 'i' } },
+    ] }];
+  }
+  const sortFields = { created_at: 'created_at', updated_at: 'updated_at', status: 'status', request_type: 'request_type' };
+  const sortField = sortFields[String(req.query.sortBy || 'created_at')] || 'created_at';
+  const direction = String(req.query.sortOrder || 'desc').toLowerCase() === 'asc' ? 1 : -1;
+  const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
+  let requestsQuery = DriverRequest.find(filter).sort({ [sortField]: direction, _id: direction });
+  if (hasPagination) requestsQuery = requestsQuery.skip((page - 1) * limit).limit(limit);
+  const [requests, total] = await Promise.all([
+    requestsQuery.lean(),
+    hasPagination ? DriverRequest.countDocuments(filter) : Promise.resolve(undefined),
+  ]);
 
   const driverIds = [...new Set(requests.map((item) => String(item.driver_id)))];
   const drivers = driverIds.length
@@ -1174,6 +1190,7 @@ export const listDriverRequests = asyncHandler(async (req, res) => {
   const driverById = new Map(drivers.map((item) => [String(item._id), item]));
 
   res.json({
+    ...(hasPagination ? { page, limit, total, count: requests.length } : {}),
     requests: requests.map((item) =>
       driverRequestView(item, driverById.get(String(item.driver_id))),
     ),

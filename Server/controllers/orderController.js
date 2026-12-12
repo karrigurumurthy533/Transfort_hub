@@ -329,13 +329,33 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
 export const listOrderImports = asyncHandler(async (req, res) => {
   const filter = req.authUser.role === 'unit_manager' ? { uploaded_by: req.authUser.id } : {};
   if (req.query.status) filter.status = String(req.query.status).toUpperCase();
-  const records = await Order.find(filter).sort({ created_at: -1 }).limit(100).lean();
-  res.json({ imports: records.map(importView) });
+  const search = String(req.query.search ?? '').trim();
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.source_file_name = { $regex: escaped, $options: 'i' };
+  }
+  const sortFields = { created_at: 'created_at', submitted_at: 'submitted_at', approved_at: 'approved_at', status: 'status', source_file_name: 'source_file_name' };
+  const sortField = sortFields[String(req.query.sortBy || 'created_at')] || 'created_at';
+  const direction = String(req.query.sortOrder || 'desc').toLowerCase() === 'asc' ? 1 : -1;
+  const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
+  let query = Order.find(filter).sort({ [sortField]: direction, _id: direction });
+  if (hasPagination) query = query.skip((page - 1) * limit).limit(limit);
+  const records = await query.lean();
+  const total = hasPagination ? await Order.countDocuments(filter) : undefined;
+  res.json({ ...(hasPagination ? { page, limit, total, count: records.length } : { count: records.length }), imports: records.map(importView) });
 });
 
 export const listAllOrders = asyncHandler(async (req, res) => {
+  const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
-  const limit = Math.min(200, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
+  const sortFields = { approved_at: 'approved_at', external_order_id: 'orders.external_order_id', unit_id: 'orders.unit_id', recipient_name: 'orders.recipient_name', status: 'orders.order_status' };
+  const sortField = sortFields[String(req.query.sortBy || 'approved_at')] || 'approved_at';
+  const direction = String(req.query.sortOrder || 'desc').toLowerCase() === 'asc' ? 1 : -1;
   const orderMatch = {};
   const isUnitManager = req.authUser.role === 'unit_manager';
   const unitManagerDriverIds = isUnitManager
@@ -369,13 +389,12 @@ export const listAllOrders = asyncHandler(async (req, res) => {
     { $match: { status: 'APPROVED' } },
     { $unwind: '$orders' },
     { $match: orderMatch },
-    { $sort: { approved_at: -1, 'orders.external_order_id': 1 } },
+    { $sort: { [sortField]: direction, 'orders.external_order_id': 1 } },
     {
       $facet: {
         metadata: [{ $count: 'total' }],
         orders: [
-          { $skip: (page - 1) * limit },
-          { $limit: limit },
+          ...(hasPagination ? [{ $skip: (page - 1) * limit }, { $limit: limit }] : []),
           {
             $lookup: {
               from: Upload.collection.name,
@@ -420,7 +439,7 @@ export const listAllOrders = asyncHandler(async (req, res) => {
     },
   ]);
   const total = result?.metadata?.[0]?.total ?? 0;
-  res.json({ page, limit, total, count: result?.orders?.length ?? 0, orders: result?.orders ?? [] });
+  res.json({ ...(hasPagination ? { page, limit, total, count: result?.orders?.length ?? 0 } : { count: result?.orders?.length ?? 0 }), orders: result?.orders ?? [] });
 });
 
 export const getOrderImport = asyncHandler(async (req, res) => {
@@ -434,10 +453,26 @@ export const getOrderImport = asyncHandler(async (req, res) => {
 export const listDriverOrders = asyncHandler(async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.authUser.id)) throw new ApiError(401, 'Invalid driver account');
   const driverId = new mongoose.Types.ObjectId(req.authUser.id);
-  const orders = await Order.aggregate([
+  const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
+  const search = String(req.query.search ?? '').trim();
+  const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const orderMatch = { 'orders.order_status': 'APPROVED', 'orders.assigned_driver_id': driverId };
+  if (search) orderMatch.$or = [
+    { 'orders.external_order_id': { $regex: escapedSearch, $options: 'i' } },
+    { 'orders.recipient_name': { $regex: escapedSearch, $options: 'i' } },
+    { 'orders.recipient_phone': { $regex: escapedSearch, $options: 'i' } },
+    { 'orders.unit_id': { $regex: escapedSearch, $options: 'i' } },
+  ];
+  const sortFields = { approved_at: 'approved_at', external_order_id: 'external_order_id', unit_id: 'unit_id', recipient_name: 'recipient_name' };
+  const sortField = sortFields[String(req.query.sortBy || 'approved_at')] || 'approved_at';
+  const direction = String(req.query.sortOrder || 'desc').toLowerCase() === 'asc' ? 1 : -1;
+  const pipeline = [
     { $match: { status: 'APPROVED', 'orders.assigned_driver_id': driverId } },
     { $unwind: '$orders' },
-    { $match: { 'orders.order_status': 'APPROVED', 'orders.assigned_driver_id': driverId } },
+    { $match: orderMatch },
     {
       $project: {
         _id: '$orders._id',
@@ -455,11 +490,12 @@ export const listDriverOrders = asyncHandler(async (req, res) => {
         approved_at: 1,
       },
     },
-    { $sort: { approved_at: -1, external_order_id: 1 } },
-    { $limit: 200 },
-  ]);
+    { $sort: { [sortField]: direction, external_order_id: 1 } },
+  ];
+  if (hasPagination) pipeline.push({ $skip: (page - 1) * limit }, { $limit: limit });
+  const orders = await Order.aggregate(pipeline);
 
-  res.json({ count: orders.length, orders });
+  res.json({ ...(hasPagination ? { page, limit } : {}), count: orders.length, orders });
 });
 
 export const uploadOrderPickupPhotos = asyncHandler(async (req, res) => {

@@ -237,14 +237,28 @@ export function buildDriverFilter(query = {}) {
 
 export async function fetchBasicDriversList(query = {}) {
   const filter = buildDriverFilter(query);
-  const rawLimit = Number(query.limit);
-  const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 200;
-
-  const drivers = await Driver.find(filter)
+  const search = String(query.search ?? '').trim();
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$and = [...(filter.$and || []), { $or: [
+      { full_name: { $regex: escaped, $options: 'i' } },
+      { email: { $regex: escaped, $options: 'i' } },
+      { mobile_number: { $regex: escaped, $options: 'i' } },
+      { user_code: { $regex: escaped, $options: 'i' } },
+    ] }];
+  }
+  const allowedSortFields = { created_at: 'created_at', full_name: 'full_name', joined_at: 'joined_at', status: 'status', kyc_status: 'kyc_status' };
+  const sortField = allowedSortFields[String(query.sortBy || 'created_at')] || 'created_at';
+  const direction = String(query.sortOrder || 'desc').toLowerCase() === 'asc' ? 1 : -1;
+  const hasPagination = query.page !== undefined || query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const rawLimit = Number.parseInt(query.limit, 10);
+  const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 50;
+  let driverQuery = Driver.find(filter)
     .select(DRIVER_PROJECTION)
-    .sort({ created_at: -1 })
-    .limit(limit)
-    .lean();
+    .sort({ [sortField]: direction, _id: direction });
+  if (hasPagination) driverQuery = driverQuery.skip((page - 1) * limit).limit(limit);
+  const drivers = await driverQuery.lean();
 
   const managerIds = [...new Set(drivers.map((driver) => driver.assigned_unit_manager_id ?? driver.assigned_unit_id).filter(Boolean).map(String))];
   const managers = managerIds.length ? await Admin.find({ _id: { $in: managerIds } }).select('_id full_name').lean() : [];
