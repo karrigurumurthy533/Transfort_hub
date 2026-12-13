@@ -27,7 +27,6 @@ const dmartOrderImportSchema = new Schema({
   source_file_name: { type: String, required: true },
   source_mime_type: { type: String, required: true },
   source_sha256: { type: String, required: true, index: true },
-  // Keep SUBMITTED valid for imports created before Unit Manager submission became final approval.
   status: { type: String, enum: ['DRAFT', 'APPROVED', 'SUBMITTED'], default: 'DRAFT', index: true },
   extraction_warnings: { type: [String], default: [] },
   orders: { type: [orderSchema], default: [] },
@@ -39,6 +38,5 @@ const dmartOrderImportSchema = new Schema({
 dmartOrderImportSchema.index({ uploaded_by: 1, created_at: -1 });
 dmartOrderImportSchema.index({ status: 1, 'orders.assigned_driver_id': 1 });
 
-// Keep using the existing collection so renaming this model does not orphan existing imports.
-export const Order = mongoose.models.Order || mongoose.model('Order', dmartOrderImportSchema, 'dmartorderimports');
+export const Order = mongoose.models.Order || mongoose.model('Order', dmartOrderImportSchema, 'orders');
 export default Order;

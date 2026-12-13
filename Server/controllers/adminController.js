@@ -1,10 +1,54 @@
 import mongoose from 'mongoose';
-import { Driver, Upload } from '../models/index.js';
+import { Admin, Driver, Upload } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
+import { fetchBasicDriversList } from '../utils/driverDetails.js';
 
 const REVIEW_STATUSES = ['UNDER_REVIEW', 'APPROVED', 'REJECTED', 'NEEDS_CORRECTION'];
+
+export const listActiveUnitManagers = asyncHandler(async (req, res) => {
+  const query = req.query;
+  const filter = { role: 'unit_manager' };
+  const search = String(query.search ?? '').trim();
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$or = ['full_name', 'user_code', 'email'].map((field) => ({ [field]: { $regex: escaped, $options: 'i' } }));
+  }
+  const sortFields = { full_name: 'full_name', user_code: 'user_code', joined_at: 'joined_at', status: 'status' };
+  const sortField = sortFields[String(query.sortBy || 'full_name')] || 'full_name';
+  const direction = String(query.sortOrder || 'asc').toLowerCase() === 'desc' ? -1 : 1;
+  const hasPagination = query.page !== undefined || query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const parsedLimit = Number.parseInt(query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
+  let unitManagerQuery = Admin.find(filter).select('_id full_name user_code email status joined_at')
+    .sort({ [sortField]: direction, _id: direction });
+  if (hasPagination) unitManagerQuery = unitManagerQuery.skip((page - 1) * limit).limit(limit);
+  const unitManagers = await unitManagerQuery.lean();
+  res.json({ unit_managers: unitManagers.map((manager) => ({
+    id: String(manager._id), full_name: manager.full_name, user_code: manager.user_code, email: manager.email,
+    status: manager.status, joined_at: manager.joined_at,
+  })) });
+});
+
+export const getUnitManagerProfile = asyncHandler(async (req, res) => {
+  const { unitManagerId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(unitManagerId)) throw new ApiError(400, 'unitManagerId must be a valid MongoDB id');
+  const unitManager = await Admin.findOne({ _id: unitManagerId, role: 'unit_manager' })
+    .select('_id full_name user_code email gender mobile_number full_address status joined_at created_at updated_at').lean();
+  if (!unitManager) throw new ApiError(404, 'Unit Manager not found');
+  const drivers = await fetchBasicDriversList({ assigned_unit_manager_id: unitManagerId, ...req.query });
+  res.json({
+    unit_manager: {
+      id: String(unitManager._id), full_name: unitManager.full_name, user_code: unitManager.user_code,
+      email: unitManager.email, gender: unitManager.gender ?? null, mobile_number: unitManager.mobile_number ?? null,
+      full_address: unitManager.full_address ?? null, status: unitManager.status, joined_at: unitManager.joined_at,
+      created_at: unitManager.created_at, updated_at: unitManager.updated_at,
+    },
+    drivers,
+  });
+});
 
 export const reviewDriverKyc = asyncHandler(async (req, res) => {
   const { driverId } = req.params;

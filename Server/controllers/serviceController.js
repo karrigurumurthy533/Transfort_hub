@@ -23,8 +23,24 @@ function serviceView(service) {
   };
 }
 
-export const listServices = asyncHandler(async (_req, res) => {
-  const services = await Service.find().sort({ created_at: -1, _id: -1 }).lean();
+export const listServices = asyncHandler(async (req, res) => {
+  const filter = {};
+  const search = String(req.query.search ?? '').trim();
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$or = ['service_code', 'service_name', 'location', 'city', 'state', 'country', 'pincode']
+      .map((field) => ({ [field]: { $regex: escaped, $options: 'i' } }));
+  }
+  const sortFields = { created_at: 'created_at', service_code: 'service_code', service_name: 'service_name', location: 'location', status: 'status', city: 'city' };
+  const sortField = sortFields[String(req.query.sortBy || 'created_at')] || 'created_at';
+  const direction = String(req.query.sortOrder || 'desc').toLowerCase() === 'asc' ? 1 : -1;
+  const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
+  let servicesQuery = Service.find(filter).sort({ [sortField]: direction, _id: direction });
+  if (hasPagination) servicesQuery = servicesQuery.skip((page - 1) * limit).limit(limit);
+  const services = await servicesQuery.lean();
   res.json({ services: services.map(serviceView) });
 });
 
