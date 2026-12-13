@@ -356,6 +356,7 @@ body { color: #14213b; background: #f4f7fb; }
 .data-add-form input { width: 145px; height: 29px; border: 1px solid #dce5ee; border-radius: 6px; padding: 0 7px; font: inherit; font-size: 10px; }
 .table-row-action { border: 1px solid #d8e6f5; border-radius: 6px; padding: 4px 8px; background: #f1f7fd; color: #145eaa; font: inherit; font-size: 9px; }
 .data-empty { padding: 18px !important; color: #78879a; text-align: center; }
+.data-loading-cell { height: 240px; vertical-align: middle; }
 .data-table-footer { padding: 9px 12px; border-top: 1px solid #edf1f5; color: #77869a; font-size: 9px; }
 @media(max-width:750px) { .analytics-heading:has(.data-table-actions) { align-items: flex-start; flex-direction: column; }.data-table-actions { width: 100%; justify-content: flex-start; flex-wrap: wrap; }.data-search { flex: 1; }.data-filter-select { width: 110px; }.data-add-form input { width: 120px; } }
 .nav-subitem[href='/services/dmart'].active { background: transparent; color: #e9d7df; box-shadow: none; }

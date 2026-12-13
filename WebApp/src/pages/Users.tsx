@@ -97,6 +97,7 @@ export function Users() {
   if (selectedDriverId) return <DriverProfilePage driverId={selectedDriverId} />;
   if (selectedUnitManagerId) return <UnitManagerProfilePage unitManagerId={selectedUnitManagerId} />;
   if (isUnitManagerTable && unitManagersLoading) return <SmallCenterLoader label="Loading Unit Managers…" />;
+  if (isDriverTable && driversLoading) return <SmallCenterLoader label="Loading drivers..." />;
 
   if (isDriverTable) {
     const rows = drivers.map((driver) => [
@@ -111,7 +112,6 @@ export function Users() {
       {driversError && <p role="alert" className="form-error">{driversError}</p>}
       {assignError && <p role="alert" className="form-error">{assignError}</p>}
       {assignSuccess && <div className="driver-assignment-toast" role="status"><span>✓</span>{assignSuccess}</div>}
-      {driversLoading && <p role="status">Loading drivers…</p>}
       {assigningDriver && <div className="driver-assign-overlay" role="presentation" onClick={() => setAssigningDriver(null)}><section className="driver-assign-modal" role="dialog" aria-modal="true" aria-labelledby="assign-driver-title" onClick={(event) => event.stopPropagation()}><header><div><h2 id="assign-driver-title">Assign driver</h2><p>Choose a Unit Manager for {assigningDriver.full_name}.</p></div><button type="button" aria-label="Close" onClick={() => setAssigningDriver(null)}>×</button></header><div className="driver-assign-list">{unitManagers.length ? unitManagers.map((manager) => <label className={`driver-assign-manager${selectedManagerId === manager.id ? ' selected' : ''}`} key={manager.id}><input type="radio" name="unit-manager" value={manager.id} checked={selectedManagerId === manager.id} onChange={() => setSelectedManagerId(manager.id)} /><span className="driver-assign-avatar">{manager.full_name?.trim()?.charAt(0)?.toUpperCase() || 'U'}</span><span className="driver-assign-manager-info"><strong>{manager.full_name}</strong><small>{manager.email || 'Email not available'}</small><small>{manager.user_code}</small></span></label>) : <p className="driver-assign-empty">No active Unit Managers found.</p>}</div><footer><button type="button" className="driver-assign-cancel" onClick={() => setAssigningDriver(null)}>Cancel</button><button type="button" className="driver-assign-submit" disabled={!selectedManagerId || savingAssignment} onClick={assignDriver}>{savingAssignment ? 'Assigning…' : 'Assign'}</button></footer></section></div>}
       <DataTablePage key={adminPath} title="Drivers" description="Drivers registered in TransportHub." summaries={[
         { label: 'Drivers', value: String(drivers.length), change: 'Registered drivers', tone: 'blue' },
@@ -171,7 +171,7 @@ export function Users() {
       { label: 'Active', value: '21', change: 'On duty', tone: 'mint' },
       { label: 'Pending', value: '3', change: 'Needs review', tone: 'amber' },
       { label: "Today's Leaves", value: '2', change: 'Drivers on leave today', tone: 'sky' },
-    ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={[]} showAdd={false} />;
+    ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={[]} showAdd={false} loading />;
   }
 
   return <section className="users-admin-page">
