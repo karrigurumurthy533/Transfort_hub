@@ -81,3 +81,44 @@ export const reviewDriverKyc = asyncHandler(async (req, res) => {
     },
   });
 });
+
+export const reviewDriverDocument = asyncHandler(async (req, res) => {
+  const { driverId, documentId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(driverId) || !mongoose.Types.ObjectId.isValid(documentId)) {
+    throw new ApiError(400, 'driverId and documentId must be valid MongoDB ids');
+  }
+  const status = String(req.body?.status || '').trim().toUpperCase();
+  if (!['APPROVED', 'REJECTED', 'NEEDS_CORRECTION'].includes(status)) {
+    throw new ApiError(400, 'status must be APPROVED, REJECTED, or NEEDS_CORRECTION');
+  }
+  const rawReason = req.body?.reason ?? '';
+  if (typeof rawReason !== 'string' || rawReason.trim().length > 2000) {
+    throw new ApiError(400, 'reason must be a string up to 2000 characters');
+  }
+  const reason = rawReason.trim();
+  if (status !== 'APPROVED' && !reason) throw new ApiError(400, 'reason is required when a document is not approved');
+
+  const document = await Upload.findOne({ _id: documentId, user_id: driverId });
+  if (!document) throw new ApiError(404, 'Driver document not found');
+  const now = new Date();
+  document.verification_status = status;
+  document.rejection_reason = status === 'APPROVED' ? null : reason;
+  document.verified_by = req.authUser.id;
+  document.verified_at = now;
+  await document.save();
+  await recordAuditLog({
+    actorUserId: req.authUser.id,
+    action: `DRIVER_DOCUMENT_${status}`,
+    entityType: 'Upload',
+    entityId: document._id,
+    metadata: { driver_id: driverId, document_type: document.document_type, file_name: document.file_name },
+  });
+  res.json({
+    message: `Document ${status.toLowerCase()}`,
+    document: {
+      id: String(document._id), document_type: document.document_type,
+      verification_status: document.verification_status, rejection_reason: document.rejection_reason,
+      verified_at: document.verified_at,
+    },
+  });
+});

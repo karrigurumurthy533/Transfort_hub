@@ -83,7 +83,7 @@ export interface ExtractedOrderRecord {
   drop_location: string;
   items: Array<{ item_code?: string | null; item_name?: string | null; quantity?: number | null }>;
   scheduled_window?: string;
-  assigned_driver_id: string;
+  assigned_driver_id: string | null;
 }
 export interface ExtractOrderDocumentResponse {
   message: string;
@@ -95,6 +95,34 @@ export interface ExtractOrderDocumentResponse {
     orders: ExtractedOrderRecord[];
   };
 }
+export interface ApiOrderRecord {
+  _id: string;
+  import_id: string;
+  external_order_id: string;
+  unit_id: string;
+  recipient_name: string;
+  recipient_phone: string;
+  pickup_location: string;
+  drop_location: string;
+  assigned_driver_id: string | null;
+  assigned_driver?: { id: string; full_name: string; user_code: string; mobile_number: string; status: string; kyc_status: string } | null;
+  driver_name?: string | null;
+  driver_phone?: string | null;
+  items: Array<{ item_code?: string | null; item_name?: string | null; quantity?: number | null }>;
+  scheduled_window: string;
+  status: string;
+  source_file_name?: string;
+  uploaded_by_name?: string;
+  approved_at?: string;
+}
+export function getAllOrdersApi(params?: { page?: number; limit?: number; search?: string; status?: string }): Promise<{ page: number; limit: number; total: number; count: number; orders: ApiOrderRecord[] }>;
+export interface OrderDetailsResponse {
+  order: { id: string; import_id: string; external_order_id: string; unit_id: string; items: ApiOrderRecord['items']; pickup_location: string; drop_location: string; scheduled_window: string; status: string; source_file_name: string; approved_at?: string };
+  customer: { full_name: string; mobile_number: string };
+  driver: { id: string; user_code: string; full_name: string; email: string; mobile_number: string; gender: string; joined_at: string; status: string; kyc_status: string; profile_photo_url: string | null } | null;
+  vehicle: { id: string; vehicle_number: string; vehicle_type: string | null; rc_document_url: string; status: string } | null;
+}
+export function getOrderDetailsApi(orderId: string): Promise<OrderDetailsResponse>;
 export interface UnitManagerRecord { id: string; full_name: string; user_code: string; email?: string; status?: string; joined_at?: string; }
 export interface UnitManagerProfileResponse {
   unit_manager: UnitManagerRecord & { gender?: string | null; mobile_number?: string | null; full_address?: string | null; created_at?: string; updated_at?: string };
@@ -147,6 +175,8 @@ export interface DriverProfileDocument {
   verification_status: string;
   rejection_reason: string | null;
 }
+export function reviewDriverDocumentApi(driverId: string, documentId: string): Promise<{ message: string; document: { id: string; document_type: string; verification_status: string; rejection_reason: string | null; verified_at: string } }>;
+export function approveDriverKycApi(driverId: string): Promise<{ message: string; driver: { id: string; kyc_status: string; kyc_remarks: string | null; kyc_reviewed_at: string } }>;
 export interface DriverProfileResponse {
   user: DriverListRecord & {
     full_address: string | null;
@@ -185,7 +215,8 @@ export function createUnitManagerApi(payload: UnitManagerPayload): Promise<Creat
 export function createServiceApi(payload: ServicePayload): Promise<{ service: ServiceRecord }>;
 export function listServicesApi(): Promise<{ services: ServiceRecord[] }>;
 export function listDriversApi(): Promise<{ drivers: DriverListRecord[] }>;
-export function extractOrderDocumentApi(file: File, assignedDriverId: string): Promise<ExtractOrderDocumentResponse>;
+export function extractOrderDocumentApi(file: File): Promise<ExtractOrderDocumentResponse>;
+export function approveOrderImportApi(importId: string, orders: ExtractedOrderRecord[], assignedDriverId: string): Promise<{ message: string; import: ExtractOrderDocumentResponse['import'] }>;
 export function applyForLeaveApi(payload: ApplyLeavePayload): Promise<AppliedLeaveResponse>;
 export function getDriverProfileApi(driverId: string): Promise<DriverProfileResponse>;
 export function changePasswordApi(payload: { current_password: string; new_password: string }): Promise<{ message: string }>;

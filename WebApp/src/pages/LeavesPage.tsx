@@ -31,11 +31,7 @@ export function LeavesPage() {
   }, []);
 
   function canReview(leave: LeaveRecord) {
-    if (leave.status !== 'pending') return false;
-    const reviewerRole = leave.current_reviewer_role ?? (leave.applicant_role === 'driver' ? 'unit_manager' : 'admin');
-    if (role === 'admin') return true;
-    if (role === 'project_manager') return ['project_manager_or_admin', 'project_manager'].includes(reviewerRole);
-    return role === 'unit_manager' && reviewerRole === 'unit_manager';
+    return leave.status === 'pending' && ['admin', 'project_manager', 'unit_manager'].includes(role || '');
   }
 
   async function updateLeave(leaveId: string, status: 'approved' | 'rejected') {
@@ -53,22 +49,24 @@ export function LeavesPage() {
 
   const rows = leaves.map((leave) => [
     leave.applicant_name || leave.driver_name || 'Unknown applicant',
+    leave.applicant_role.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
     leave.leave_type,
     `${formatDate(leave.start_date)}${leave.end_date !== leave.start_date ? ` – ${formatDate(leave.end_date)}` : ''}`,
     leave.reason,
     leave.status,
+    leave.id,
   ]);
 
   return <section className="leaves-page">
     {(error || actionError) && <p role="alert" className="form-error">{error || actionError}</p>}
     {loading && <div className="small-center-loader" role="status"><span className="small-center-spinner" aria-hidden="true"/><small>Loading leave requests…</small></div>}
-    {!loading && <DataTablePage title="Leave Requests" description="Leave applications from your team." headerAction={<Link to="/leaves/new" className="data-add-button">+ Apply for Leave</Link>} summaries={[
+    {!loading && <DataTablePage title="Leave Requests" description="Leave applications from your team." headerAction={role === 'project_manager' ? undefined : <Link to="/leaves/new" className="data-add-button">+ Apply for Leave</Link>} summaries={[
       { label: 'Total Requests', value: String(leaves.length), change: 'Visible to your role', tone: 'blue' },
       { label: 'Pending', value: String(leaves.filter((leave) => leave.status === 'pending').length), change: 'Awaiting review', tone: 'amber' },
       { label: 'Approved', value: String(leaves.filter((leave) => leave.status === 'approved').length), change: 'Approved requests', tone: 'mint' },
       { label: 'Rejected', value: String(leaves.filter((leave) => leave.status === 'rejected').length), change: 'Rejected requests', tone: 'sky' },
-    ]} columns={['Applicant', 'Leave Type', 'Dates', 'Reason', 'Status']} rows={rows} showAdd={false} rowAction={(_row, index) => {
-      const leave = leaves[index];
+    ]} columns={['Applicant', 'Role', 'Leave Type', 'Dates', 'Reason', 'Status']} rows={rows} showAdd={false} rowAction={(row) => {
+      const leave = leaves.find((item) => item.id === row[6]);
       if (!leave || !canReview(leave)) return <span className="leave-no-action">—</span>;
       return <div className="leave-review-actions"><button type="button" className="leave-approve-button" disabled={savingId === leave.id} onClick={() => void updateLeave(leave.id, 'approved')}>{savingId === leave.id ? 'Saving…' : 'Approve'}</button><button type="button" className="leave-reject-button" disabled={savingId === leave.id} onClick={() => void updateLeave(leave.id, 'rejected')}>Reject</button></div>;
     }} />}

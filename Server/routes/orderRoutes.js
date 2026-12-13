@@ -4,6 +4,7 @@ import {
   approveOrderImport,
   extractOrderDocument,
   getOrderImport,
+  getOrderDetails,
   listDriverOrders,
   listAllOrders,
   listOrderImports,
@@ -68,6 +69,7 @@ function handlePickupPhotoUpload(req, res, next) {
 
 router.use(authenticate);
 router.get('/getAllOrders', authorizeRoles('admin', 'project_manager', 'unit_manager'), listAllOrders);
+router.get('/getOrder/:orderId', authorizeRoles('admin', 'project_manager', 'unit_manager'), getOrderDetails);
 router.get('/listOrderImports', authorizeRoles('unit_manager', 'admin', 'project_manager'), listOrderImports);
 router.post('/extractOrderDocument', authorizeRoles('unit_manager'), handleDocumentUpload, extractOrderDocument);
 router.get('/getOrderImport/:importId', authorizeRoles('unit_manager', 'admin', 'project_manager'), getOrderImport);

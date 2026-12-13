@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import { PDFParse } from 'pdf-parse';
 import { createWorker } from 'tesseract.js';
 import ExcelJS from 'exceljs';
-import { Driver, Order, Upload } from '../models/index.js';
+import { Driver, Order, Upload, Vehicle } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
@@ -389,6 +389,15 @@ export const listAllOrders = asyncHandler(async (req, res) => {
             },
           },
           {
+            $lookup: {
+              from: Driver.collection.name,
+              localField: 'orders.assigned_driver_id',
+              foreignField: '_id',
+              pipeline: [{ $project: { full_name: 1, mobile_number: 1, user_code: 1 } }],
+              as: 'assigned_driver',
+            },
+          },
+          {
             $project: {
               _id: '$orders._id',
               import_id: '$_id',
@@ -399,6 +408,8 @@ export const listAllOrders = asyncHandler(async (req, res) => {
               pickup_location: '$orders.pickup_location',
               drop_location: '$orders.drop_location',
               assigned_driver_id: '$orders.assigned_driver_id',
+              driver_name: { $ifNull: [{ $arrayElemAt: ['$assigned_driver.full_name', 0] }, null] },
+              driver_phone: { $ifNull: [{ $arrayElemAt: ['$assigned_driver.mobile_number', 0] }, null] },
               items: '$orders.items',
               scheduled_window: '$orders.scheduled_window',
               status: '$orders.order_status',
@@ -420,7 +431,31 @@ export const listAllOrders = asyncHandler(async (req, res) => {
     },
   ]);
   const total = result?.metadata?.[0]?.total ?? 0;
-  res.json({ page, limit, total, count: result?.orders?.length ?? 0, orders: result?.orders ?? [] });
+  const orders = result?.orders ?? [];
+  const assignedDriverIds = [...new Set(orders.map((order) => String(order.assigned_driver_id ?? '')).filter((id) => mongoose.Types.ObjectId.isValid(id)))];
+  const assignedDrivers = assignedDriverIds.length
+    ? await Driver.find({ _id: { $in: assignedDriverIds } })
+      .select('_id full_name user_code mobile_number status kyc_status')
+      .lean()
+    : [];
+  const driversById = new Map(assignedDrivers.map((driver) => [String(driver._id), driver]));
+  const ordersWithDriver = orders.map((order) => {
+    const driver = driversById.get(String(order.assigned_driver_id ?? ''));
+    return {
+      ...order,
+      assigned_driver: driver ? {
+        id: String(driver._id),
+        full_name: driver.full_name,
+        user_code: driver.user_code,
+        mobile_number: driver.mobile_number,
+        status: driver.status,
+        kyc_status: driver.kyc_status,
+      } : null,
+      driver_name: driver?.full_name ?? order.driver_name ?? null,
+      driver_phone: driver?.mobile_number ?? order.driver_phone ?? null,
+    };
+  });
+  res.json({ page, limit, total, count: ordersWithDriver.length, orders: ordersWithDriver });
 });
 
 export const getOrderImport = asyncHandler(async (req, res) => {
@@ -429,6 +464,60 @@ export const getOrderImport = asyncHandler(async (req, res) => {
   const record = await Order.findById(importId).lean();
   if (!record || !canViewImport(record, req.authUser)) throw new ApiError(404, 'Order import not found');
   res.json({ import: importView(record) });
+});
+
+export const getOrderDetails = asyncHandler(async (req, res) => {
+  const { orderId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(orderId)) throw new ApiError(400, 'orderId must be a valid MongoDB id');
+  const importRecord = await Order.findOne({ status: 'APPROVED', 'orders._id': orderId }).lean();
+  if (!importRecord || !canViewImport(importRecord, req.authUser)) throw new ApiError(404, 'Order not found');
+  const order = importRecord.orders.find((item) => String(item._id) === orderId);
+  if (!order) throw new ApiError(404, 'Order not found');
+  const driver = order.assigned_driver_id
+    ? await Driver.findById(order.assigned_driver_id).select('user_code full_name email mobile_number gender status kyc_status joined_at').lean()
+    : null;
+  const vehicle = driver ? await Vehicle.findOne({ driver_id: driver._id }).lean() : null;
+  const driverPhoto = driver
+    ? await Upload.findOne({ user_id: driver._id, document_type: 'profile_photo' }).select('storage_path').lean()
+    : null;
+  res.json({
+    order: {
+      id: String(order._id),
+      import_id: String(importRecord._id),
+      external_order_id: order.external_order_id,
+      unit_id: order.unit_id,
+      items: order.items,
+      pickup_location: order.pickup_location,
+      drop_location: order.drop_location,
+      scheduled_window: order.scheduled_window,
+      status: order.order_status,
+      source_file_name: importRecord.source_file_name,
+      approved_at: importRecord.approved_at,
+    },
+    customer: {
+      full_name: order.recipient_name,
+      mobile_number: order.recipient_phone,
+    },
+    driver: driver ? {
+      id: String(driver._id),
+      user_code: driver.user_code,
+      full_name: driver.full_name,
+      email: driver.email,
+      mobile_number: driver.mobile_number,
+      gender: driver.gender,
+      joined_at: driver.joined_at,
+      status: driver.status,
+      kyc_status: driver.kyc_status,
+      profile_photo_url: driverPhoto?.storage_path ?? null,
+    } : null,
+    vehicle: vehicle ? {
+      id: String(vehicle._id),
+      vehicle_number: vehicle.vehicle_number,
+      vehicle_type: vehicle.vehicle_type,
+      rc_document_url: vehicle.rc_document_url,
+      status: vehicle.status,
+    } : null,
+  });
 });
 
 export const listDriverOrders = asyncHandler(async (req, res) => {

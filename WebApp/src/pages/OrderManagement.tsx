@@ -1,18 +1,28 @@
-import React, { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { getAllOrdersApi, type ApiOrderRecord } from "../api/api.js";
 
 type OrderStatus = "Pending" | "Assigned" | "In transit" | "Delivered";
 export type Order = {
   id: string;
+  recordId?: string;
   customer: string;
+  customerPhone?: string;
   item: string;
   pickup: string;
   destination: string;
   driver?: string;
   driverPhone?: string;
+  driverCode?: string;
+  driverEmail?: string;
+  driverGender?: string;
+  driverJoinedAt?: string;
+  driverPhotoUrl?: string;
   vehicleName?: string;
   vehicleNumber?: string;
   vehicleType?: string;
+  vehicleStatus?: string;
+  vehicleRcUrl?: string;
   eta?: string;
   progress?: number;
   lastUpdate?: string;
@@ -148,36 +158,69 @@ function OrderIcon({
 
 export function OrderManagement() {
   const navigate = useNavigate();
-  const [orders] = useState<Order[]>(() => {
-    try {
-      const saved = sessionStorage.getItem("unit-manager-orders");
-      return saved
-        ? [...(JSON.parse(saved) as Order[]), ...initialOrders]
-        : initialOrders;
-    } catch {
-      return initialOrders;
-    }
-  });
+  const location = useLocation();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [toast, setToast] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All orders");
-  const filtered = useMemo(
-    () =>
-      orders.filter(
-        (order) =>
-          (statusFilter === "All orders" || order.status === statusFilter) &&
-          `${order.id} ${order.customer} ${order.destination}`
-            .toLowerCase()
-            .includes(search.toLowerCase()),
-      ),
-    [orders, search, statusFilter],
-  );
+  const pageSize = 20;
+  const totalPages = Math.max(1, Math.ceil(totalOrders / pageSize));
+  useEffect(() => {
+    const message = (location.state as { toastMessage?: string } | null)?.toastMessage;
+    if (!message) return;
+    setToast(message);
+    const timer = window.setTimeout(() => setToast(""), 3200);
+    return () => window.clearTimeout(timer);
+  }, [location.pathname, location.state, navigate]);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError("");
+    const timer = window.setTimeout(() => {
+      getAllOrdersApi({ page, limit: pageSize, search, status: statusFilter === "Assigned" ? "APPROVED" : "" })
+        .then((result) => {
+          if (!active) return;
+          const records: ApiOrderRecord[] = result.orders ?? [];
+          setOrders(records.map((record) => ({
+            id: record.external_order_id || record._id,
+            recordId: record._id,
+            customer: record.recipient_name || "—",
+            item: record.items?.map((item) => [item.item_name || item.item_code || "Item", item.quantity != null ? `qty ${item.quantity}` : ""].filter(Boolean).join(" ")).join(", ") || record.unit_id || "Order",
+            pickup: record.pickup_location || "—",
+            destination: record.drop_location || "—",
+            driver: record.assigned_driver?.full_name || record.driver_name || undefined,
+            driverPhone: record.assigned_driver?.mobile_number || record.driver_phone || undefined,
+            date: record.approved_at ? new Date(record.approved_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—",
+            status: record.assigned_driver_id ? "Assigned" : "Pending",
+          })));
+          setTotalOrders(result.total ?? 0);
+        })
+        .catch((error: unknown) => {
+          if (!active) return;
+          setLoadError(error instanceof Error ? error.message : "Could not load orders.");
+          setOrders([]);
+          setTotalOrders(0);
+        })
+        .finally(() => { if (active) setLoading(false); });
+    }, search ? 250 : 0);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [page, search, statusFilter]);
+  useEffect(() => { setPage(1); }, [search, statusFilter]);
   const counts = {
-    total: orders.length,
+    total: totalOrders,
     pending: orders.filter((o) => o.status === "Pending").length,
     active: orders.filter((o) => ["Assigned", "In transit"].includes(o.status))
       .length,
     delivered: orders.filter((o) => o.status === "Delivered").length,
   };
+
+  if (loading && orders.length === 0) {
+    return <div className="unit-dashboard orders-page orders-loading-state"><span className="small-center-spinner" role="status" aria-label="Loading orders" /></div>;
+  }
 
   return (
     <div className="unit-dashboard orders-page">
@@ -245,10 +288,7 @@ export function OrderManagement() {
               onChange={(event) => setStatusFilter(event.target.value)}
             >
               <option>All orders</option>
-              <option>Pending</option>
               <option>Assigned</option>
-              <option>In transit</option>
-              <option>Delivered</option>
             </select>
             <Link className="orders-primary-button orders-table-assign" to="/orders/assign">
               <OrderIcon name="plus" />
@@ -270,8 +310,8 @@ export function OrderManagement() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((order) => (
-                <tr key={order.id} className="orders-clickable-row" tabIndex={0} onClick={() => navigate(`/orders/${encodeURIComponent(order.id)}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/orders/${encodeURIComponent(order.id)}`); } }}>
+              {orders.map((order) => (
+                <tr key={order.recordId || order.id} className="orders-clickable-row" tabIndex={0} onClick={() => navigate(`/orders/${encodeURIComponent(order.recordId || order.id)}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/orders/${encodeURIComponent(order.recordId || order.id)}`); } }}>
                   <td>
                     <b>{order.id}</b>
                   </td>
@@ -294,21 +334,28 @@ export function OrderManagement() {
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && (
+              {!loading && orders.length === 0 && (
                 <tr>
                   <td className="orders-empty" colSpan={7}>
-                    No orders match your search.
+                    {loadError || "No orders match your search."}
                   </td>
                 </tr>
               )}
+              {loading && orders.length > 0 && <tr><td className="orders-empty" colSpan={7}><span className="orders-inline-spinner" role="status" aria-label="Refreshing orders" /></td></tr>}
             </tbody>
           </table>
         </div>
         <footer className="orders-table-footer">
-          Showing {filtered.length} of {orders.length} orders{" "}
-          <span>Order updates are saved locally in this session</span>
+          Showing {totalOrders === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, totalOrders)} of {totalOrders} orders
+          <span>Page {page} of {totalPages}</span>
         </footer>
+        <nav className="orders-pagination" aria-label="Order pages">
+          <button type="button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))}>Previous</button>
+          <span>{page} / {totalPages}</span>
+          <button type="button" disabled={page >= totalPages || loading} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Next</button>
+        </nav>
       </section>
+      {toast && <div className="orders-success-toast" role="status">{toast}</div>}
     </div>
   );
 }

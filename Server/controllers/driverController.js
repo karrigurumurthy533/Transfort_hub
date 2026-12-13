@@ -1252,13 +1252,6 @@ export const reviewDriverLeave = asyncHandler(async (req, res) => {
   const leave = await Leave.findById(leaveId);
   if (!leave || leave.status !== 'pending') throw new ApiError(404, 'Pending leave request not found');
   const applicantRole = leave.applicant_role ?? 'driver';
-  const currentReviewerRole = leave.current_reviewer_role ?? (applicantRole === 'driver' ? 'unit_manager' : 'admin');
-  const reviewerIsAllowed = req.authUser.role === 'admin' || (currentReviewerRole === 'project_manager_or_admin'
-    ? ['project_manager', 'admin'].includes(req.authUser.role)
-    : req.authUser.role === currentReviewerRole);
-  if (!reviewerIsAllowed) {
-    throw new ApiError(403, `This leave request is awaiting review by ${currentReviewerRole}`);
-  }
   if (applicantRole === 'driver' && req.authUser.role === 'unit_manager') {
     const assignedDriverId = leave.applicant_id ?? leave.driver_id;
     if (!await Driver.exists({ _id: assignedDriverId, assigned_unit_manager_id: req.authUser.id })) {

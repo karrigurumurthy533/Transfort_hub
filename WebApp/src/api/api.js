@@ -75,6 +75,18 @@ export async function getDriverProfileApi(driverId) {
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
 
+export async function reviewDriverDocumentApi(driverId, documentId) {
+  const response = await axiosInstance.patch(`/admin/reviewDriverDocument/${encodeURIComponent(driverId)}/${encodeURIComponent(documentId)}`, { status: 'APPROVED' });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function approveDriverKycApi(driverId) {
+  const response = await axiosInstance.patch(`/admin/reviewDriverKyc/${encodeURIComponent(driverId)}/kyc`, { status: 'APPROVED' });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
 export async function createServiceApi(payload) {
   const response = await axiosInstance.post('/services', payload);
   return response.data;
@@ -84,14 +96,37 @@ export async function createUnitManagerApi(payload) {
   return response.data;
 }
 
-export async function extractOrderDocumentApi(file, assignedDriverId) {
+export async function extractOrderDocumentApi(file) {
   const payload = new FormData();
   payload.append('document', file);
-  payload.append('assigned_driver_id', assignedDriverId);
   const response = await axiosInstance.post('/orders/extractOrderDocument', payload, {
     headers: { 'Content-Type': 'multipart/form-data' },
     timeout: 120000,
   });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function approveOrderImportApi(importId, orders, assignedDriverId) {
+  const response = await axiosInstance.post(`/orders/approveOrderImport/${encodeURIComponent(importId)}`, {
+    orders,
+    assigned_driver_id: assignedDriverId,
+  }, { timeout: 30000 });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function getAllOrdersApi({ page = 1, limit = 20, search = '', status = '' } = {}) {
+  const response = await axiosInstance.get('/orders/getAllOrders', {
+    params: { page, limit, ...(search.trim() ? { search: search.trim() } : {}), ...(status ? { status } : {}) },
+    timeout: 30000,
+  });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function getOrderDetailsApi(orderId) {
+  const response = await axiosInstance.get(`/orders/getOrder/${encodeURIComponent(orderId)}`, { timeout: 30000 });
   const body = response.data;
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
