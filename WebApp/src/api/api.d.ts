@@ -75,6 +75,15 @@ export interface DriverListRecord {
   assigned_unit_manager_name?: string | null;
   assigned_unit_id?: string | null;
 }
+export interface TeamAttendanceRecord {
+  id: string;
+  attendance_date: string;
+  check_in_at: string;
+  check_out_at: string | null;
+  duration_seconds: number | null;
+  driver: { id: string; full_name: string; user_code: string; unit_manager_name: string | null; unit_manager_code: string | null } | null;
+}
+export function listTeamAttendanceApi(params?: { from?: string; to?: string; page?: number; limit?: number }): Promise<{ attendance: TeamAttendanceRecord[]; total: number; page: number; limit: number }>;
 export interface ExtractedOrderRecord {
   _id?: string;
   external_order_id: string;
@@ -125,10 +134,51 @@ export interface OrderDetailsResponse {
   vehicle: { id: string; vehicle_number: string; vehicle_type: string | null; rc_document_url: string; status: string } | null;
 }
 export function getOrderDetailsApi(orderId: string): Promise<OrderDetailsResponse>;
+export interface OrderOperationsReportOrder {
+  id: string;
+  import_id: string;
+  external_order_id: string;
+  unit_id: string;
+  recipient_name: string;
+  recipient_phone: string;
+  pickup_location: string;
+  drop_location: string;
+  scheduled_window: string;
+  import_date: string;
+  import_status: string;
+  order_status: string;
+  source_file_name: string;
+  assigned_driver_id: string | null;
+  assigned_driver_name: string | null;
+  assigned_driver_code: string | null;
+  assigned_driver_phone: string | null;
+  assignment_status: string;
+  pickup_proof_uploaded: boolean;
+  destination_photo_uploaded: boolean;
+  dispatch_status: string;
+}
+export interface OrderOperationsReportResponse {
+  date_filter: { from: string; to: string; field: string };
+  summary: {
+    total_orders: number; total_imports: number; assigned_orders: number; assigned_driver_count: number;
+    pending_approval_orders: number; pending_assignment_orders: number; pending_pickup_orders: number;
+    in_transit_orders: number; delivered_orders: number; dispatched_orders: number;
+  };
+  drivers: Array<{ driver_id: string; driver_name: string; driver_code: string | null; driver_phone: string | null; assigned_orders: number; pending_pickup: number; in_transit: number; delivered: number }>;
+  orders: OrderOperationsReportOrder[];
+  dispatch_metric_note: string;
+}
+export function getOrderOperationsReportApi(params: { from: string; to: string }): Promise<OrderOperationsReportResponse>;
 export interface UnitManagerRecord { id: string; full_name: string; user_code: string; email?: string; status?: string; joined_at?: string; }
 export interface UnitManagerProfileResponse {
   unit_manager: UnitManagerRecord & { gender?: string | null; mobile_number?: string | null; full_address?: string | null; created_at?: string; updated_at?: string };
   drivers: DriverListRecord[];
+  driver_count: number;
+}
+export interface ProjectManagerProfileResponse {
+  project_manager: UnitManagerRecord & { gender?: string | null; mobile_number?: string | null; full_address?: string | null; created_at?: string; updated_at?: string };
+  unit_managers: UnitManagerRecord[];
+  unit_manager_count: number;
 }
 export function listUnitManagersApi(): Promise<{ unit_managers: UnitManagerRecord[] }>;
 export function listProjectManagersApi(): Promise<{ project_managers: UnitManagerRecord[] }>;
@@ -149,6 +199,7 @@ export function listAdminVehiclesApi(): Promise<{ vehicles: AdminVehicleRecord[]
 export function assignVehicleApi(vehicleId: string, driverId: string): Promise<{ message: string; vehicle: AdminVehicleRecord }>;
 export function returnVehicleApi(vehicleId: string): Promise<{ message: string; vehicle_id: string; driver_id: string }>;
 export function getUnitManagerProfileApi(unitManagerId: string): Promise<UnitManagerProfileResponse>;
+export function getProjectManagerProfileApi(projectManagerId: string): Promise<ProjectManagerProfileResponse>;
 export function assignDriverToUnitManagerApi(driverId: string, unitManagerId: string): Promise<{ message: string; assigned_unit_manager?: { id: string; full_name: string; user_code: string } }>;
 export interface ApplyLeavePayload {
   start_date: string;

@@ -46,7 +46,7 @@ export function UnitManagerProfilePage({ unitManagerId }: { unitManagerId: strin
       <div className="driver-detail-item wide"><div><small>Address</small><b>{manager.full_address || 'Not provided'}</b></div></div>
     </div></section>
     <DataTablePage title="Assigned Drivers" description={`Drivers assigned to ${manager.full_name}.`} summaries={[
-      { label: 'Assigned Drivers', value: String(profile.drivers.length), change: 'Current assignments', tone: 'blue' },
+      { label: 'Assigned Drivers', value: String(profile.driver_count), change: 'Current assignments', tone: 'blue' },
       { label: 'Active', value: String(profile.drivers.filter((driver) => driver.status === 'active').length), change: 'Active accounts', tone: 'mint' },
       { label: 'Inactive', value: String(profile.drivers.filter((driver) => driver.status === 'inactive').length), change: 'Inactive accounts', tone: 'sky' },
       { label: 'Pending KYC', value: String(profile.drivers.filter((driver) => ['PENDING', 'UNDER_REVIEW', 'NEEDS_CORRECTION'].includes(driver.kyc_status?.toUpperCase())).length), change: 'Awaiting review', tone: 'amber' },

@@ -296,6 +296,7 @@ export const signUp = asyncHandler(async (req, res) => {
       full_address: fullAddress,
       document_proofs: documentProofs,
       status: 'active',
+      created_by: role === 'unit_manager' && creator?.role === 'project_manager' ? creator._id : null,
     });
     createdUserId = user._id;
 

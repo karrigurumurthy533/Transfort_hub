@@ -16,6 +16,7 @@ const adminSchema = new Schema(
       enum: ['admin', 'project_manager', 'unit_manager'],
       index: true,
     },
+    created_by: { type: Schema.Types.ObjectId, ref: 'Admin', default: null, index: true },
     mobile_number: { type: String, default: null, trim: true },
     full_address: { type: String, default: null },
     document_proofs: { type: [Schema.Types.Mixed], default: [] },

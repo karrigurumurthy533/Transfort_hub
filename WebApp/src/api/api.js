@@ -48,6 +48,12 @@ export async function listProjectManagersApi() {
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
 
+export async function getProjectManagerProfileApi(projectManagerId) {
+  const response = await axiosInstance.get(`/admin/getProjectManagerProfile/${encodeURIComponent(projectManagerId)}`);
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
 export async function registerVehicleApi(payload) {
   const response = await axiosInstance.post('/admin/registerVehicle', payload, {
     headers: { 'Content-Type': 'multipart/form-data' },
@@ -92,6 +98,12 @@ export async function applyForLeaveApi(payload) {
 
 export async function listLeavesApi() {
   const response = await axiosInstance.get('/driver/listLeaves');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function listTeamAttendanceApi(params = {}) {
+  const response = await axiosInstance.get('/attendance/list', { params });
   const body = response.data;
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
@@ -163,6 +175,12 @@ export async function getAllOrdersApi({ page = 1, limit = 20, search = '', statu
 
 export async function getOrderDetailsApi(orderId) {
   const response = await axiosInstance.get(`/orders/getOrder/${encodeURIComponent(orderId)}`, { timeout: 30000 });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function getOrderOperationsReportApi({ from, to }) {
+  const response = await axiosInstance.get('/reports/orders', { params: { from, to }, timeout: 30000 });
   const body = response.data;
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }

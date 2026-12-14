@@ -97,6 +97,7 @@ export function Sidebar() {
         {isAdmin ? (
           <>
             <NavLink className="nav-item" to="/vehicles"><Icon name="documents" />Vehicles</NavLink>
+            <NavLink className="nav-item" to="/attendances"><Icon name="attendance" />Attendances</NavLink>
             <button className="nav-item nav-group-toggle" type="button" aria-expanded={usersOpen} onClick={() => setUsersOpen((open) => !open)}><Icon name="users" /> Users <span className="nav-chevron">{usersOpen ? "−" : "+"}</span></button>
             {usersOpen && <div className="nav-submenu">{userLinks.map(([label, path]) => <NavLink className="nav-item nav-subitem" to={`/users/${path}`} key={path}>{label}</NavLink>)}</div>}
             <NavLink className="nav-item" to="/services"><Icon name="services" />Services</NavLink>
@@ -114,6 +115,10 @@ export function Sidebar() {
             <NavLink className="nav-item" to="/leaves">
               <Icon name="leaves" />
               Leaves
+            </NavLink>
+            <NavLink className="nav-item" to="/attendances">
+              <Icon name="attendance" />
+              Attendances
             </NavLink>
             <NavLink className="nav-item" to="/documents">
               <Icon name="documents" />

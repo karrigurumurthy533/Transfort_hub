@@ -28,6 +28,8 @@ import { OrderManagement } from "../pages/OrderManagement";
 import { AssignOrder } from "../pages/AssignOrder";
 import { OrderDetailsPage } from "../pages/OrderDetailsPage";
 import { VehicleManagement } from "../pages/VehicleManagement";
+import { AttendanceManagement } from "../pages/AttendanceManagement";
+import { OrderReports } from "../pages/OrderReports";
 import type { RootState } from "../store/store";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -63,6 +65,11 @@ function RequireUnitManager({ children }: { children: ReactNode }) {
   ) : (
     <Navigate to="/" replace />
   );
+}
+
+function RequireOperationsManager({ children }: { children: ReactNode }) {
+  const role = useSelector((state: RootState) => state.auth.user?.role);
+  return ["admin", "project_manager", "unit_manager"].includes(role || "") ? <>{children}</> : <Navigate to="/" replace />;
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
@@ -110,6 +117,8 @@ export function AppRoutes() {
         >
           <Route index element={<Dashboard />} />
           <Route path="vehicles" element={<RequireAdmin><VehicleManagement /></RequireAdmin>} />
+          <Route path="attendances" element={<RequireOperationsManager><AttendanceManagement /></RequireOperationsManager>} />
+          <Route path="reports" element={<RequireOperationsManager><OrderReports /></RequireOperationsManager>} />
           <Route
             path="users/project-managers/new"
             element={

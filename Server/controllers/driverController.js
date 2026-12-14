@@ -354,6 +354,17 @@ export const getDriverProfile = asyncHandler(async (req, res) => {
     if (req.authUser.role === 'unit_manager' && !await Driver.exists({ _id: requestedDriverId, assigned_unit_manager_id: req.authUser.id })) {
       throw new ApiError(404, 'Driver not found in your assigned team');
     }
+    if (req.authUser.role === 'project_manager') {
+      const unitManagerIds = await Admin.find({ role: 'unit_manager', created_by: req.authUser.id }).distinct('_id');
+      const withinScope = unitManagerIds.length && await Driver.exists({
+        _id: requestedDriverId,
+        $or: [
+          { assigned_unit_manager_id: { $in: unitManagerIds } },
+          { assigned_unit_id: { $in: unitManagerIds } },
+        ],
+      });
+      if (!withinScope) throw new ApiError(404, 'Driver not found in your assigned units');
+    }
     const profile = await fetchSingleDriverDetails(String(requestedDriverId));
     res.json(profile);
     return;
@@ -361,6 +372,13 @@ export const getDriverProfile = asyncHandler(async (req, res) => {
 
   if (req.authUser.role === 'unit_manager') {
     const drivers = await fetchBasicDriversList({ ...req.query, assigned_unit_manager_id: req.authUser.id });
+    res.json({ drivers });
+    return;
+  }
+
+  if (req.authUser.role === 'project_manager') {
+    const unitManagerIds = await Admin.find({ role: 'unit_manager', created_by: req.authUser.id }).distinct('_id');
+    const drivers = await fetchBasicDriversList({ ...req.query, assigned_unit_manager_ids: unitManagerIds.map(String) });
     res.json({ drivers });
     return;
   }
@@ -377,7 +395,12 @@ export const assignDriverToUnitManager = asyncHandler(async (req, res) => {
 
   const [driver, unitManager] = await Promise.all([
     Driver.findById(driverId),
-    Admin.findOne({ _id: unitManagerId, role: 'unit_manager', status: 'active' }).select('_id full_name user_code role'),
+    Admin.findOne({
+      _id: unitManagerId,
+      role: 'unit_manager',
+      status: 'active',
+      ...(req.authUser.role === 'project_manager' ? { created_by: req.authUser.id } : {}),
+    }).select('_id full_name user_code role'),
   ]);
   if (!driver) throw new ApiError(404, 'Driver not found');
   if (!unitManager) throw new ApiError(404, 'Active Unit Manager not found');

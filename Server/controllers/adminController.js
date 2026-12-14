@@ -192,9 +192,42 @@ export const listProjectManagers = asyncHandler(async (req, res) => {
   })) });
 });
 
+export const getProjectManagerProfile = asyncHandler(async (req, res) => {
+  const { projectManagerId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(projectManagerId)) {
+    throw new ApiError(400, 'projectManagerId must be a valid MongoDB id');
+  }
+  const manager = await Admin.findOne({ _id: projectManagerId, role: 'project_manager' })
+    .select('_id full_name user_code email gender mobile_number full_address status joined_at created_at updated_at')
+    .lean();
+  if (!manager) throw new ApiError(404, 'Project Manager not found');
+  const unitManagerFilter = { role: 'unit_manager', created_by: manager._id };
+  const [unitManagers, unitManagerCount] = await Promise.all([
+    Admin.find(unitManagerFilter)
+      .select('_id full_name user_code email status joined_at')
+      .sort({ full_name: 1 })
+      .lean(),
+    Admin.countDocuments(unitManagerFilter),
+  ]);
+  res.json({
+    project_manager: {
+      id: String(manager._id), full_name: manager.full_name, user_code: manager.user_code,
+      email: manager.email, gender: manager.gender ?? null, mobile_number: manager.mobile_number ?? null,
+      full_address: manager.full_address ?? null, status: manager.status, joined_at: manager.joined_at,
+      created_at: manager.created_at, updated_at: manager.updated_at,
+    },
+    unit_managers: unitManagers.map((unitManager) => ({
+      id: String(unitManager._id), full_name: unitManager.full_name, user_code: unitManager.user_code,
+      email: unitManager.email, status: unitManager.status, joined_at: unitManager.joined_at,
+    })),
+    unit_manager_count: unitManagerCount,
+  });
+});
+
 export const listActiveUnitManagers = asyncHandler(async (req, res) => {
   const query = req.query;
   const filter = { role: 'unit_manager' };
+  if (req.authUser.role === 'project_manager') filter.created_by = req.authUser.id;
   const search = String(query.search ?? '').trim();
   if (search) {
     const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -220,10 +253,20 @@ export const listActiveUnitManagers = asyncHandler(async (req, res) => {
 export const getUnitManagerProfile = asyncHandler(async (req, res) => {
   const { unitManagerId } = req.params;
   if (!mongoose.Types.ObjectId.isValid(unitManagerId)) throw new ApiError(400, 'unitManagerId must be a valid MongoDB id');
-  const unitManager = await Admin.findOne({ _id: unitManagerId, role: 'unit_manager' })
+  const unitManager = await Admin.findOne({
+    _id: unitManagerId,
+    role: 'unit_manager',
+    ...(req.authUser.role === 'project_manager' ? { created_by: req.authUser.id } : {}),
+  })
     .select('_id full_name user_code email gender mobile_number full_address status joined_at created_at updated_at').lean();
   if (!unitManager) throw new ApiError(404, 'Unit Manager not found');
-  const drivers = await fetchBasicDriversList({ assigned_unit_manager_id: unitManagerId, ...req.query });
+  const pageSize = 500;
+  const drivers = [];
+  for (let page = 1; ; page += 1) {
+    const batch = await fetchBasicDriversList({ assigned_unit_manager_id: unitManagerId, page, limit: pageSize });
+    drivers.push(...batch);
+    if (batch.length < pageSize) break;
+  }
   res.json({
     unit_manager: {
       id: String(unitManager._id), full_name: unitManager.full_name, user_code: unitManager.user_code,
@@ -232,6 +275,7 @@ export const getUnitManagerProfile = asyncHandler(async (req, res) => {
       created_at: unitManager.created_at, updated_at: unitManager.updated_at,
     },
     drivers,
+    driver_count: drivers.length,
   });
 });
 

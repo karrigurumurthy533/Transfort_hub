@@ -209,6 +209,21 @@ export async function fetchSingleDriverDetails(driverId) {
 export function buildDriverFilter(query = {}) {
   const filter = {};
 
+  if (query.assigned_unit_manager_ids !== undefined) {
+    const managerIds = (Array.isArray(query.assigned_unit_manager_ids)
+      ? query.assigned_unit_manager_ids
+      : String(query.assigned_unit_manager_ids).split(','))
+      .map((id) => String(id).trim())
+      .filter(Boolean);
+    if (managerIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
+      throw new ApiError(400, 'assigned_unit_manager_ids must contain valid MongoDB ids');
+    }
+    filter.$or = managerIds.length ? [
+      { assigned_unit_manager_id: { $in: managerIds } },
+      { assigned_unit_id: { $in: managerIds } },
+    ] : [{ _id: { $exists: false } }];
+  }
+
   if (query.assigned_unit_manager_id !== undefined && String(query.assigned_unit_manager_id).trim() !== '') {
     const managerId = String(query.assigned_unit_manager_id).trim();
     if (!mongoose.Types.ObjectId.isValid(managerId)) throw new ApiError(400, 'assigned_unit_manager_id must be a valid MongoDB id');
