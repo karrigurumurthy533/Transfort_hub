@@ -30,6 +30,12 @@ export async function listDriversApi() {
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
 
+export async function listVehicleDriversApi() {
+  const response = await axiosInstance.get('/admin/listVehicleDrivers');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
 export async function listUnitManagersApi() {
   const response = await axiosInstance.get('/admin/listUnitManagers');
   const body = response.data;
@@ -40,6 +46,30 @@ export async function listProjectManagersApi() {
   const response = await axiosInstance.get('/admin/listProjectManagers');
   const body = response.data;
   return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function registerVehicleApi(payload) {
+  const response = await axiosInstance.post('/admin/registerVehicle', payload, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function listAdminVehiclesApi() {
+  const response = await axiosInstance.get('/admin/listVehicles');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function assignVehicleApi(vehicleId, driverId) {
+  const response = await axiosInstance.patch(`/admin/assignVehicle/${encodeURIComponent(vehicleId)}`, { driver_id: driverId });
+  return response.data;
+}
+
+export async function returnVehicleApi(vehicleId) {
+  const response = await axiosInstance.patch(`/admin/returnVehicle/${encodeURIComponent(vehicleId)}`);
+  return response.data;
 }
 
 export async function getUnitManagerProfileApi(unitManagerId) {

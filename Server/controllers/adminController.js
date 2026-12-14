@@ -1,11 +1,171 @@
 import mongoose from 'mongoose';
-import { Admin, Driver, Upload } from '../models/index.js';
+import { Admin, Driver, Upload, Vehicle } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
 import { fetchBasicDriversList } from '../utils/driverDetails.js';
+import { cleanupUploadedFiles, deleteCloudinaryAssets, getUploadedFile, uploadBufferToCloudinary, validateUploadedFileSignature } from '../utils/upload.js';
 
 const REVIEW_STATUSES = ['UNDER_REVIEW', 'APPROVED', 'REJECTED', 'NEEDS_CORRECTION'];
+
+export const registerVehicle = asyncHandler(async (req, res) => {
+  const file = getUploadedFile(req, 'vehicle_rc');
+  const uploadedAssets = [];
+  try {
+    const vehicleNumber = String(req.body?.vehicle_number ?? '').trim().toUpperCase().replace(/\s+/g, '');
+    if (vehicleNumber.length < 4 || vehicleNumber.length > 20 || !/^[A-Z0-9-]+$/.test(vehicleNumber)) {
+      throw new ApiError(400, 'vehicle_number must be 4 to 20 alphanumeric/hyphen characters');
+    }
+    const vehicleType = String(req.body?.vehicle_type ?? '').trim();
+    if (vehicleType.length > 60) throw new ApiError(400, 'vehicle_type must be at most 60 characters');
+    const vehicleModel = String(req.body?.vehicle_model ?? '').trim();
+    if (vehicleModel.length > 120) throw new ApiError(400, 'vehicle_model must be at most 120 characters');
+    if (await Vehicle.exists({ vehicle_number: vehicleNumber })) throw new ApiError(409, 'vehicle_number is already registered');
+    await validateUploadedFileSignature(file);
+    const asset = await uploadBufferToCloudinary(file.buffer, file.mimetype, 'transforthub/vehicles/rc');
+    uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
+    const vehicle = await Vehicle.create({
+      vehicle_number: vehicleNumber,
+      vehicle_type: vehicleType || null,
+      vehicle_model: vehicleModel || null,
+      rc_document_url: asset.secure_url,
+      rc_cloudinary_public_id: asset.public_id,
+      rc_file_name: file.originalname.replaceAll('\\', '/').split('/').pop().slice(0, 255),
+      rc_mime_type: file.mimetype,
+      status: 'ACTIVE',
+    });
+    void recordAuditLog({
+      actorUserId: req.authUser.id,
+      actorModel: 'Admin',
+      action: 'ADMIN_VEHICLE_REGISTERED',
+      entityType: 'Vehicle',
+      entityId: vehicle._id,
+      metadata: { vehicle_number: vehicle.vehicle_number, vehicle_model: vehicle.vehicle_model },
+    }).catch((error) => console.error('Vehicle audit log failed:', error));
+    res.status(201).json({
+      message: 'Vehicle registered and ready for assignment',
+      vehicle: {
+        id: String(vehicle._id), driver_id: null, driver_name: null,
+        vehicle_number: vehicle.vehicle_number, vehicle_type: vehicle.vehicle_type, vehicle_model: vehicle.vehicle_model,
+        rc_document_url: vehicle.rc_document_url, rc_file_name: vehicle.rc_file_name,
+        status: vehicle.status, created_at: vehicle.created_at,
+      },
+    });
+  } catch (error) {
+    await deleteCloudinaryAssets(uploadedAssets);
+    await cleanupUploadedFiles([file]);
+    if (error?.code === 11000) throw new ApiError(409, 'vehicle_number is already registered');
+    throw error;
+  }
+});
+
+export const listVehicles = asyncHandler(async (_req, res) => {
+  const vehicles = await Vehicle.find().populate('driver_id', 'full_name user_code kyc_status').sort({ created_at: -1 }).lean();
+  res.json({ vehicles: vehicles.map((vehicle) => ({
+    id: String(vehicle._id), vehicle_number: vehicle.vehicle_number,
+    vehicle_model: vehicle.vehicle_model ?? null, vehicle_type: vehicle.vehicle_type ?? null,
+    rc_document_url: vehicle.rc_document_url, rc_file_name: vehicle.rc_file_name,
+    rc_mime_type: vehicle.rc_mime_type, status: vehicle.status,
+    driver: vehicle.driver_id ? {
+      id: String(vehicle.driver_id._id), full_name: vehicle.driver_id.full_name,
+      user_code: vehicle.driver_id.user_code, kyc_status: vehicle.driver_id.kyc_status,
+    } : null,
+    created_at: vehicle.created_at,
+  })) });
+});
+
+export const listDriversForVehicleAssignment = asyncHandler(async (_req, res) => {
+  const [drivers, assignedDriverIds] = await Promise.all([
+    Driver.find({ status: 'active' })
+    .select('_id user_code full_name email gender mobile_number kyc_status status joined_at')
+    .sort({ full_name: 1 })
+    .lean(),
+    Vehicle.distinct('driver_id', { driver_id: { $ne: null } }),
+  ]);
+  const assignedDriverSet = new Set(assignedDriverIds.map(String));
+  res.json({ drivers: drivers.map((driver) => ({
+    id: String(driver._id), user_code: driver.user_code, full_name: driver.full_name,
+    email: driver.email, gender: driver.gender ?? null, mobile_number: driver.mobile_number ?? null,
+    kyc_status: driver.kyc_status, status: driver.status, joined_at: driver.joined_at,
+    has_assigned_vehicle: assignedDriverSet.has(String(driver._id)),
+  })) });
+});
+
+export const assignVehicleToDriver = asyncHandler(async (req, res) => {
+  const { vehicleId } = req.params;
+  const driverId = String(req.body?.driver_id ?? '').trim();
+  if (!mongoose.Types.ObjectId.isValid(vehicleId)) throw new ApiError(400, 'vehicleId must be a valid MongoDB id');
+  if (!mongoose.Types.ObjectId.isValid(driverId)) throw new ApiError(400, 'driver_id must be a valid driver id');
+  const [vehicle, driver] = await Promise.all([
+    Vehicle.findById(vehicleId),
+    Driver.findOne({ _id: driverId, status: 'active' }),
+  ]);
+  if (!vehicle) throw new ApiError(404, 'Vehicle not found');
+  if (vehicle.driver_id) throw new ApiError(409, 'Vehicle is already assigned to a driver');
+  if (!driver) throw new ApiError(404, 'Active driver not found');
+  if (driver.kyc_status !== 'APPROVED') throw new ApiError(409, 'Driver KYC must be approved before assignment');
+
+  const verifiedDocuments = await Upload.find({
+    user_id: driver._id,
+    verification_status: 'APPROVED',
+    document_type: { $in: ['driving_license', 'aadhaar', 'pan'] },
+  }).distinct('document_type');
+  if (!verifiedDocuments.includes('driving_license') || !verifiedDocuments.some((type) => ['aadhaar', 'pan'].includes(type))) {
+    throw new ApiError(409, 'Driver must have an approved Driving License and ID proof before vehicle assignment');
+  }
+  if (await Vehicle.exists({ driver_id: driver._id })) throw new ApiError(409, 'Driver already has an assigned vehicle');
+
+  vehicle.driver_id = driver._id;
+  try {
+    await vehicle.save();
+  } catch (error) {
+    if (error?.code === 11000) throw new ApiError(409, 'Driver already has an assigned vehicle');
+    throw error;
+  }
+  driver.registration_step = 'VEHICLE_REGISTERED';
+  await driver.save();
+  void recordAuditLog({
+    actorUserId: req.authUser.id,
+    actorModel: 'Admin',
+    action: 'ADMIN_VEHICLE_ASSIGNED',
+    entityType: 'Vehicle',
+    entityId: vehicle._id,
+    metadata: { driver_id: String(driver._id), driver_name: driver.full_name, vehicle_number: vehicle.vehicle_number },
+  }).catch((error) => console.error('Vehicle assignment audit log failed:', error));
+  res.json({
+    message: 'Vehicle assigned to driver successfully',
+    vehicle: {
+      id: String(vehicle._id), driver_id: String(driver._id), driver_name: driver.full_name,
+      vehicle_number: vehicle.vehicle_number, vehicle_model: vehicle.vehicle_model,
+      vehicle_type: vehicle.vehicle_type, rc_document_url: vehicle.rc_document_url,
+      rc_file_name: vehicle.rc_file_name, status: vehicle.status,
+    },
+  });
+});
+
+export const returnVehicleFromDriver = asyncHandler(async (req, res) => {
+  const { vehicleId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(vehicleId)) throw new ApiError(400, 'vehicleId must be a valid MongoDB id');
+  const previousVehicle = await Vehicle.findOneAndUpdate(
+    { _id: vehicleId, driver_id: { $ne: null } },
+    { $set: { driver_id: null } },
+    { new: false },
+  );
+  if (!previousVehicle) {
+    if (!await Vehicle.exists({ _id: vehicleId })) throw new ApiError(404, 'Vehicle not found');
+    throw new ApiError(409, 'Vehicle is already unassigned');
+  }
+  const driver = await Driver.findById(previousVehicle.driver_id).select('full_name');
+  void recordAuditLog({
+    actorUserId: req.authUser.id,
+    actorModel: 'Admin',
+    action: 'ADMIN_VEHICLE_RETURNED',
+    entityType: 'Vehicle',
+    entityId: previousVehicle._id,
+    metadata: { driver_id: String(previousVehicle.driver_id), driver_name: driver?.full_name, vehicle_number: previousVehicle.vehicle_number },
+  }).catch((error) => console.error('Vehicle return audit log failed:', error));
+  res.json({ message: 'Vehicle returned and made available for reassignment', vehicle_id: String(previousVehicle._id), driver_id: String(previousVehicle.driver_id) });
+});
 
 export const listProjectManagers = asyncHandler(async (req, res) => {
   const query = req.query;
@@ -98,6 +258,18 @@ export const reviewDriverKyc = asyncHandler(async (req, res) => {
   const driver = await Driver.findById(driverId);
   if (!driver) {
     throw new ApiError(404, 'Driver not found');
+  }
+
+  if (status === 'APPROVED') {
+    const approvedDocuments = await Upload.find({
+      user_id: driver._id,
+      verification_status: 'APPROVED',
+      document_type: { $in: ['aadhaar', 'pan', 'driving_license'] },
+    }).distinct('document_type');
+    const missingDocuments = ['aadhaar', 'pan', 'driving_license'].filter((type) => !approvedDocuments.includes(type));
+    if (missingDocuments.length) {
+      throw new ApiError(409, `Verify Aadhaar, PAN and Driving License before approving driver KYC. Pending: ${missingDocuments.join(', ')}`);
+    }
   }
 
   const now = new Date();

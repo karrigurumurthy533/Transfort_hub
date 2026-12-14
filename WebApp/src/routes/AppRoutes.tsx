@@ -27,6 +27,7 @@ import { LeavesPage } from "../pages/LeavesPage";
 import { OrderManagement } from "../pages/OrderManagement";
 import { AssignOrder } from "../pages/AssignOrder";
 import { OrderDetailsPage } from "../pages/OrderDetailsPage";
+import { VehicleManagement } from "../pages/VehicleManagement";
 import type { RootState } from "../store/store";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -108,6 +109,7 @@ export function AppRoutes() {
           }
         >
           <Route index element={<Dashboard />} />
+          <Route path="vehicles" element={<RequireAdmin><VehicleManagement /></RequireAdmin>} />
           <Route
             path="users/project-managers/new"
             element={

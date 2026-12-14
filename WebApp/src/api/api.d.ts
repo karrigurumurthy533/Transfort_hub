@@ -69,6 +69,7 @@ export interface DriverListRecord {
   mobile_number: string | null;
   kyc_status: string;
   status: string;
+  has_assigned_vehicle?: boolean;
   joined_at: string;
   assigned_unit_manager_id?: string | null;
   assigned_unit_manager_name?: string | null;
@@ -131,6 +132,22 @@ export interface UnitManagerProfileResponse {
 }
 export function listUnitManagersApi(): Promise<{ unit_managers: UnitManagerRecord[] }>;
 export function listProjectManagersApi(): Promise<{ project_managers: UnitManagerRecord[] }>;
+export interface AdminVehicleRecord {
+  id: string;
+  vehicle_number: string;
+  vehicle_model: string | null;
+  vehicle_type: string | null;
+  rc_document_url: string;
+  rc_file_name: string | null;
+  rc_mime_type: string | null;
+  status: string;
+  driver: { id: string; full_name: string; user_code: string; kyc_status: string } | null;
+  created_at: string;
+}
+export function registerVehicleApi(payload: FormData): Promise<{ message: string; vehicle: AdminVehicleRecord }>;
+export function listAdminVehiclesApi(): Promise<{ vehicles: AdminVehicleRecord[] }>;
+export function assignVehicleApi(vehicleId: string, driverId: string): Promise<{ message: string; vehicle: AdminVehicleRecord }>;
+export function returnVehicleApi(vehicleId: string): Promise<{ message: string; vehicle_id: string; driver_id: string }>;
 export function getUnitManagerProfileApi(unitManagerId: string): Promise<UnitManagerProfileResponse>;
 export function assignDriverToUnitManagerApi(driverId: string, unitManagerId: string): Promise<{ message: string; assigned_unit_manager?: { id: string; full_name: string; user_code: string } }>;
 export interface ApplyLeavePayload {
@@ -217,6 +234,7 @@ export function createUnitManagerApi(payload: UnitManagerPayload): Promise<Creat
 export function createServiceApi(payload: ServicePayload): Promise<{ service: ServiceRecord }>;
 export function listServicesApi(): Promise<{ services: ServiceRecord[] }>;
 export function listDriversApi(): Promise<{ drivers: DriverListRecord[] }>;
+export function listVehicleDriversApi(): Promise<{ drivers: DriverListRecord[] }>;
 export function extractOrderDocumentApi(file: File): Promise<ExtractOrderDocumentResponse>;
 export function approveOrderImportApi(importId: string, orders: ExtractedOrderRecord[], assignedDriverId: string): Promise<{ message: string; import: ExtractOrderDocumentResponse['import'] }>;
 export function applyForLeaveApi(payload: ApplyLeavePayload): Promise<AppliedLeaveResponse>;

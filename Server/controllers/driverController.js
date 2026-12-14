@@ -239,6 +239,7 @@ export const registerDriver = asyncHandler(async (req, res) => {
     const photo = req.files?.profile_photo?.[0] || null;
     const aadhaar = getUploadedFile(req, 'aadhaar');
     const pan = getUploadedFile(req, 'pan');
+    const drivingLicense = getUploadedFile(req, 'driving_license');
 
     if (photo && photo.mimetype === 'application/pdf') {
       throw new ApiError(400, 'profile_photo must be a JPG or PNG image');
@@ -270,6 +271,7 @@ export const registerDriver = asyncHandler(async (req, res) => {
       ...(photo ? [{ file: photo, document_type: 'profile_photo' }] : []),
       { file: aadhaar, document_type: 'aadhaar' },
       { file: pan, document_type: 'pan' },
+      { file: drivingLicense, document_type: 'driving_license' },
     ];
 
     createdDriverId = driver._id;
@@ -400,106 +402,7 @@ export const assignDriverToUnitManager = asyncHandler(async (req, res) => {
 });
 
 export const registerDriverVehicle = asyncHandler(async (req, res) => {
-  const files = getUploadedFiles(req);
-  const uploadedAssets = [];
-
-  try {
-    const user = await Driver.findById(req.authUser.id);
-    if (!user) {
-      throw new ApiError(404, 'Driver account not found');
-    }
-    if (!['PENDING', 'APPROVED'].includes(user.kyc_status)) {
-      throw new ApiError(403, 'Vehicle details can be submitted while KYC is pending or after it is approved');
-    }
-
-    const body = req.body || {};
-    const vehicleNumber = requiredString(body.vehicle_number, 'vehicle_number')
-      .toUpperCase()
-      .replace(/\s+/g, '');
-    if (vehicleNumber.length < 4 || vehicleNumber.length > 20 || !/^[A-Z0-9-]+$/.test(vehicleNumber)) {
-      throw new ApiError(
-        400,
-        'vehicle_number must be 4 to 20 alphanumeric/hyphen characters',
-      );
-    }
-
-    let vehicleType = null;
-    if (body.vehicle_type !== undefined && body.vehicle_type !== '') {
-      vehicleType = requiredString(body.vehicle_type, 'vehicle_type');
-      if (vehicleType.length > 60) {
-        throw new ApiError(400, 'vehicle_type must be at most 60 characters');
-      }
-    }
-
-    const vehicleRc = getUploadedFile(req, 'vehicle_rc');
-    // Run the file check and current-vehicle lookup together before the remote upload.
-    const [, existingVehicle] = await Promise.all([
-      validateUploadedFileSignature(vehicleRc),
-      Vehicle.findOne({ driver_id: user._id }).lean(),
-    ]);
-
-    const asset = await uploadBufferToCloudinary(
-      vehicleRc.buffer,
-      vehicleRc.mimetype,
-      'transforthub/vehicles/rc',
-      `vehicle-rc-${user._id}-${Date.now()}`,
-    );
-    uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
-
-    const oldAsset = existingVehicle?.rc_cloudinary_public_id
-      ? [
-        {
-          public_id: existingVehicle.rc_cloudinary_public_id,
-          resource_type: existingVehicle.rc_mime_type === 'application/pdf' ? 'raw' : 'image',
-        },
-      ]
-      : [];
-
-    const vehicle = await Vehicle.findOneAndUpdate(
-      { driver_id: user._id },
-      {
-        $set: {
-          driver_id: user._id,
-          vehicle_number: vehicleNumber,
-          ...(vehicleType !== null ? { vehicle_type: vehicleType } : {}),
-          rc_document_url: asset.secure_url,
-          rc_cloudinary_public_id: asset.public_id,
-          rc_file_name: path.basename(vehicleRc.originalname.replaceAll('\\', '/')),
-          rc_mime_type: vehicleRc.mimetype,
-          status: 'ACTIVE',
-        },
-      },
-      { upsert: true, returnDocument: 'after', runValidators: true },
-    );
-
-    user.registration_step = 'VEHICLE_REGISTERED';
-    await user.save();
-
-    void deleteCloudinaryAssets(oldAsset);
-    void recordAuditLog({
-      actorUserId: user._id,
-      actorModel: 'Driver',
-      action: existingVehicle ? 'DRIVER_VEHICLE_UPDATED' : 'DRIVER_VEHICLE_REGISTERED',
-      entityType: 'Vehicle',
-      entityId: vehicle._id,
-      metadata: {
-        vehicle_number: vehicle.vehicle_number,
-        vehicle_type: vehicle.vehicle_type,
-      },
-    }).catch((error) => console.error('Vehicle audit log failed:', error));
-
-    res.status(existingVehicle ? 200 : 201).json({
-      message: 'Vehicle registration completed successfully.',
-      vehicle: vehicleView(vehicle),
-    });
-  } catch (error) {
-    await deleteCloudinaryAssets(uploadedAssets);
-    await cleanupUploadedFiles(files);
-    if (error?.code === 11000) {
-      throw new ApiError(409, 'vehicle_number is already registered');
-    }
-    throw error;
-  }
+  throw new ApiError(403, 'Vehicle registration is managed by an administrator');
 });
 
 export const getDriverVehicle = asyncHandler(async (req, res) => {

@@ -17,7 +17,7 @@ const UPLOAD_PROJECTION =
   'user_id document_type file_name mime_type storage_path verification_status rejection_reason verified_at created_at updated_at';
 
 const VEHICLE_PROJECTION =
-  'driver_id vehicle_number vehicle_type rc_document_url rc_file_name rc_mime_type status created_at updated_at';
+  'driver_id vehicle_number vehicle_type vehicle_model rc_document_url rc_file_name rc_mime_type status created_at updated_at';
 
 export function currentIndiaDate() {
   return new Intl.DateTimeFormat('en-CA', {
@@ -89,9 +89,10 @@ export function documentView(doc) {
 export function vehicleView(vehicle) {
   return {
     id: String(vehicle._id),
-    driver_id: String(vehicle.driver_id),
+    driver_id: vehicle.driver_id ? String(vehicle.driver_id) : null,
     vehicle_number: vehicle.vehicle_number,
     vehicle_type: vehicle.vehicle_type ?? null,
+    vehicle_model: vehicle.vehicle_model ?? null,
     rc_document_url: vehicle.rc_document_url,
     rc_file_name: vehicle.rc_file_name ?? null,
     rc_mime_type: vehicle.rc_mime_type ?? null,
