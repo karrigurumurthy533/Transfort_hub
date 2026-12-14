@@ -17,6 +17,7 @@ export interface SignInResponse {
   token_type: 'Bearer';
   access_token: string;
   expires_at: string;
+  is_first_login?: boolean;
   user: AuthUser;
 }
 
@@ -129,6 +130,7 @@ export interface UnitManagerProfileResponse {
   drivers: DriverListRecord[];
 }
 export function listUnitManagersApi(): Promise<{ unit_managers: UnitManagerRecord[] }>;
+export function listProjectManagersApi(): Promise<{ project_managers: UnitManagerRecord[] }>;
 export function getUnitManagerProfileApi(unitManagerId: string): Promise<UnitManagerProfileResponse>;
 export function assignDriverToUnitManagerApi(driverId: string, unitManagerId: string): Promise<{ message: string; assigned_unit_manager?: { id: string; full_name: string; user_code: string } }>;
 export interface ApplyLeavePayload {

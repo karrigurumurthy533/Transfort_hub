@@ -7,6 +7,31 @@ import { fetchBasicDriversList } from '../utils/driverDetails.js';
 
 const REVIEW_STATUSES = ['UNDER_REVIEW', 'APPROVED', 'REJECTED', 'NEEDS_CORRECTION'];
 
+export const listProjectManagers = asyncHandler(async (req, res) => {
+  const query = req.query;
+  const filter = { role: 'project_manager' };
+  const search = String(query.search ?? '').trim();
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$or = ['full_name', 'user_code', 'email'].map((field) => ({ [field]: { $regex: escaped, $options: 'i' } }));
+  }
+  const sortFields = { full_name: 'full_name', user_code: 'user_code', joined_at: 'joined_at', status: 'status' };
+  const sortField = sortFields[String(query.sortBy || 'full_name')] || 'full_name';
+  const direction = String(query.sortOrder || 'asc').toLowerCase() === 'desc' ? -1 : 1;
+  const hasPagination = query.page !== undefined || query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const parsedLimit = Number.parseInt(query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
+  let projectManagerQuery = Admin.find(filter).select('_id full_name user_code email status joined_at')
+    .sort({ [sortField]: direction, _id: direction });
+  if (hasPagination) projectManagerQuery = projectManagerQuery.skip((page - 1) * limit).limit(limit);
+  const projectManagers = await projectManagerQuery.lean();
+  res.json({ project_managers: projectManagers.map((manager) => ({
+    id: String(manager._id), full_name: manager.full_name, user_code: manager.user_code, email: manager.email,
+    status: manager.status, joined_at: manager.joined_at,
+  })) });
+});
+
 export const listActiveUnitManagers = asyncHandler(async (req, res) => {
   const query = req.query;
   const filter = { role: 'unit_manager' };

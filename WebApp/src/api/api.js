@@ -15,7 +15,7 @@ export async function signOutApi(accessToken) {
 }
 
 export async function createProjectManagerApi(payload) {
-  const response = await axiosInstance.post('/user/project-managers', payload, { timeout: 30000 });
+  const response = await axiosInstance.post('/user/createProjectManagers', payload, { timeout: 30000 });
   return response.data;
 }
 
@@ -31,13 +31,19 @@ export async function listDriversApi() {
 }
 
 export async function listUnitManagersApi() {
-  const response = await axiosInstance.get('/driver/listUnitManagers');
+  const response = await axiosInstance.get('/admin/listUnitManagers');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function listProjectManagersApi() {
+  const response = await axiosInstance.get('/admin/listProjectManagers');
   const body = response.data;
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
 
 export async function getUnitManagerProfileApi(unitManagerId) {
-  const response = await axiosInstance.get(`/driver/getUnitManagerProfile/${encodeURIComponent(unitManagerId)}`);
+  const response = await axiosInstance.get(`/admin/getUnitManagerProfile/${encodeURIComponent(unitManagerId)}`);
   const body = response.data;
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
@@ -92,7 +98,7 @@ export async function createServiceApi(payload) {
   return response.data;
 }
 export async function createUnitManagerApi(payload) {
-  const response = await axiosInstance.post('/user/unit-managers', payload, { timeout: 30000 });
+  const response = await axiosInstance.post('/user/createUnitManagers', payload, { timeout: 30000 });
   return response.data;
 }
 
@@ -132,7 +138,7 @@ export async function getOrderDetailsApi(orderId) {
 }
 
 export async function changePasswordApi(payload) {
-  const response = await axiosInstance.post('/user/change-password', payload);
+  const response = await axiosInstance.post('/user/changePassword', payload);
   return response.data;
 }
 

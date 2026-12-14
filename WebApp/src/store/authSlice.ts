@@ -26,7 +26,7 @@ const initialState: AuthState = {
 };
 
 export const signIn = createAsyncThunk<
-  { accessToken: string; user: AuthUser },
+  { accessToken: string; user: AuthUser; isFirstLogin: boolean },
   SignInCredentials,
   { rejectValue: string }
 >('auth/signIn', async (credentials, { rejectWithValue }) => {
@@ -38,7 +38,7 @@ export const signIn = createAsyncThunk<
     }
     window.localStorage.setItem('transforthub-access-token', response.access_token);
     window.localStorage.setItem('transforthub-user', JSON.stringify(response.user));
-    return { accessToken: response.access_token, user: response.user };
+    return { accessToken: response.access_token, user: { ...response.user, is_first_login: Boolean(response.is_first_login ?? response.user?.is_first_login) }, isFirstLogin: Boolean(response.is_first_login ?? response.user?.is_first_login) };
   } catch (error) {
     if (axios.isAxiosError<{ error?: { message?: string } }>(error)) {
       if (error.response) {

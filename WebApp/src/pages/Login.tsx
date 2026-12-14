@@ -1,6 +1,6 @@
 import React, { useState, type FormEvent } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import type { AppDispatch, RootState } from '../store/store';
 import { signIn } from '../store/authSlice';
@@ -12,12 +12,14 @@ export function Login() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const { status, error } = useSelector((state: RootState) => state.auth);
+  const location = useLocation();
+  const passwordUpdated = Boolean((location.state as { passwordUpdated?: boolean } | null)?.passwordUpdated);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      await dispatch(signIn({ email, password })).unwrap();
-      navigate('/', { replace: true });
+      const response = await dispatch(signIn({ email, password })).unwrap();
+      navigate(response.isFirstLogin ? '/change-password' : '/', { replace: true });
     } catch {
       // Redux stores and displays the API error.
     }
@@ -35,7 +37,7 @@ export function Login() {
           <div className="signin-form-wrap">
             <header className="signin-heading">
               <h1>Sign In</h1>
-              <p>Your journey to better logistics begins here</p>
+              <p>{passwordUpdated ? 'Password set. Sign in with your new password to continue.' : 'Your journey to better logistics begins here'}</p>
             </header>
             <form className="signin-form" onSubmit={handleSubmit}>
               <label htmlFor="signin-email">Email</label>

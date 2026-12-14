@@ -31,7 +31,9 @@ import type { RootState } from "../store/store";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const token = useSelector((state: RootState) => state.auth.accessToken);
+  const isFirstLogin = Boolean(useSelector((state: RootState) => state.auth.user?.is_first_login));
   const location = useLocation();
+  if (token && isFirstLogin && location.pathname !== '/change-password') return <Navigate to="/change-password" replace />;
   return token ? (
     <>{children}</>
   ) : (
@@ -91,6 +93,14 @@ export function AppRoutes() {
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="reset-password" element={<ResetPassword />} />
         <Route
+          path="change-password"
+          element={
+            <RequireAuth>
+              <ChangePassword />
+            </RequireAuth>
+          }
+        />
+        <Route
           element={
             <RequireAuth>
               <MainLayout />
@@ -132,7 +142,6 @@ export function AppRoutes() {
             }
           />
           <Route path="profile" element={<Profile />} />
-          <Route path="change-password" element={<ChangePassword />} />
           <Route path="leaves" element={<LeavesPage />} />
           <Route path="leaves/new" element={<CreateLeave />} />
           <Route

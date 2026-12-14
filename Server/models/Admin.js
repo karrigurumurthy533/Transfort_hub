@@ -8,6 +8,7 @@ const adminSchema = new Schema(
     full_name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password_hash: { type: String, default: null },
+    is_first_login: { type: Boolean, default: false },
     gender: { type: String, default: null },
     role: {
       type: String,

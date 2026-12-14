@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   getUnitManagerProfile,
+  listProjectManagers,
   listActiveUnitManagers,
   reviewDriverDocument,
   reviewDriverKyc,
@@ -15,6 +16,7 @@ adminRoutes.patch('/reviewDriverDocument/:driverId/:documentId', reviewDriverDoc
 adminRoutes.patch('/reviewDriverKyc/:driverId/kyc', reviewDriverKyc);
 adminRoutes.patch('/reviewDriverKyc/:driverId', reviewDriverKyc);
 adminRoutes.get('/listUnitManagers', listActiveUnitManagers);
+adminRoutes.get('/listProjectManagers', authorizeRoles('admin'), listProjectManagers);
 adminRoutes.get('/getUnitManagerProfile/:unitManagerId', getUnitManagerProfile);
 
 export default adminRoutes;
