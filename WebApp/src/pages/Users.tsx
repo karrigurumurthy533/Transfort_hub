@@ -4,9 +4,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { DataTablePage } from './DataTablePage';
 import { DriverProfilePage } from './DriverProfilePage';
 import { UnitManagerProfilePage } from './UnitManagerProfilePage';
+import { ProjectManagerProfilePage } from './ProjectManagerProfilePage';
 import { SmallCenterLoader } from '../components/SmallCenterLoader';
 import type { RootState } from '../store/store';
-import { assignDriverToUnitManagerApi, listDriversApi, listUnitManagersApi } from '../api/api.js';
+import { assignDriverToUnitManagerApi, listDriversApi, listProjectManagersApi, listUnitManagersApi } from '../api/api.js';
 import type { DriverListRecord, UnitManagerRecord } from '../api/api.js';
 
 const adminRows = [
@@ -15,10 +16,6 @@ const adminRows = [
   ['Priya Sharma', 'Staff', 'Nov 23, 2025', 'Pending'],
   ['Arun Kumar', 'Delivery Agent', 'Nov 22, 2025', 'Active'],
   ['Meena Patel', 'Customer', 'Nov 20, 2025', 'Active'],
-];
-const projectManagerRows = [
-  ['Ravi Kumar', 'Project Manager', 'Nov 24, 2025', 'Active'],
-  ['Suresh Reddy', 'Project Manager', 'Nov 23, 2025', 'Active'],
 ];
 export function Users() {
   const role = useSelector((state: RootState) => state.auth.user?.role);
@@ -30,12 +27,16 @@ export function Users() {
   const isUnitManagerTable = adminPath === '/users/unit-managers';
   const selectedDriverId = adminPath.match(/^\/users\/delivery-agents\/([^/]+)$/)?.[1];
   const selectedUnitManagerId = adminPath.match(/^\/users\/unit-managers\/([^/]+)$/)?.[1];
+  const selectedProjectManagerId = adminPath.match(/^\/users\/project-managers\/([^/]+)$/)?.[1];
   const [drivers, setDrivers] = useState<DriverListRecord[]>([]);
   const [driversLoading, setDriversLoading] = useState(false);
   const [driversError, setDriversError] = useState('');
   const [unitManagers, setUnitManagers] = useState<UnitManagerRecord[]>([]);
   const [unitManagersLoading, setUnitManagersLoading] = useState(false);
   const [unitManagersError, setUnitManagersError] = useState('');
+  const [projectManagers, setProjectManagers] = useState<UnitManagerRecord[]>([]);
+  const [projectManagersLoading, setProjectManagersLoading] = useState(false);
+  const [projectManagersError, setProjectManagersError] = useState('');
   const [assigningDriver, setAssigningDriver] = useState<DriverListRecord | null>(null);
   const [selectedManagerId, setSelectedManagerId] = useState('');
   const [assignError, setAssignError] = useState('');
@@ -58,6 +59,18 @@ export function Users() {
       .finally(() => { if (active) setUnitManagersLoading(false); });
     return () => { active = false; };
   }, [isDriverTable, isUnitManagerTable, role]);
+
+  useEffect(() => {
+    if (!isAdmin || adminPath !== '/users/project-managers') return;
+    let active = true;
+    setProjectManagersLoading(true);
+    setProjectManagersError('');
+    listProjectManagersApi()
+      .then((response) => { if (active) setProjectManagers(response.project_managers ?? []); })
+      .catch((error: unknown) => { if (active) setProjectManagersError(error instanceof Error ? error.message : 'Could not load Project Managers.'); })
+      .finally(() => { if (active) setProjectManagersLoading(false); });
+    return () => { active = false; };
+  }, [isAdmin, adminPath]);
 
   async function assignDriver() {
     if (!assigningDriver?.id || !selectedManagerId) return;
@@ -95,7 +108,9 @@ export function Users() {
   }, [isDriverTable]);
 
   if (selectedDriverId) return <DriverProfilePage driverId={selectedDriverId} />;
+  if (selectedProjectManagerId && isAdmin) return <ProjectManagerProfilePage projectManagerId={selectedProjectManagerId} />;
   if (selectedUnitManagerId) return <UnitManagerProfilePage unitManagerId={selectedUnitManagerId} />;
+  if (isAdmin && adminPath === '/users/project-managers' && projectManagersLoading) return <SmallCenterLoader label="Loading Project Managers..." />;
   if (isUnitManagerTable && unitManagersLoading) return <SmallCenterLoader label="Loading Unit Managers…" />;
   if (isDriverTable && driversLoading) return <SmallCenterLoader label="Loading drivers..." />;
 
@@ -131,11 +146,17 @@ export function Users() {
     </>;
   }
   if (isAdmin && adminPath === '/users/project-managers') {
-    return <DataTablePage title="Project Managers" description="Manage project managers." summaries={[
-      { label: 'Project Managers', value: '18', change: 'Across projects', tone: 'blue' },
-      { label: 'Active', value: '16', change: 'Currently active', tone: 'mint' },
-      { label: 'Pending Reviews', value: '2', change: 'Needs attention', tone: 'amber' },
-    ]} columns={['Name', 'Role', 'Joined On', 'Status']} rows={projectManagerRows} addHref="/users/project-managers/new" />;
+    return <>
+      {projectManagersError && <p role="alert" className="form-error">{projectManagersError}</p>}
+      <DataTablePage title="Project Managers" description="Manage project managers." summaries={[
+        { label: 'Project Managers', value: String(projectManagers.length), change: 'Registered project managers', tone: 'blue' },
+        { label: 'Active', value: String(projectManagers.filter((manager) => manager.status === 'active').length), change: 'Currently active', tone: 'mint' },
+        { label: 'Inactive', value: String(projectManagers.filter((manager) => manager.status === 'inactive').length), change: 'Inactive accounts', tone: 'amber' },
+      ]} columns={['Name', 'User Code', 'Role', 'Joined On', 'Status']} rows={projectManagers.map((manager) => [manager.full_name, manager.user_code, 'Project Manager', manager.joined_at ? new Date(manager.joined_at).toLocaleDateString() : '—', manager.status || 'active'])} addHref="/users/project-managers/new" onRowClick={(row) => {
+        const manager = projectManagers.find((item) => item.user_code === row[1]);
+        if (manager?.id) navigate(`/users/project-managers/${manager.id}`);
+      }} />
+    </>;
   }
   if (isAdmin && adminPath === '/users/unit-managers') {
     return <DataTablePage title="Unit Managers" description="Manage unit managers." summaries={[

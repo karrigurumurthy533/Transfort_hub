@@ -60,6 +60,7 @@ export function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const role = useSelector((state: RootState) => state.auth.user?.role);
   const isProjectManager = role === "project_manager";
+  const isAdmin = role === "admin";
   const isUnitManager = role === "unit_manager";
 
   return (
@@ -93,7 +94,15 @@ export function Sidebar() {
           <Icon name="dashboard" />
           Dashboard
         </NavLink>
-        {isProjectManager ? (
+        {isAdmin ? (
+          <>
+            <NavLink className="nav-item" to="/vehicles"><Icon name="documents" />Vehicles</NavLink>
+            <NavLink className="nav-item" to="/attendances"><Icon name="attendance" />Attendances</NavLink>
+            <button className="nav-item nav-group-toggle" type="button" aria-expanded={usersOpen} onClick={() => setUsersOpen((open) => !open)}><Icon name="users" /> Users <span className="nav-chevron">{usersOpen ? "−" : "+"}</span></button>
+            {usersOpen && <div className="nav-submenu">{userLinks.map(([label, path]) => <NavLink className="nav-item nav-subitem" to={`/users/${path}`} key={path}>{label}</NavLink>)}</div>}
+            <NavLink className="nav-item" to="/services"><Icon name="services" />Services</NavLink>
+          </>
+        ) : isProjectManager ? (
           <>
             <NavLink className="nav-item" to="/users/unit-managers">
               <Icon name="users" />
@@ -106,6 +115,10 @@ export function Sidebar() {
             <NavLink className="nav-item" to="/leaves">
               <Icon name="leaves" />
               Leaves
+            </NavLink>
+            <NavLink className="nav-item" to="/attendances">
+              <Icon name="attendance" />
+              Attendances
             </NavLink>
             <NavLink className="nav-item" to="/documents">
               <Icon name="documents" />

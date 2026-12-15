@@ -15,7 +15,7 @@ export async function signOutApi(accessToken) {
 }
 
 export async function createProjectManagerApi(payload) {
-  const response = await axiosInstance.post('/user/project-managers', payload, { timeout: 30000 });
+  const response = await axiosInstance.post('/user/createProjectManagers', payload, { timeout: 30000 });
   return response.data;
 }
 
@@ -30,14 +30,56 @@ export async function listDriversApi() {
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
 
-export async function listUnitManagersApi() {
-  const response = await axiosInstance.get('/driver/listUnitManagers');
+export async function listVehicleDriversApi() {
+  const response = await axiosInstance.get('/admin/listVehicleDrivers');
   const body = response.data;
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
 
+export async function listUnitManagersApi() {
+  const response = await axiosInstance.get('/admin/listUnitManagers');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function listProjectManagersApi() {
+  const response = await axiosInstance.get('/admin/listProjectManagers');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function getProjectManagerProfileApi(projectManagerId) {
+  const response = await axiosInstance.get(`/admin/getProjectManagerProfile/${encodeURIComponent(projectManagerId)}`);
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function registerVehicleApi(payload) {
+  const response = await axiosInstance.post('/admin/registerVehicle', payload, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function listAdminVehiclesApi() {
+  const response = await axiosInstance.get('/admin/listVehicles');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function assignVehicleApi(vehicleId, driverId) {
+  const response = await axiosInstance.patch(`/admin/assignVehicle/${encodeURIComponent(vehicleId)}`, { driver_id: driverId });
+  return response.data;
+}
+
+export async function returnVehicleApi(vehicleId) {
+  const response = await axiosInstance.patch(`/admin/returnVehicle/${encodeURIComponent(vehicleId)}`);
+  return response.data;
+}
+
 export async function getUnitManagerProfileApi(unitManagerId) {
-  const response = await axiosInstance.get(`/driver/getUnitManagerProfile/${encodeURIComponent(unitManagerId)}`);
+  const response = await axiosInstance.get(`/admin/getUnitManagerProfile/${encodeURIComponent(unitManagerId)}`);
   const body = response.data;
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
@@ -56,6 +98,12 @@ export async function applyForLeaveApi(payload) {
 
 export async function listLeavesApi() {
   const response = await axiosInstance.get('/driver/listLeaves');
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
+export async function listTeamAttendanceApi(params = {}) {
+  const response = await axiosInstance.get('/attendance/list', { params });
   const body = response.data;
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
@@ -92,7 +140,7 @@ export async function createServiceApi(payload) {
   return response.data;
 }
 export async function createUnitManagerApi(payload) {
-  const response = await axiosInstance.post('/user/unit-managers', payload, { timeout: 30000 });
+  const response = await axiosInstance.post('/user/createUnitManagers', payload, { timeout: 30000 });
   return response.data;
 }
 
@@ -137,8 +185,14 @@ export async function getOrderDetailsApi(orderId) {
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
 
+export async function getOrderOperationsReportApi({ from, to }) {
+  const response = await axiosInstance.get('/reports/orders', { params: { from, to }, timeout: 30000 });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
 export async function changePasswordApi(payload) {
-  const response = await axiosInstance.post('/user/change-password', payload);
+  const response = await axiosInstance.post('/user/changePassword', payload);
   return response.data;
 }
 

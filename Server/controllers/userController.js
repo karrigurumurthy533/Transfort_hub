@@ -8,6 +8,7 @@ import { sendPasswordResetLink, sendUserCredentials } from '../utils/emailServic
 import {
   deleteCloudinaryAssets,
   hasValidFileSignature,
+  getUploadedFiles,
   uploadBufferToCloudinary,
 } from '../utils/upload.js';
 
@@ -82,6 +83,7 @@ function publicUser(user) {
     role: user.role,
     mobile_number: user.mobile_number ?? null,
     full_address: user.full_address ?? null,
+    is_first_login: user.is_first_login ?? false,
     status: user.status,
     joined_at: user.joined_at,
   };
@@ -159,7 +161,7 @@ export const signUp = asyncHandler(async (req, res) => {
   const fullAddress = optionalString(body.full_address, 'full_address', 2000);
   const requestedUserCode = optionalString(body.user_code, 'user_code', 32);
 
-  const rawDocumentProofs = body.document_proofs ?? [];
+  const rawDocumentProofs = role === 'unit_manager' ? [] : (body.document_proofs ?? []);
   if (!Array.isArray(rawDocumentProofs)) {
     throw new ApiError(400, 'document_proofs must be an array');
   }
@@ -174,8 +176,25 @@ export const signUp = asyncHandler(async (req, res) => {
   const documentProofs = [];
   const TargetModel = modelForRole(role);
   let createdUserId = null;
+  const multipartFiles = getUploadedFiles(req);
 
   try {
+    if (role === 'unit_manager') {
+      if (multipartFiles.length > 2) throw new ApiError(400, 'Upload at most one Aadhaar and one PAN document');
+      for (const file of multipartFiles) {
+        if (!['aadhaar', 'pan'].includes(file.fieldname)) throw new ApiError(400, 'Supported document fields are aadhaar and pan');
+        if (!hasValidFileSignature(file.buffer, file.mimetype)) throw new ApiError(400, `${file.fieldname} file content does not match its file type`);
+        const asset = await uploadBufferToCloudinary(file.buffer, file.mimetype, `transforthub/users/${file.fieldname}`);
+        uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
+        documentProofs.push({
+          document_type: file.fieldname,
+          file_name: file.originalname.replaceAll('\\', '/').split('/').pop().slice(0, 255),
+          mime_type: file.mimetype,
+          url: asset.secure_url,
+          cloudinary_public_id: asset.public_id,
+        });
+      }
+    }
     for (const value of rawDocumentProofs) {
       if (!value || typeof value !== 'object' || Array.isArray(value)) {
         throw new ApiError(400, 'Invalid document proof');
@@ -203,7 +222,7 @@ export const signUp = asyncHandler(async (req, res) => {
       }
 
       const buffer = Buffer.from(match[2], 'base64');
-      if (!buffer.length || buffer.length > 500 * 1024) {
+      if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
         throw new ApiError(413, 'Each document must be 500 KB or smaller');
       }
       if (!hasValidFileSignature(buffer, mimeType)) {
@@ -270,12 +289,14 @@ export const signUp = asyncHandler(async (req, res) => {
       full_name: fullName,
       email,
       password_hash: passwordHash,
+      is_first_login: temporaryCredentials,
       gender,
       role,
       mobile_number: mobileNumber,
       full_address: fullAddress,
       document_proofs: documentProofs,
       status: 'active',
+      created_by: role === 'unit_manager' && creator?.role === 'project_manager' ? creator._id : null,
     });
     createdUserId = user._id;
 
@@ -344,6 +365,7 @@ export const signIn = asyncHandler(async (req, res) => {
     token_type: 'Bearer',
     access_token: token,
     expires_at: expiresAt.toISOString(),
+    is_first_login: Boolean(user.is_first_login),
     user: publicUser(user),
   });
 });
@@ -392,6 +414,7 @@ export const changePassword = asyncHandler(async (req, res) => {
   }
 
   user.password_hash = await createPasswordHash(newPassword);
+  user.is_first_login = false;
   await user.save();
 
   await Session.updateMany(

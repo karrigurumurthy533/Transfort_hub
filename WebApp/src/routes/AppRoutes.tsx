@@ -28,11 +28,16 @@ import { OrderManagement } from "../pages/OrderManagement";
 import { AssignOrder } from "../pages/AssignOrder";
 import { OrderDetailsPage } from "../pages/OrderDetailsPage";
 import { LiveTrackingPage } from "../pages/LiveTrackingPage";
+import { VehicleManagement } from "../pages/VehicleManagement";
+import { AttendanceManagement } from "../pages/AttendanceManagement";
+import { OrderReports } from "../pages/OrderReports";
 import type { RootState } from "../store/store";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const token = useSelector((state: RootState) => state.auth.accessToken);
+  const isFirstLogin = Boolean(useSelector((state: RootState) => state.auth.user?.is_first_login));
   const location = useLocation();
+  if (token && isFirstLogin && location.pathname !== '/change-password') return <Navigate to="/change-password" replace />;
   return token ? (
     <>{children}</>
   ) : (
@@ -61,6 +66,11 @@ function RequireUnitManager({ children }: { children: ReactNode }) {
   ) : (
     <Navigate to="/" replace />
   );
+}
+
+function RequireOperationsManager({ children }: { children: ReactNode }) {
+  const role = useSelector((state: RootState) => state.auth.user?.role);
+  return ["admin", "project_manager", "unit_manager"].includes(role || "") ? <>{children}</> : <Navigate to="/" replace />;
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
@@ -92,6 +102,14 @@ export function AppRoutes() {
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="reset-password" element={<ResetPassword />} />
         <Route
+          path="change-password"
+          element={
+            <RequireAuth>
+              <ChangePassword />
+            </RequireAuth>
+          }
+        />
+        <Route
           element={
             <RequireAuth>
               <MainLayout />
@@ -100,6 +118,9 @@ export function AppRoutes() {
         >
           <Route index element={<Dashboard />} />
           <Route path="tracking" element={<RequireAdmin><LiveTrackingPage /></RequireAdmin>} />
+          <Route path="vehicles" element={<RequireAdmin><VehicleManagement /></RequireAdmin>} />
+          <Route path="attendances" element={<RequireOperationsManager><AttendanceManagement /></RequireOperationsManager>} />
+          <Route path="reports" element={<RequireOperationsManager><OrderReports /></RequireOperationsManager>} />
           <Route
             path="users/project-managers/new"
             element={
@@ -134,7 +155,6 @@ export function AppRoutes() {
             }
           />
           <Route path="profile" element={<Profile />} />
-          <Route path="change-password" element={<ChangePassword />} />
           <Route path="leaves" element={<LeavesPage />} />
           <Route path="leaves/new" element={<CreateLeave />} />
           <Route

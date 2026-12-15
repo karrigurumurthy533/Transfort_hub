@@ -6,10 +6,13 @@ import type { AppDispatch } from '../store/store';
 import { changePasswordApi } from '../api/api.js';
 import { PasswordInput } from '../components/PasswordInput';
 import { clearAuth } from '../store/authSlice';
+import { useSelector } from 'react-redux';
+import type { RootState } from '../store/store';
 
 export function ChangePassword() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
+  const isFirstLogin = Boolean(useSelector((state: RootState) => state.auth.user?.is_first_login));
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -27,7 +30,10 @@ export function ChangePassword() {
     try {
       await changePasswordApi({ current_password: currentPassword, new_password: newPassword });
       dispatch(clearAuth());
-      navigate('/login', { replace: true });
+      navigate('/login', {
+        replace: true,
+        state: { passwordUpdated: true },
+      });
     } catch (requestError) {
       if (axios.isAxiosError<{ error?: { message?: string } }>(requestError)) {
         setError(requestError.response?.data?.error?.message || 'Could not change password. Please try again.');
@@ -40,7 +46,7 @@ export function ChangePassword() {
   }
 
   return <section className="change-password-page">
-    <header className="change-password-heading"><div><span>ACCOUNT SECURITY</span><h2>Change password</h2><p>Choose a new password to secure your account.</p></div><Link to="/profile">Back to profile</Link></header>
+    <header className="change-password-heading"><div><span>ACCOUNT SECURITY</span><h2>{isFirstLogin ? 'Set your password' : 'Change password'}</h2><p>{isFirstLogin ? 'Choose a new password. You’ll sign in again with it before opening your dashboard.' : 'Choose a new password to secure your account.'}</p></div>{!isFirstLogin && <Link to="/profile">Back to profile</Link>}</header>
     <form className="password-security-card change-password-form" onSubmit={handleSubmit}>
       <PasswordInput label="Current password" autoComplete="current-password" value={currentPassword} onChange={setCurrentPassword} />
       <PasswordInput label="New password" autoComplete="new-password" value={newPassword} onChange={setNewPassword} />

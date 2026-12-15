@@ -148,6 +148,19 @@ export const uploadDriverFiles = runMulterMiddleware(
   'Invalid upload. Supported fields: profile_photo, aadhaar, pan, vehicle_rc, driving_license, signature',
 );
 
+export const uploadUnitManagerFiles = runMulterMiddleware(
+  upload.fields([
+    { name: 'aadhaar', maxCount: 1 },
+    { name: 'pan', maxCount: 1 },
+  ]),
+  'Invalid upload. Supported fields: aadhaar, pan',
+);
+
+export const uploadVehicleRegistrationFile = runMulterMiddleware(
+  upload.fields([{ name: 'vehicle_rc', maxCount: 1 }]),
+  'Invalid upload. Supported field: vehicle_rc',
+);
+
 export const uploadRequestAttachment = runMulterMiddleware(
   upload.fields([
     { name: 'photo', maxCount: 1 },

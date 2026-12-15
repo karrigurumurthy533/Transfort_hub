@@ -5,6 +5,8 @@ import serviceRoutes from './routes/serviceRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import trackingRoutes from './routes/trackingRoutes.js';
+import attendanceRoutes from './routes/attendanceRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
 
 const router = Router();
 
@@ -14,5 +16,7 @@ router.use('/driver', driverRoutes);
 router.use('/admin', adminRoutes);
 router.use('/orders', orderRoutes);
 router.use('/tracking', trackingRoutes);
+router.use('/attendance', attendanceRoutes);
+router.use('/reports', reportRoutes);
 
 export default router;
