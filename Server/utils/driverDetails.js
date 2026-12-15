@@ -132,6 +132,7 @@ function buildDriverProfilePayload({
   todayAttendance,
   totalAttendanceDays,
   leaveSummary,
+  unitManager,
 }) {
   const formattedDocuments = uploads.map(documentView);
   const documentsByType = {};
@@ -141,6 +142,12 @@ function buildDriverProfilePayload({
 
   return {
     user: driverUserView(user, documentsByType.profile_photo?.url ?? null),
+    assigned_unit_manager: unitManager ? {
+      id: String(unitManager._id),
+      full_name: unitManager.full_name,
+      user_code: unitManager.user_code,
+      mobile_number: unitManager.mobile_number ?? null,
+    } : null,
     bank_details: formatBankDetails(bank),
     documents_by_type: documentsByType,
     vehicle: vehicle ? vehicleView(vehicle) : null,
@@ -188,6 +195,11 @@ export async function fetchSingleDriverDetails(driverId) {
     throw new ApiError(404, 'Driver account not found');
   }
 
+  const unitManagerId = user.assigned_unit_manager_id ?? user.assigned_unit_id;
+  const unitManager = unitManagerId
+    ? await Admin.findById(unitManagerId).select('_id full_name user_code mobile_number').lean()
+    : null;
+
   const leaveSummary = { total: 0, pending: 0, approved: 0, rejected: 0 };
   for (const row of leaveCounts) {
     if (row._id in leaveSummary) {
@@ -204,6 +216,7 @@ export async function fetchSingleDriverDetails(driverId) {
     todayAttendance,
     totalAttendanceDays,
     leaveSummary,
+    unitManager,
   });
 }
 

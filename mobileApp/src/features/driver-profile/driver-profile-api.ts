@@ -36,6 +36,12 @@ export type DriverProfile = {
     rc_mime_type?: string | null;
     [key: string]: unknown;
   } | null;
+  assigned_unit_manager: {
+    id: string;
+    full_name: string;
+    user_code: string;
+    mobile_number: string | null;
+  } | null;
   documents_by_type: Record<string, DriverProfileDocument | undefined>;
 };
 
