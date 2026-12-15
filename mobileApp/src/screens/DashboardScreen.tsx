@@ -370,8 +370,8 @@ export default function DashboardScreen() {
             <View style={styles.drawerHeader}>
               <View style={styles.drawerBrandRow}>
                 <View style={styles.drawerBrandIdentity}>
-                  <Image source={require('../../assets/images/AppIcon.png')} contentFit="contain" accessibilityLabel="Srirangam Logistics app icon" style={styles.drawerBrandIcon} />
-                  <AppText numberOfLines={1} style={styles.drawerBrandName}>Srirangam Logistics</AppText>
+                  <Image source={require('../../assets/images/AppIcon.png')} contentFit="contain" accessibilityLabel="Srirangam app icon" style={styles.drawerBrandIcon} />
+                  <AppText numberOfLines={1} style={styles.drawerBrandName}>Srirangam</AppText>
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => closeDrawer()} style={styles.drawerClose}>
                   <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={colors.white} size={18} />

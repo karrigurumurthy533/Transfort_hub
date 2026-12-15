@@ -208,8 +208,8 @@ export default function TripsScreen() {
             <View style={{ paddingTop: 58, paddingHorizontal: 16, paddingBottom: 18, backgroundColor: colors.brandRed }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 8 }}>
-                  <Image source={require('../../assets/images/AppIcon.png')} contentFit="contain" accessibilityLabel="Srirangam Logistics app icon" style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.white }} />
-                  <AppText numberOfLines={1} style={{ flexShrink: 1, color: colors.white, fontSize: 14, lineHeight: 18, fontWeight: '800' }}>Srirangam Logistics</AppText>
+                  <Image source={require('../../assets/images/AppIcon.png')} contentFit="contain" accessibilityLabel="Srirangam app icon" style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: colors.white }} />
+                  <AppText numberOfLines={1} style={{ flexShrink: 1, color: colors.white, fontSize: 14, lineHeight: 18, fontWeight: '800' }}>Srirangam</AppText>
                 </View>
                 <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => closeDrawer()} style={{ width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF30' }}>
                   <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={colors.white} size={18} />
