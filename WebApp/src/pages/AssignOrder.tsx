@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { addLocalOrder } from "./OrderManagement";
-import { approveOrderImportApi, extractOrderDocumentApi, listDriversApi } from "../api/api.js";
+import { approveOrderImportApi, createManualOrderApi, extractOrderDocumentApi, listDriversApi } from "../api/api.js";
 import type { DriverListRecord, ExtractedOrderRecord } from "../api/api.js";
+import { AddressLocationPicker, type AddressLocation } from "../components/AddressLocationPicker";
 
 function AssignIcon({
   name,
@@ -80,6 +81,13 @@ function AssignIcon({
   );
 }
 
+function isValidAddressPoint(location: AddressLocation | null): location is AddressLocation {
+  return Boolean(location
+    && Number.isFinite(location.latitude)
+    && Number.isFinite(location.longitude)
+    && /^\d{6}$/.test(location.pincode));
+}
+
 export function AssignOrder() {
   const navigate = useNavigate();
   const documentInputRef = useRef<HTMLInputElement>(null);
@@ -111,7 +119,9 @@ export function AssignOrder() {
     type: "",
     details: "",
     pickup: "",
+    pickupLocation: null as AddressLocation | null,
     destination: "",
+    destinationLocation: null as AddressLocation | null,
     driver: "",
     deliveryDate: "",
   });
@@ -154,7 +164,13 @@ export function AssignOrder() {
           type: "Other",
           details: itemDetails || firstOrder.external_order_id,
           pickup: firstOrder.pickup_location || current.pickup,
+          pickupLocation: firstOrder.pickup_latitude != null && firstOrder.pickup_longitude != null
+            ? { latitude: firstOrder.pickup_latitude, longitude: firstOrder.pickup_longitude, pincode: firstOrder.pickup_pincode || "" }
+            : null,
           destination: firstOrder.drop_location || current.destination,
+          destinationLocation: firstOrder.drop_latitude != null && firstOrder.drop_longitude != null
+            ? { latitude: firstOrder.drop_latitude, longitude: firstOrder.drop_longitude, pincode: firstOrder.drop_pincode || "" }
+            : null,
           deliveryDate: scheduleDate || current.deliveryDate,
         }));
       }
@@ -190,10 +206,22 @@ export function AssignOrder() {
     setExtractError("");
     setDocumentPreview({ url: URL.createObjectURL(file), mimeType: file.type });
   };
-  const update = (key: keyof typeof form, value: string) =>
+  const update = (key: Exclude<keyof typeof form, "pickupLocation" | "destinationLocation">, value: string) =>
+    setForm((current) => ({ ...current, [key]: value }));
+  const updateAddress = (key: "pickup" | "destination", value: string) => setForm((current) => ({
+    ...current,
+    [key]: value,
+    [key === "pickup" ? "pickupLocation" : "destinationLocation"]: null,
+  }));
+  const updateLocation = (key: "pickupLocation" | "destinationLocation", value: AddressLocation | null) =>
     setForm((current) => ({ ...current, [key]: value }));
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!isValidAddressPoint(form.pickupLocation) || !isValidAddressPoint(form.destinationLocation)) {
+      setExtractError("Choose a map result for both locations and confirm each 6-digit pincode.");
+      return;
+    }
+    setExtractError("");
     if (selectedFile && extractedImport) {
       if (!form.driver) {
         setExtractError("Select an approved driver before saving the extracted orders.");
@@ -209,6 +237,12 @@ export function AssignOrder() {
         recipient_phone: form.phone,
         pickup_location: form.pickup,
         drop_location: form.destination,
+        pickup_latitude: form.pickupLocation!.latitude,
+        pickup_longitude: form.pickupLocation!.longitude,
+        pickup_pincode: form.pickupLocation!.pincode,
+        drop_latitude: form.destinationLocation!.latitude,
+        drop_longitude: form.destinationLocation!.longitude,
+        drop_pincode: form.destinationLocation!.pincode,
         scheduled_window: form.deliveryDate || order.scheduled_window || "",
       } : order);
       try {
@@ -235,13 +269,47 @@ export function AssignOrder() {
       }
       return;
     }
-    const id = `TH-${Math.floor(2000 + Math.random() * 8000)}`;
+    setSavingOrder(true);
+    setExtractError("");
+    const id = form.externalOrderId.trim() || `TH-${Date.now()}`;
+    let createdMessage = "Order created successfully";
+    try {
+      const created = await createManualOrderApi({
+        external_order_id: id,
+        unit_id: form.unitId.trim(),
+        recipient_name: form.customer.trim(),
+        recipient_phone: form.phone.trim(),
+        order_type: form.type,
+        details: form.details.trim(),
+        pickup_location: form.pickup.trim(),
+        pickup_latitude: form.pickupLocation.latitude,
+        pickup_longitude: form.pickupLocation.longitude,
+        pickup_pincode: form.pickupLocation.pincode,
+        drop_location: form.destination.trim(),
+        drop_latitude: form.destinationLocation.latitude,
+        drop_longitude: form.destinationLocation.longitude,
+        drop_pincode: form.destinationLocation.pincode,
+        ...(form.driver ? { assigned_driver_id: form.driver } : {}),
+        ...(form.deliveryDate ? { scheduled_window: form.deliveryDate } : {}),
+      });
+      createdMessage = created.message || createdMessage;
+    } catch (error) {
+      setExtractError(error instanceof Error ? error.message : "Could not create the order.");
+      setSavingOrder(false);
+      return;
+    }
     addLocalOrder({
       id,
       customer: form.customer,
       item: `${form.type} · ${form.details}`,
       pickup: form.pickup,
+      pickupLatitude: form.pickupLocation.latitude,
+      pickupLongitude: form.pickupLocation.longitude,
+      pickupPincode: form.pickupLocation.pincode,
       destination: form.destination,
+      destinationLatitude: form.destinationLocation.latitude,
+      destinationLongitude: form.destinationLocation.longitude,
+      destinationPincode: form.destinationLocation.pincode,
       driver: drivers.find((driver) => driver.id === form.driver)?.full_name,
       date: new Date().toLocaleDateString("en-IN", {
         day: "2-digit",
@@ -250,7 +318,8 @@ export function AssignOrder() {
       }),
       status: form.driver ? "Assigned" : "Pending",
     });
-    navigate("/orders", { replace: true, state: { toastMessage: "Order created successfully" } });
+    setSavingOrder(false);
+    navigate("/orders", { replace: true, state: { toastMessage: createdMessage } });
   };
 
   return (
@@ -400,34 +469,18 @@ export function AssignOrder() {
                   onChange={(e) => update("details", e.target.value)}
                 />
               </label>
-              <label className="assign-field">
+              <div className="assign-field">
                 <span>
                   Pickup location <i>Required</i>
                 </span>
-                <div className="assign-input-wrap">
-                  <AssignIcon name="pin" />
-                  <input
-                    required
-                    placeholder="Enter pickup address"
-                    value={form.pickup}
-                    onChange={(e) => update("pickup", e.target.value)}
-                  />
-                </div>
-              </label>
-              <label className="assign-field">
+                <AddressLocationPicker label="Pickup" value={form.pickup} location={form.pickupLocation} onAddressChange={(value) => updateAddress("pickup", value)} onLocationChange={(value) => updateLocation("pickupLocation", value)} />
+              </div>
+              <div className="assign-field">
                 <span>
                   Delivery location <i>Required</i>
                 </span>
-                <div className="assign-input-wrap">
-                  <AssignIcon name="pin" />
-                  <input
-                    required
-                    placeholder="Enter delivery address"
-                    value={form.destination}
-                    onChange={(e) => update("destination", e.target.value)}
-                  />
-                </div>
-              </label>
+                <AddressLocationPicker label="Destination" value={form.destination} location={form.destinationLocation} onAddressChange={(value) => updateAddress("destination", value)} onLocationChange={(value) => updateLocation("destinationLocation", value)} />
+              </div>
               <label className="assign-field">
                 <span>
                   Assign driver after extraction <i>{drivers.length} assigned · {eligibleDrivers.length} eligible</i>

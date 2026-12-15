@@ -28,6 +28,9 @@ export type DriverProfile = {
     upi_id?: string | null;
   } | null;
   vehicle: {
+    vehicle_number?: string | null;
+    vehicle_type?: string | null;
+    status?: string | null;
     rc_document_url?: string | null;
     rc_file_name?: string | null;
     rc_mime_type?: string | null;

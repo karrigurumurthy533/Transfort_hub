@@ -116,6 +116,12 @@ export async function approveOrderImportApi(importId, orders, assignedDriverId) 
   return body?.data && typeof body.data === 'object' ? body.data : body;
 }
 
+export async function createManualOrderApi(payload) {
+  const response = await axiosInstance.post('/orders/createManualOrder', payload, { timeout: 30000 });
+  const body = response.data;
+  return body?.data && typeof body.data === 'object' ? body.data : body;
+}
+
 export async function getAllOrdersApi({ page = 1, limit = 20, search = '', status = '' } = {}) {
   const response = await axiosInstance.get('/orders/getAllOrders', {
     params: { page, limit, ...(search.trim() ? { search: search.trim() } : {}), ...(status ? { status } : {}) },

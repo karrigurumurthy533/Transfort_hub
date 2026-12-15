@@ -43,7 +43,7 @@ function BankDetailsForm() {
     <View style={styles.fieldGroup}><TextField icon={{ ios: 'building.columns.fill', android: 'account_balance', web: 'account_balance' }} label="Bank name *" placeholder="Enter bank name" value={bankName} onChangeText={(value) => { setBankName(value); setErrors((current) => ({ ...current, bankName: undefined })); }} />{errors.bankName ? <AppText style={styles.errorText}>{errors.bankName}</AppText> : null}</View>
     <TextField icon={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }} label="Branch (optional)" placeholder="Enter branch name" onFocus={scrollToEnd} value={branch} onChangeText={setBranch} />
     <AppText variant="caption" muted>Bank details are submitted with your driver registration for payout setup.</AppText>
-    <PrimaryButton title="Register" onPress={register} />
+    <PrimaryButton brand title="Register" onPress={register} />
   </>;
 }
 

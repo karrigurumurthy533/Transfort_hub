@@ -215,6 +215,10 @@ export function Sidebar() {
             </NavLink>
           </>
         )}
+        {!isProjectManager && !isUnitManager ? <NavLink className="nav-item" to="/tracking">
+          <Icon name="orders" />
+          Live Tracking
+        </NavLink> : null}
         <NavLink className="nav-item" to="/reports">
           <Icon name="reports" />
           Reports

@@ -1,5 +1,9 @@
 export const colors = {
   primary: '#4A5D2C',
+  brandRed: '#D91F32',
+  brandRedDark: '#B7192B',
+  brandRedSoft: '#FFDDE3',
+  brandRedPale: '#FFF0F3',
   primaryDark: '#34431F',
   gold: '#9AAB72',
   goldSoft: '#E2E8D5',

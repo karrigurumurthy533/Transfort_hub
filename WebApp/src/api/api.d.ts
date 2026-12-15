@@ -81,6 +81,12 @@ export interface ExtractedOrderRecord {
   recipient_phone: string;
   pickup_location: string;
   drop_location: string;
+  pickup_latitude?: number | null;
+  pickup_longitude?: number | null;
+  drop_latitude?: number | null;
+  drop_longitude?: number | null;
+  pickup_pincode?: string | null;
+  drop_pincode?: string | null;
   items: Array<{ item_code?: string | null; item_name?: string | null; quantity?: number | null }>;
   scheduled_window?: string;
   assigned_driver_id: string | null;
@@ -104,6 +110,12 @@ export interface ApiOrderRecord {
   recipient_phone: string;
   pickup_location: string;
   drop_location: string;
+  pickup_latitude?: number | null;
+  pickup_longitude?: number | null;
+  drop_latitude?: number | null;
+  drop_longitude?: number | null;
+  pickup_pincode?: string | null;
+  drop_pincode?: string | null;
   assigned_driver_id: string | null;
   assigned_driver?: { id: string; full_name: string; user_code: string; mobile_number: string; status: string; kyc_status: string } | null;
   driver_name?: string | null;
@@ -117,7 +129,8 @@ export interface ApiOrderRecord {
 }
 export function getAllOrdersApi(params?: { page?: number; limit?: number; search?: string; status?: string }): Promise<{ page: number; limit: number; total: number; count: number; orders: ApiOrderRecord[] }>;
 export interface OrderDetailsResponse {
-  order: { id: string; import_id: string; external_order_id: string; unit_id: string; items: ApiOrderRecord['items']; pickup_location: string; drop_location: string; scheduled_window: string; status: string; source_file_name: string; approved_at?: string };
+  order: { id: string; import_id: string; external_order_id: string; unit_id: string; items: ApiOrderRecord['items']; pickup_location: string; drop_location: string; pickup_latitude?: number | null; pickup_longitude?: number | null; pickup_pincode?: string | null; drop_latitude?: number | null; drop_longitude?: number | null; drop_pincode?: string | null; tracking_status?: string; scheduled_window: string; status: string; source_file_name: string; approved_at?: string };
+  tracking?: { status: string; location: { latitude: number; longitude: number; heading?: number | null; recorded_at: string } | null; path: Array<{ latitude: number; longitude: number; recorded_at: string }> };
   customer: { full_name: string; mobile_number: string };
   driver: { id: string; user_code: string; full_name: string; email: string; mobile_number: string; gender: string; joined_at: string; status: string; kyc_status: string; profile_photo_url: string | null } | null;
   vehicle: { id: string; vehicle_number: string; vehicle_type: string | null; rc_document_url: string; status: string } | null;
@@ -217,6 +230,24 @@ export function listServicesApi(): Promise<{ services: ServiceRecord[] }>;
 export function listDriversApi(): Promise<{ drivers: DriverListRecord[] }>;
 export function extractOrderDocumentApi(file: File): Promise<ExtractOrderDocumentResponse>;
 export function approveOrderImportApi(importId: string, orders: ExtractedOrderRecord[], assignedDriverId: string): Promise<{ message: string; import: ExtractOrderDocumentResponse['import'] }>;
+export function createManualOrderApi(payload: {
+  external_order_id: string;
+  unit_id: string;
+  recipient_name: string;
+  recipient_phone: string;
+  order_type: string;
+  details: string;
+  pickup_location: string;
+  pickup_latitude: number;
+  pickup_longitude: number;
+  pickup_pincode: string;
+  drop_location: string;
+  drop_latitude: number;
+  drop_longitude: number;
+  drop_pincode: string;
+  assigned_driver_id?: string;
+  scheduled_window?: string;
+}): Promise<{ message: string; order: { _id: string; external_order_id: string } }>;
 export function applyForLeaveApi(payload: ApplyLeavePayload): Promise<AppliedLeaveResponse>;
 export function getDriverProfileApi(driverId: string): Promise<DriverProfileResponse>;
 export function changePasswordApi(payload: { current_password: string; new_password: string }): Promise<{ message: string }>;

@@ -27,6 +27,7 @@ import { LeavesPage } from "../pages/LeavesPage";
 import { OrderManagement } from "../pages/OrderManagement";
 import { AssignOrder } from "../pages/AssignOrder";
 import { OrderDetailsPage } from "../pages/OrderDetailsPage";
+import { LiveTrackingPage } from "../pages/LiveTrackingPage";
 import type { RootState } from "../store/store";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -98,6 +99,7 @@ export function AppRoutes() {
           }
         >
           <Route index element={<Dashboard />} />
+          <Route path="tracking" element={<RequireAdmin><LiveTrackingPage /></RequireAdmin>} />
           <Route
             path="users/project-managers/new"
             element={

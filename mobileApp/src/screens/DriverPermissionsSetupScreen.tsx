@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { useEffect, useState } from 'react';
+import { Alert, Platform, Pressable, View } from 'react-native';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import * as Notifications from 'expo-notifications';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
@@ -14,17 +14,40 @@ import { spacing } from '@/theme/spacing';
 
 type PermissionKey = 'notifications' | 'camera' | 'audio' | 'location';
 type PermissionStatus = 'pending' | 'allowed' | 'denied';
+type PermissionItem = { key: PermissionKey; title: string; detail: string; icon: SymbolViewProps['name'] };
 
-const permissionItems: { key: PermissionKey; title: string; detail: string; icon: { ios: string; android: string; web: string } }[] = [
+const permissionItems: PermissionItem[] = [
   { key: 'notifications', title: 'Notifications', detail: 'Get delivery and account updates.', icon: { ios: 'bell.badge.fill', android: 'notifications', web: 'notifications' } },
   { key: 'camera', title: 'Camera', detail: 'Add pickup and delivery proof photos.', icon: { ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' } },
-  { key: 'audio', title: 'Speaker & microphone', detail: 'Record voice notes and hear audio through your speaker.', icon: { ios: 'mic.fill', android: 'mic', web: 'mic' } },
-  { key: 'location', title: 'Maps & location', detail: 'Show your route and current location.', icon: { ios: 'location.fill', android: 'location_on', web: 'location_on' } },
+  { key: 'audio', title: 'Microphone & speaker', detail: 'Record voice notes; playback uses your speaker.', icon: { ios: 'mic.fill', android: 'mic', web: 'mic' } },
+  { key: 'location', title: 'Maps & location', detail: 'Allow location while using and in the background during active deliveries.', icon: { ios: 'location.fill', android: 'location_on', web: 'location_on' } },
 ];
 
+const initialStatus: Record<PermissionKey, PermissionStatus> = { notifications: 'pending', camera: 'pending', audio: 'pending', location: 'pending' };
+
 export default function DriverPermissionsSetupScreen() {
-  const [permissionStatus, setPermissionStatus] = useState<Record<PermissionKey, PermissionStatus>>({ notifications: 'pending', camera: 'pending', audio: 'pending', location: 'pending' });
+  const [permissionStatus, setPermissionStatus] = useState(initialStatus);
   const [requesting, setRequesting] = useState<PermissionKey | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void Promise.all([
+      Notifications.getPermissionsAsync().then((value) => value.granted).catch(() => false),
+      ImagePicker.getCameraPermissionsAsync().then((value) => value.granted).catch(() => false),
+      AudioModule.getRecordingPermissionsAsync().then((value) => value.granted).catch(() => false),
+      Location.getForegroundPermissionsAsync().then((value) => value.granted).catch(() => false),
+      Location.getBackgroundPermissionsAsync().then((value) => value.granted).catch(() => false),
+    ]).then(([notifications, camera, audio, foregroundLocation, backgroundLocation]) => {
+      if (!mounted) return;
+      setPermissionStatus({
+        notifications: notifications ? 'allowed' : 'pending',
+        camera: camera ? 'allowed' : 'pending',
+        audio: audio ? 'allowed' : 'pending',
+        location: foregroundLocation && (Platform.OS === 'web' || backgroundLocation) ? 'allowed' : 'pending',
+      });
+    });
+    return () => { mounted = false; };
+  }, []);
 
   const requestPermission = async (key: PermissionKey) => {
     setRequesting(key);
@@ -33,7 +56,13 @@ export default function DriverPermissionsSetupScreen() {
       if (key === 'notifications') granted = (await Notifications.requestPermissionsAsync()).granted;
       if (key === 'camera') granted = (await ImagePicker.requestCameraPermissionsAsync()).granted;
       if (key === 'audio') granted = (await AudioModule.requestRecordingPermissionsAsync()).granted;
-      if (key === 'location') granted = (await Location.requestForegroundPermissionsAsync()).granted;
+      if (key === 'location') {
+        const foreground = await Location.requestForegroundPermissionsAsync();
+        if (foreground.granted) {
+          if (Platform.OS === 'web') granted = true;
+          else granted = (await Location.requestBackgroundPermissionsAsync()).granted;
+        }
+      }
       setPermissionStatus((current) => ({ ...current, [key]: granted ? 'allowed' : 'denied' }));
     } catch {
       setPermissionStatus((current) => ({ ...current, [key]: 'denied' }));
@@ -63,15 +92,15 @@ export default function DriverPermissionsSetupScreen() {
                 <AppText variant="label" style={{ color: colors.primaryDark }}>{item.title}</AppText>
                 <AppText variant="caption" muted>{item.detail}</AppText>
               </View>
-              <Pressable accessibilityRole="button" disabled={requesting !== null || allowed} onPress={() => void requestPermission(item.key)} style={{ minWidth: 70, alignItems: 'center', paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: allowed ? colors.goldLight : colors.primary }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Allow " + item.title} disabled={requesting !== null || allowed} onPress={() => void requestPermission(item.key)} style={{ minWidth: 70, alignItems: 'center', paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: allowed ? colors.goldLight : colors.primary }}>
                 <AppText variant="caption" style={{ color: allowed ? colors.primary : colors.white, fontWeight: '700' }}>{requesting === item.key ? '...' : allowed ? 'Allowed' : status === 'denied' ? 'Retry' : 'Allow'}</AppText>
               </Pressable>
             </SurfaceCard>
           );
         })}
-        <AppText variant="caption" muted style={{ textAlign: 'center' }}>You can change these permissions any time in device settings.</AppText>
+        <AppText variant="caption" muted style={{ textAlign: 'center' }}>Speaker playback needs no permission. You can change permissions any time in device settings.</AppText>
         <Pressable accessibilityRole="button" onPress={() => router.replace('/(driver)/select-language')} style={({ pressed }) => ({ minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: pressed ? colors.primaryDark : colors.primary })}>
-          <AppText variant="label" style={{ color: colors.white, fontSize: 16, fontWeight: '700' }}>Next</AppText>
+          <AppText variant="label" style={{ color: colors.white, fontSize: 16, fontWeight: '700' }}>Continue to language</AppText>
         </Pressable>
       </View>
     </AppScreen>

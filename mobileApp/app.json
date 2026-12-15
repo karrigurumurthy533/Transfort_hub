@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": " ",
+    "name": "TransportHub Driver",
     "slug": "mobileApp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/logo.png",
+    "icon": "./assets/images/AppIcon.png",
     "scheme": "mobileapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/AppIcon.png"
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/images/logo.png"
+        "foregroundImage": "./assets/images/AppIcon.png"
       },
       "predictiveBackGestureEnabled": false,
       "softwareKeyboardLayoutMode": "resize",
@@ -29,9 +29,9 @@
     },
     "web": {
       "output": "server",
-      "favicon": "./assets/images/logo.png",
+      "favicon": "./assets/images/AppIcon.png",
       "splash": {
-        "backgroundColor": "#3B3D18",
+        "backgroundColor": "#FFFFFF",
         "image": "./assets/images/driver-rider.png",
         "resizeMode": "contain"
       }
@@ -42,7 +42,7 @@
         "expo-splash-screen",
         {
           "imageWidth": 220,
-          "backgroundColor": "#3B3D18",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/driver-rider.png"
         }
       ],
@@ -50,7 +50,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow TransportHub Driver to use your location while using the app."
+          "locationWhenInUsePermission": "Allow TransportHub Driver to use your location while using the app.",
+          "locationAlwaysAndWhenInUsePermission": "Allow TransportHub Driver to share location during active deliveries, even when the app is in the background.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       "expo-notifications",
@@ -74,7 +78,11 @@
           "cameraPermission": "Allow TransportHub Driver to capture and locally validate your profile photo."
         }
       ],
-      "react-native-fast-tflite"
+      "react-native-fast-tflite",
+      "@maplibre/maplibre-react-native",
+      "expo-status-bar",
+      "expo-asset",
+      "./plugins/with-vivo-location-notification-channel"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { router } from 'expo-router';
-import { useDispatch } from 'react-redux';
-import type { AppDispatch } from '@/store';
-import { setLanguage } from '@/store/slices/session-slice';
+import { router, type Href } from 'expo-router';
+import { useAuth } from '@/core/auth/auth-provider';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { SurfaceCard } from '@/shared/components/surface-card';
@@ -19,12 +17,22 @@ const languages = [
 ] as const;
 
 export default function LanguageSelectScreen() {
-  const dispatch = useDispatch<AppDispatch>();
+  const { completeFirstLoginSetup } = useAuth();
   const [selectedLanguage, setSelectedLanguage] = useState<(typeof languages)[number]['id'] | null>(null);
-  const continueToDashboard = () => {
-    if (!selectedLanguage) return;
-    dispatch(setLanguage(selectedLanguage));
-    router.replace('/(driver)/(tabs)');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const continueToDashboard = async () => {
+    if (!selectedLanguage || saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      const destination = await completeFirstLoginSetup(selectedLanguage);
+      router.replace(destination as Href);
+    } catch {
+      setError('Could not save your setup. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -48,8 +56,9 @@ export default function LanguageSelectScreen() {
             </Pressable>
           );
         })}
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !selectedLanguage }} disabled={!selectedLanguage} onPress={continueToDashboard} style={({ pressed }) => ({ minHeight: 54, marginTop: spacing.sm, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: !selectedLanguage ? colors.goldSoft : pressed ? colors.primaryDark : colors.primary })}>
-          <AppText variant="label" style={{ color: selectedLanguage ? colors.white : colors.textMuted, fontSize: 16, fontWeight: '700' }}>Continue to dashboard</AppText>
+        {error ? <AppText variant="caption" style={{ color: colors.danger }}>{error}</AppText> : null}
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !selectedLanguage || saving }} disabled={!selectedLanguage || saving} onPress={() => void continueToDashboard()} style={({ pressed }) => ({ minHeight: 54, marginTop: spacing.sm, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: !selectedLanguage ? colors.goldSoft : pressed ? colors.primaryDark : colors.primary })}>
+          <AppText variant="label" style={{ color: selectedLanguage ? colors.white : colors.textMuted, fontSize: 16, fontWeight: '700' }}>{saving ? 'Saving…' : 'Continue to dashboard'}</AppText>
         </Pressable>
       </View>
     </AppScreen>

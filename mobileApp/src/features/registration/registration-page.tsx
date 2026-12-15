@@ -46,11 +46,11 @@ export function RegistrationPage({ step, children, footer, title = 'Driver Regis
   return <RegistrationScrollContext.Provider value={scrollToEnd}>
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={['top', 'left', 'right', 'bottom']}>
       <View style={{ flex: 1, backgroundColor: colors.surface }}>
-        <View style={{ backgroundColor: '#3B3D18', paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, gap: spacing.xs }}>
-          <AppText style={{ color: '#F7F4E8', fontSize: 19, fontWeight: '800', letterSpacing: 0.2 }}>{title}</AppText>
-          <AppText style={{ color: '#D4D0B4', fontSize: 11, fontWeight: '700', letterSpacing: 1.6 }}>STEP {step} OF 6</AppText>
+        <View style={{ backgroundColor: colors.white, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, gap: spacing.xs }}>
+          <AppText style={{ color: '#111827', fontSize: 19, fontWeight: '800', letterSpacing: 0.2 }}>{title}</AppText>
+          <AppText style={{ color: colors.brandRedDark, fontSize: 11, fontWeight: '700', letterSpacing: 1.6 }}>STEP {step} OF 6</AppText>
           <View style={{ flexDirection: 'row', gap: 5, marginTop: spacing.xs }}>
-            {Array.from({ length: 6 }, (_, index) => <View key={index} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: index < step ? '#D4D0B4' : 'rgba(247, 244, 232, 0.24)' }} />)}
+            {Array.from({ length: 6 }, (_, index) => <View key={index} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: index < step ? colors.brandRed : '#E5E7EB' }} />)}
           </View>
         </View>
         <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: colors.surface }} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'} onContentSizeChange={() => { if (keyboardVisible.current && addressFocused.current) scrollRef.current?.scrollToEnd({ animated: true }); }} contentContainerStyle={{ flexGrow: 1, padding: spacing.md, paddingBottom: keyboardInset + spacing.xl }}>

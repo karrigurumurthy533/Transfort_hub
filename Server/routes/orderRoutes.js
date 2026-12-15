@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import {
   approveOrderImport,
+  createManualOrder,
   extractOrderDocument,
   getOrderImport,
   getOrderDetails,
@@ -74,6 +75,7 @@ router.get('/listOrderImports', authorizeRoles('unit_manager', 'admin', 'project
 router.post('/extractOrderDocument', authorizeRoles('unit_manager'), handleDocumentUpload, extractOrderDocument);
 router.get('/getOrderImport/:importId', authorizeRoles('unit_manager', 'admin', 'project_manager'), getOrderImport);
 router.post('/approveOrderImport/:importId', authorizeRoles('unit_manager', 'admin'), approveOrderImport);
+router.post('/createManualOrder', authorizeRoles('unit_manager'), createManualOrder);
 router.get('/getDriverOrders', authorizeRoles('driver'), listDriverOrders);
 router.post('/:orderId/pickupPhotos', authorizeRoles('driver'), handlePickupPhotoUpload, uploadOrderPickupPhotos);
 

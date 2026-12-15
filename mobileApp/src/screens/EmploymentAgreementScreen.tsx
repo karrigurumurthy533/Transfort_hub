@@ -21,13 +21,13 @@ export default function EmploymentAgreementScreen() {
 
   return <LegalPage title="Employment Agreement" eyebrow="DOCUMENT 2 OF 4" onBack={() => router.back()} footer={<>
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: isAccepted }} onPress={() => setAccepted('employment', !isAccepted)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.primary : colors.border, backgroundColor: isAccepted ? colors.primary : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
+      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.brandRed : colors.border, backgroundColor: isAccepted ? colors.brandRed : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
       <AppText style={{ flex: 1 }}>I have read and understood the Employment Agreement.</AppText>
     </Pressable>
-    <PrimaryButton title="Accept Agreement" disabled={!isAccepted} onPress={() => isAccepted && router.back()} />
+    <PrimaryButton brand title="Accept Agreement" disabled={!isAccepted} onPress={() => isAccepted && router.back()} />
   </>}>
-    <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.goldLight, gap: spacing.xxs }}>
-      <AppText variant="subtitle" style={{ color: colors.primaryDark }}>TransportHub Driver Employment Agreement</AppText>
+    <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.brandRedPale, gap: spacing.xxs }}>
+      <AppText variant="subtitle" style={{ color: '#111827' }}>TransportHub Driver Employment Agreement</AppText>
       <AppText variant="caption" muted>Version 1.0  ·  Last updated 11 December 2026</AppText>
       <AppText variant="caption" muted>Review the final written offer and completed agreement before accepting.</AppText>
     </View>
@@ -45,9 +45,9 @@ export default function EmploymentAgreementScreen() {
           ['Monthly remuneration', '₹18,000'],
           ['Food allowance', '₹200 per eligible working day'],
           ['Monthly food allowance', '₹6,000'],
-        ].map(([label, amount], index, rows) => <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: index % 2 ? colors.surface : colors.canvas, borderBottomWidth: index === rows.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
+        ].map(([label, amount], index, rows) => <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: index % 2 ? colors.surface : colors.white, borderBottomWidth: index === rows.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
           <AppText variant="caption" muted style={{ flex: 1 }}>{label}</AppText>
-          <AppText variant="label" style={{ maxWidth: '58%', textAlign: 'right', color: colors.primaryDark }}>{amount}</AppText>
+          <AppText variant="label" style={{ maxWidth: '58%', textAlign: 'right', color: colors.brandRedDark }}>{amount}</AppText>
         </View>)}
       </View>
       <AppText variant="caption" muted>The written offer must confirm allowance eligibility, attendance basis, applicable deductions and payment dates.</AppText>
@@ -65,9 +65,9 @@ export default function EmploymentAgreementScreen() {
 
     <LegalSection title="5. Monthly Incentives">
       <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 13, overflow: 'hidden' }}>
-        {incentives.map(([range, amount], index) => <View key={range} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: index % 2 ? colors.surface : colors.canvas, borderBottomWidth: index === incentives.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
+        {incentives.map(([range, amount], index) => <View key={range} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: index % 2 ? colors.surface : colors.white, borderBottomWidth: index === incentives.length - 1 ? 0 : 1, borderBottomColor: colors.border }}>
           <AppText variant="caption" muted>{range}</AppText>
-          <AppText variant="label" style={{ color: colors.primaryDark }}>{amount}</AppText>
+          <AppText variant="label" style={{ color: colors.brandRedDark }}>{amount}</AppText>
         </View>)}
       </View>
       <AppText variant="caption" muted>The supplied terms do not specify whether these amounts are per order, tier totals or another rate, or how eligibility and payment are calculated. Confirm the basis in the completed written agreement before acceptance.</AppText>

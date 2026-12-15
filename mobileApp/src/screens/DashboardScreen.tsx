@@ -1,61 +1,145 @@
-﻿import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Alert, Animated, Modal, Pressable, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { ActivityIndicator, Alert, Animated, Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useSelector } from 'react-redux';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RootState } from '@/store';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
-import { SurfaceCard } from '@/shared/components/surface-card';
-import { StatusPill } from '@/shared/components/status-pill';
 import { useAuth } from '@/core/auth/auth-provider';
 import { getDriverProfile } from '@/features/driver-profile/driver-profile-api';
+import { listAssignedDriverOrders, type AssignedDriverOrder } from '@/features/tracking/driver-orders-api';
+import { checkInDriver, checkOutDriver, getDriverAttendanceHistory } from '@/features/attendance/driver-attendance-api';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
 const menuItems = [
   { title: 'Home', route: '/(driver)/(tabs)', icon: { ios: 'house.fill', android: 'home', web: 'home' } },
   { title: 'Earnings', route: '/(driver)/(tabs)/earnings', icon: { ios: 'banknote.fill', android: 'payments', web: 'payments' } },
+  { title: 'Orders', route: '/(driver)/(tabs)/trips', icon: { ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' } },
   { title: 'Attendance', route: '/(driver)/(tabs)/attendance', icon: { ios: 'calendar', android: 'event_available', web: 'event_available' } },
-  { title: 'Expenses', route: '/(driver)/(tabs)/expenses', icon: { ios: 'creditcard.fill', android: 'receipt_long', web: 'receipt_long' } },
-  { title: 'Others', route: '/(driver)/(tabs)/others', icon: { ios: 'ellipsis.circle.fill', android: 'more_horiz', web: 'more_horiz' } },
+  { title: 'Support', route: '/(driver)/complaints', icon: { ios: 'headset', android: 'support_agent', web: 'support_agent' } },
   { title: 'Profile', route: '/(driver)/(tabs)/profile', icon: { ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' } },
 ] as const;
 
-const todayOrders = [
-  { time: '10:30 AM', id: 'ZP78456321', address: '42, Green Park, Hyderabad', status: 'In Progress', tone: 'warning' },
-  { time: '11:45 AM', id: 'ZP78456339', address: 'Central Market, Hyderabad', status: 'Upcoming', tone: 'neutral' },
-  { time: '01:15 PM', id: 'ZP78456352', address: 'Jubilee Hills, Hyderabad', status: 'Upcoming', tone: 'neutral' },
+const quickActions = [
+  { title: 'Track shipment', icon: { ios: 'location.fill', android: 'location_on', web: 'location_on' }, route: '/(driver)/(tabs)/trips' },
+  { title: 'My orders', icon: { ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' }, route: '/(driver)/(tabs)/trips' },
+  { title: 'Earnings', icon: { ios: 'banknote.fill', android: 'payments', web: 'payments' }, route: '/(driver)/(tabs)/earnings' },
+  { title: 'Support', icon: { ios: 'headset', android: 'support_agent', web: 'support_agent' }, route: '/(driver)/complaints' },
 ] as const;
 
-const recentActivity = [
-  { title: 'New order assigned', detail: 'Order #ZP78456321 - 09:45 AM', icon: { ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' }, tint: colors.primary },
-  { title: 'Payout received', detail: 'Rs. 1,200 - Yesterday', icon: { ios: 'banknote.fill', android: 'payments', web: 'payments' }, tint: colors.primary },
-  { title: 'Delivery completed', detail: 'Order #ZP78456299 - Yesterday', icon: { ios: 'checkmark.circle.fill', android: 'task_alt', web: 'task_alt' }, tint: colors.primary },
-] as const;
-function Metric({ label, value, tint, icon, flex = 1 }: { label: string; value: string; tint: string; icon: ComponentProps<typeof SymbolView>['name']; flex?: number }) {
+type MetricProps = {
+  label: string;
+  value: string;
+  icon: ComponentProps<typeof SymbolView>['name'];
+  tint: string;
+  background: string;
+};
+
+function MetricCard({ label, value, icon, tint, background }: MetricProps) {
   return (
-    <View style={{ flex, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: spacing.xxs, paddingHorizontal: 1, borderRadius: 10, backgroundColor: colors.surfaceMuted }}>
-      <SymbolView name={icon} tintColor={tint} size={13} />
-      <AppText variant="label" style={{ color: tint, fontSize: 22, lineHeight: 26, fontWeight: '800' }}>{value}</AppText>
-      <AppText variant="caption" muted style={{ fontSize: 10, lineHeight: 13 }}>{label}</AppText>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label + ', ' + value + '. Open orders'}
+      onPress={() => router.push('/(driver)/(tabs)/trips')}
+      style={({ pressed }) => [styles.metricCard, pressed && { opacity: 0.8 }]}
+    >
+      <View style={styles.metricTop}>
+        <AppText variant="caption" muted numberOfLines={1}>{label}</AppText>
+        <View style={[styles.metricIcon, { backgroundColor: background }]}>
+          <SymbolView name={icon} tintColor={tint} size={15} />
+        </View>
+      </View>
+      <AppText style={styles.metricValue}>{value}</AppText>
+    </Pressable>
   );
 }
 
+function orderStatus(order: AssignedDriverOrder) {
+  if (order.tracking_status === 'ACTIVE') return { label: 'In Transit', color: '#16834A', background: '#E7F7ED' };
+  if (order.tracking_status === 'COMPLETED') return { label: 'Delivered', color: '#16834A', background: '#E7F7ED' };
+  if (order.tracking_status === 'CANCELLED') return { label: 'Cancelled', color: colors.danger, background: '#FDECEC' };
+  return { label: 'Pending', color: '#A76811', background: '#FFF3DC' };
+}
+
+
+function getIndiaDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+  return part('year') + '-' + part('month') + '-' + part('day');
+}
+
+function formatAttendanceTime(value: string) {
+  return new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(value));
+}
+
+function formatAttendanceDuration(seconds: number) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours + 'h ' + String(minutes).padStart(2, '0') + 'm';
+}
 export default function DashboardScreen() {
-  const { demoDriverName, clearToken } = useAuth();
+  const { demoDriverName, clearToken, accessToken } = useAuth();
+  const queryClient = useQueryClient();
   const { data: driverProfile } = useQuery({ queryKey: ['driver-profile'], queryFn: getDriverProfile });
+  const attendanceDay = getIndiaDate();
+  const { data: attendanceRecords, isLoading: attendanceLoading, isError: attendanceLoadError, refetch: refetchAttendance } = useQuery({
+    queryKey: ['driver-attendance', attendanceDay],
+    queryFn: () => getDriverAttendanceHistory(attendanceDay, attendanceDay),
+    enabled: Boolean(accessToken),
+    refetchInterval: 60_000,
+  });
+  const todayAttendance = attendanceRecords?.[0] ?? null;
+  const [attendanceNow, setAttendanceNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!todayAttendance || todayAttendance.check_out_at) return;
+    const timer = setInterval(() => setAttendanceNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, [todayAttendance?.check_in_at, todayAttendance?.check_out_at]);
+  const attendanceMutationOptions = {
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['driver-attendance', attendanceDay] });
+    },
+  };
+  const checkInMutation = useMutation({ mutationFn: checkInDriver, ...attendanceMutationOptions });
+  const checkOutMutation = useMutation({ mutationFn: checkOutDriver, ...attendanceMutationOptions });
+  const attendanceActionError = checkInMutation.error ?? checkOutMutation.error;
+  const attendanceBusy = checkInMutation.isPending || checkOutMutation.isPending;
+  const elapsedSeconds = todayAttendance
+    ? todayAttendance.duration_seconds ?? Math.max(0, Math.floor(((todayAttendance.check_out_at ? new Date(todayAttendance.check_out_at).getTime() : attendanceNow) - new Date(todayAttendance.check_in_at).getTime()) / 1000))
+    : 0;
+  const attendanceSummary = attendanceActionError?.message
+    ?? (attendanceLoadError ? 'Could not load attendance. Tap retry.'
+      : attendanceLoading ? 'Loading attendance...'
+      : !todayAttendance ? 'Not checked in today'
+      : todayAttendance.check_out_at
+        ? 'Checked out ' + formatAttendanceTime(todayAttendance.check_out_at) + ' - Worked ' + formatAttendanceDuration(elapsedSeconds)
+        : 'Checked in ' + formatAttendanceTime(todayAttendance.check_in_at) + ' - Working ' + formatAttendanceDuration(elapsedSeconds));
+  const attendanceDate = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+  const { data: assignedOrders = [], isLoading: ordersLoading } = useQuery({
+    queryKey: ['driver-orders'],
+    queryFn: listAssignedDriverOrders,
+    enabled: Boolean(accessToken),
+    refetchInterval: 30_000,
+  });
   const driverName = driverProfile?.user.full_name || demoDriverName || 'Driver';
   const profilePhotoUrl = driverProfile?.user.profile_photo_url;
   const orderStatuses = useSelector((state: RootState) => state.orderFlow.statuses);
+  const currentOrder = assignedOrders.find((order) => order.tracking_status === 'ACTIVE')
+    ?? assignedOrders.find((order) => order.tracking_status === 'NOT_STARTED')
+    ?? null;
+  const firstName = driverName.trim().split(/\s+/)[0] || 'Driver';
+  const total = assignedOrders.length;
+  const delivered = assignedOrders.filter((order) => order.tracking_status === 'COMPLETED').length;
+  const inTransit = assignedOrders.filter((order) => order.tracking_status === 'ACTIVE').length;
+  const pending = assignedOrders.filter((order) => order.tracking_status === 'NOT_STARTED').length;
+  const recentOrders = assignedOrders.slice(0, 3);
   const [menuOpen, setMenuOpen] = useState(false);
-  const firstName = driverName.trim().split(/\s+/)[0];
   const { width } = useWindowDimensions();
-  const drawerWidth = Math.min(width * 0.84, 320);
+  const drawerWidth = Math.min(width * 0.7, 260);
   const drawerTranslateX = useRef(new Animated.Value(-320)).current;
 
   useEffect(() => {
@@ -80,200 +164,198 @@ export default function DashboardScreen() {
     });
   };
 
+  const openOrder = (order: AssignedDriverOrder) => {
+    router.push({ pathname: '/(driver)/(tabs)/live-tracking', params: { tripId: order._id } });
+  };
+
   return (
     <AppScreen
-      backgroundColor={colors.primaryDark}
+      backgroundColor={colors.white}
       edges={['top', 'left', 'right']}
-      scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: colors.surface }}
-      contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }}
+      scrollContentStyle={styles.scrollContent}
+      contentStyle={styles.content}
     >
-            <View style={{ backgroundColor: colors.primaryDark, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.sm, gap: spacing.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open dashboard menu" onPress={() => setMenuOpen(true)} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.12)' }}>
-            <SymbolView name={{ ios: 'line.3.horizontal', android: 'menu', web: 'menu' }} tintColor={colors.white} size={21} />
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open dashboard menu" onPress={() => setMenuOpen(true)} style={styles.headerButton}>
+          <SymbolView name={{ ios: 'line.3.horizontal', android: 'menu', web: 'menu' }} tintColor={colors.text} size={21} />
+        </Pressable>
+        <View style={styles.headerRight}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={() => router.push('/(driver)/notifications')} style={styles.notificationButton}>
+            <SymbolView name={{ ios: 'bell.badge.fill', android: 'notifications_active', web: 'notifications_active' }} tintColor={'#111827'} size={21} />
+            <View style={styles.notificationDot} />
           </Pressable>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={() => router.push('/(driver)/notifications')} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.12)' }}>
-              <SymbolView name={{ ios: 'bell.badge.fill', android: 'notifications', web: 'notifications' }} tintColor={colors.white} size={20} />
-              <View style={{ position: 'absolute', top: 8, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: colors.danger, borderWidth: 1, borderColor: colors.primaryDark }} />
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => router.navigate('/(driver)/(tabs)/profile')} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, borderWidth: 1, borderColor: colors.gold, padding: 2, backgroundColor: colors.primaryDark, overflow: 'hidden', elevation: 2 }}>
-              {profilePhotoUrl ? <Image source={{ uri: profilePhotoUrl }} contentFit="cover" accessibilityLabel={`${driverName} profile photo`} style={{ width: '100%', height: '100%', borderRadius: 18, backgroundColor: colors.primaryDark }} /> : <SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} tintColor={colors.goldSoft} size={22} />}
-            </Pressable>
-          </View>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-          <View style={{ flex: 1, gap: spacing.xxs }}>
-            <AppText variant="eyebrow" style={{ color: colors.goldSoft }}>TRANSPORTHUB DRIVER</AppText>
-            <AppText variant="title" style={{ color: colors.white, fontSize: 22, lineHeight: 27 }}>{firstName ? 'Welcome, ' + firstName : 'Your dashboard'}</AppText>
-            <AppText style={{ color: colors.goldSoft }}>Your daily work, all in one place.</AppText>
-          </View>
-          <Image source={require('../../assets/images/driver-rider.png')} contentFit="contain" accessibilityLabel="TransportHub delivery rider" style={{ width: 108, height: 120, marginRight: -spacing.xxs }} />
-        </View>
-        <SurfaceCard style={{ padding: spacing.xs, marginHorizontal: -spacing.md, marginBottom: -40, zIndex: 2, elevation: 4 }}>
-          <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-            <Metric label="Assigned" value="8" tint={colors.primaryDark} flex={1} icon={{ ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' }} />
-            <Metric label="Pending" value="3" tint={colors.warning} flex={1} icon={{ ios: 'clock.fill', android: 'schedule', web: 'schedule' }} />
-            <Metric label="Completed" value="5" tint={colors.success} flex={1} icon={{ ios: 'checkmark.circle.fill', android: 'task_alt', web: 'task_alt' }} />
-            <Metric label="Cancelled" value="2" tint={colors.danger} flex={1} icon={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} />
-          </View>
-        </SurfaceCard>
       </View>
 
-      <View style={{ flexGrow: 1, marginTop: -18, paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xxl, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: colors.surface, gap: spacing.md }}>
-                <View style={{ height: 172, marginTop: spacing.lg, marginHorizontal: -spacing.md, overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: '#F2F4EE' }}>
-          <Svg width="100%" height="100%" viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice">
-            <Rect x="0" y="0" width="360" height="180" fill="#F2F4EE" />
-            <Path d="M0 0H105L86 42H0ZM268 0H360V48L315 55L285 34ZM0 128L42 119L66 180H0ZM292 133L360 117V180H276Z" fill="#DCEBCF" />
-            <Path d="M-12 45C48 24 91 59 147 47S258 17 373 48M-14 102C47 83 98 113 157 101S272 77 373 108M48 -12C60 37 41 83 59 196M132 -12C119 30 143 69 129 193M218 -10C203 35 227 76 213 193M303 -10C285 34 315 77 295 193" fill="none" stroke="#D8DDD4" strokeWidth="20" strokeLinecap="round" />
-            <Path d="M-12 45C48 24 91 59 147 47S258 17 373 48M-14 102C47 83 98 113 157 101S272 77 373 108M48 -12C60 37 41 83 59 196M132 -12C119 30 143 69 129 193M218 -10C203 35 227 76 213 193M303 -10C285 34 315 77 295 193" fill="none" stroke="#FFFFFF" strokeWidth="15" strokeLinecap="round" />
-            <Rect x="17" y="17" width="31" height="13" rx="3" fill="#E8EAE4" />
-            <Rect x="94" y="12" width="24" height="17" rx="3" fill="#E8EAE4" />
-            <Rect x="159" y="18" width="34" height="15" rx="3" fill="#E8EAE4" />
-            <Rect x="239" y="17" width="27" height="15" rx="3" fill="#E8EAE4" />
-            <Rect x="72" y="63" width="28" height="14" rx="3" fill="#E8EAE4" />
-            <Rect x="154" y="62" width="32" height="17" rx="3" fill="#E8EAE4" />
-            <Rect x="243" y="61" width="29" height="14" rx="3" fill="#E8EAE4" />
-            <Rect x="18" y="91" width="25" height="15" rx="3" fill="#E8EAE4" />
-            <Rect x="171" y="121" width="29" height="14" rx="3" fill="#E8EAE4" />
-            <Rect x="230" y="129" width="34" height="16" rx="3" fill="#E8EAE4" />
-            <Path d="M55 151C83 131 103 126 132 131S177 113 196 112S243 68 296 38" fill="none" stroke="#FFFFFF" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-            <Path d="M55 151C83 131 103 126 132 131S177 113 196 112S243 68 296 38" fill="none" stroke="#4A5D2C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-            <Circle cx="55" cy="151" r="8" fill="#4A5D2C" stroke="#FFFFFF" strokeWidth="3" />
-            <Circle cx="296" cy="38" r="9" fill="#34431F" stroke="#FFFFFF" strokeWidth="3" />
-          </Svg>
-          <View accessibilityLabel="Route starting point" style={{ position: 'absolute', left: '11%', bottom: 5, width: 25, height: 25, alignItems: 'center', justifyContent: 'center', borderRadius: 13, borderWidth: 2, borderColor: colors.white, backgroundColor: colors.primary, elevation: 3 }}>
-            <SymbolView name={{ ios: 'location.north.fill', android: 'navigation', web: 'navigation' }} tintColor={colors.white} size={13} />
-          </View>
-          <View accessibilityLabel="Delivery destination" style={{ position: 'absolute', right: '14%', top: 25, width: 27, height: 27, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 2, borderColor: colors.white, backgroundColor: colors.primaryDark, elevation: 3 }}>
-            <SymbolView name={{ ios: 'flag.fill', android: 'flag', web: 'flag' }} tintColor={colors.goldSoft} size={13} />
-          </View>
-          <View style={{ position: 'absolute', left: '45%', bottom: spacing.sm, width: 76, height: 92 }}>
-            <Image source={require('../../assets/images/start.png')} contentFit="contain" accessibilityLabel="Delivery rider on the route" style={{ width: '100%', height: '100%' }} />
-          </View>
-          <View style={{ position: 'absolute', left: spacing.sm, top: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.96)', elevation: 2 }}>
-            <SymbolView name={{ ios: 'location.north.fill', android: 'near_me', web: 'near_me' }} tintColor={colors.primary} size={13} />
-            <AppText variant="caption" style={{ color: colors.primaryDark, fontSize: 12, fontWeight: '700' }}>Next Delivery · 2.8 km</AppText>
+      <View style={styles.greeting}>
+        <AppText style={styles.greetingTitle}>Hello, {firstName} 👋</AppText>
+        <AppText style={styles.greetingSubtitle}>Welcome back to your dashboard</AppText>
+      </View>
+
+      <View style={styles.attendanceCard}>
+        <View style={styles.attendanceIcon}>
+          <SymbolView name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} tintColor={colors.brandRed} size={21} />
+        </View>
+        <View style={styles.attendanceCopy}>
+          <AppText numberOfLines={1} style={styles.attendanceTitle}>Today Attendance</AppText>
+          {todayAttendance ? <View style={styles.attendanceStatusPill}><AppText style={styles.attendanceStatusPillText}>{todayAttendance.check_out_at ? 'Completed' : 'Checked In'}</AppText></View> : null}
+          <AppText style={styles.attendanceDate}>{attendanceDate}</AppText>
+          <AppText numberOfLines={1} style={[styles.attendanceSummary, attendanceActionError && styles.attendanceError]}>{attendanceSummary}</AppText>
+        </View>
+        {attendanceLoading ? <ActivityIndicator size="small" color={colors.brandRed} /> : attendanceLoadError
+          ? <Pressable accessibilityRole="button" onPress={() => void refetchAttendance()} style={styles.attendanceButton}><AppText style={styles.attendanceButtonText}>Retry</AppText></Pressable>
+          : todayAttendance?.check_out_at
+            ? <Pressable accessibilityRole="button" accessibilityLabel="View all attendance records" onPress={() => router.push('/(driver)/(tabs)/attendance')} style={styles.attendanceButton}>
+  <SymbolView name={{ ios: 'clock.arrow.circlepath', android: 'history', web: 'history' }} tintColor={colors.brandRed} size={15} />
+  <AppText style={styles.attendanceButtonText}>View All</AppText>
+</Pressable>
+            : <Pressable accessibilityRole="button" disabled={attendanceBusy} accessibilityLabel={todayAttendance ? 'Check out of attendance' : 'Check in for attendance'} onPress={() => todayAttendance ? checkOutMutation.mutate() : checkInMutation.mutate()} style={({ pressed }) => [styles.attendanceButton, pressed && { opacity: 0.8 }, attendanceBusy && { opacity: 0.6 }]}>
+                {attendanceBusy ? <ActivityIndicator size="small" color={colors.brandRed} /> : <SymbolView name={{ ios: todayAttendance ? 'rectangle.portrait.and.arrow.right' : 'checkmark', android: todayAttendance ? 'logout' : 'check', web: todayAttendance ? 'logout' : 'check' }} tintColor={colors.brandRed} size={15} />}
+                <AppText style={styles.attendanceButtonText}>{attendanceBusy ? 'Wait...' : todayAttendance ? 'Check Out' : 'Check In'}</AppText>
+              </Pressable>}
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={currentOrder ? 'Open shipment ' + (currentOrder.external_order_id || currentOrder._id) : 'No current shipment'}
+        onPress={() => currentOrder ? openOrder(currentOrder) : router.push('/(driver)/(tabs)/trips')}
+        style={({ pressed }) => [styles.shipmentCard, pressed && { opacity: 0.94 }]}
+      >
+        <View style={styles.shipmentTop}>
+          <AppText variant="caption" style={styles.shipmentEyebrow}>CURRENT SHIPMENT</AppText>
+          <View style={styles.shipmentStatus}>
+            <View style={styles.statusDot} />
+            <AppText style={styles.shipmentStatusText}>{currentOrder?.tracking_status === 'ACTIVE' ? 'In Transit' : currentOrder ? 'Assigned' : 'View orders'}</AppText>
           </View>
         </View>
-                <SurfaceCard style={{ gap: spacing.sm, padding: spacing.sm, borderRadius: 18, marginHorizontal: -spacing.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: colors.goldLight }}>
-              <SymbolView name={{ ios: 'shippingbox.fill', android: 'inventory_2', web: 'inventory_2' }} tintColor={colors.primary} size={22} />
+        <AppText style={styles.shipmentNumber} numberOfLines={1}>{currentOrder?.external_order_id || (currentOrder ? currentOrder._id : 'No shipment assigned')}</AppText>
+        {currentOrder ? (
+          <>
+            <View style={styles.routeRow}>
+              <AppText numberOfLines={1} style={styles.routeLabel}>{currentOrder.pickup_location || 'Pickup'}</AppText>
+              <View style={styles.routeLine}><View style={styles.routeVehicle}><SymbolView name={{ ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' }} tintColor={colors.brandRed} size={14} /></View></View>
+              <AppText numberOfLines={1} style={[styles.routeLabel, styles.routeRight]}>{currentOrder.drop_location || 'Destination'}</AppText>
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="label" style={{ color: colors.primaryDark, fontSize: 15, fontWeight: '700' }}>Deliver Order #ZP78456321</AppText>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <SymbolView name={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }} tintColor={colors.primary} size={13} />
-                <AppText variant="caption" muted numberOfLines={1} style={{ fontSize: 13, fontWeight: '700' }}>To: 42, Green Park, Hyderabad</AppText>
+            <View style={styles.shipmentFooter}>
+              <View style={styles.shipmentFooterItem}>
+                <SymbolView name={{ ios: 'mappin.and.ellipse', android: 'place', web: 'place' }} tintColor="#FFE1E5" size={14} />
+                <AppText numberOfLines={1} style={styles.shipmentFooterText}>{currentOrder.scheduled_window || 'Pickup scheduled'}</AppText>
               </View>
+              <AppText style={styles.shipmentFooterText}>Open tracking  ›</AppText>
             </View>
-            <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.primaryDark} size={18} />
-          </View>
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/(driver)/(tabs)/trip-details', params: { tripId: 'ZP78456321' } })} style={({ pressed }) => ({ minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 12, backgroundColor: pressed ? colors.primaryDark : colors.primary })}>
-            <SymbolView name={{ ios: 'location.north.fill', android: 'navigation', web: 'navigation' }} tintColor={colors.white} size={16} />
-            <AppText variant="label" style={{ color: colors.white, fontSize: 14, fontWeight: '700' }}>Start Navigation</AppText>
-          </Pressable>
-        </SurfaceCard>
-                <SurfaceCard style={{ gap: spacing.sm, padding: spacing.sm, borderRadius: 18, marginHorizontal: -spacing.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <AppText variant="subtitle" style={{ color: colors.primaryDark, fontSize: 20, fontWeight: "800" }}>Quick Actions</AppText>
-          <Pressable accessibilityRole="button" onPress={() => router.navigate('/(driver)/(tabs)/others')} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-            <AppText variant="caption" style={{ color: colors.primaryDark, fontSize: 13, fontWeight: '700' }}>See All</AppText>
-            <SymbolView name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} tintColor={colors.primaryDark} size={14} />
-          </Pressable>
-        </View>
-        <View style={{ flexDirection: 'row', gap: spacing.xs }}>
-          {([
-            { title: 'My Earnings', icon: { ios: 'banknote.fill', android: 'payments', web: 'payments' }, route: '/(driver)/(tabs)/earnings' },
-            { title: 'Wallet', icon: { ios: 'wallet.bifold.fill', android: 'account_balance_wallet', web: 'account_balance_wallet' }, route: '/(driver)/(tabs)/earnings' },
-            { title: 'Offers', icon: { ios: 'gift.fill', android: 'redeem', web: 'redeem' }, route: '/(driver)/(tabs)/incentives' },
-            { title: 'Complaints', icon: { ios: 'exclamationmark.bubble.fill', android: 'feedback', web: 'feedback' }, route: '/(driver)/complaints' },
-          ] as const).map((action) => (
-            <Pressable key={action.title} accessibilityRole="button" onPress={() => action.route ? router.navigate(action.route as Href) : Alert.alert(action.title, action.title + ' information will be available here.')} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: spacing.xxs, paddingHorizontal: 2, borderRadius: 14, borderWidth: 1, borderColor: colors.goldSoft, backgroundColor: pressed ? colors.goldSoft : '#D6DFC5' })}>
-              <SymbolView name={action.icon} tintColor={colors.primary} size={18} />
-              <AppText variant="caption" numberOfLines={1} style={{ color: colors.primaryDark, fontSize: 11, fontWeight: '700' }}>{action.title}</AppText>
+          </>
+        ) : (
+          <AppText style={styles.shipmentFooterText}>{ordersLoading ? 'Checking for new orders…' : 'Your new assigned shipments will appear here.'}</AppText>
+        )}
+      </Pressable>
+
+      <View style={styles.quickSection}>
+        <View style={styles.quickGrid}>
+          {quickActions.map((action) => (
+            <Pressable
+              key={action.title}
+              accessibilityRole="button"
+              onPress={() => action.title === 'Track shipment'
+                ? currentOrder ? openOrder(currentOrder) : router.push('/(driver)/(tabs)/trips')
+                : router.push(action.route as Href)}
+              style={({ pressed }) => [styles.quickAction, pressed && styles.quickActionPressed]}
+            >
+              <View style={styles.quickIcon}>
+                <SymbolView name={action.icon} tintColor={colors.brandRed} size={20} />
+              </View>
+              <AppText variant="caption" style={styles.quickLabel}>{action.title}</AppText>
             </Pressable>
           ))}
         </View>
-        </SurfaceCard>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.xs }}>
-          <View style={{ gap: 2 }}>
-            <AppText variant="subtitle" style={{ color: colors.primaryDark, fontSize: 20, fontWeight: "800" }}>Today's Schedule</AppText>
-          </View>
-          <View style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: colors.goldLight }}>
-            <AppText variant="caption" style={{ color: colors.primaryDark, fontSize: 13, fontWeight: '700' }}>02 Dec</AppText>
-          </View>
-        </View>
-        <SurfaceCard style={{ padding: 0, overflow: 'hidden', marginHorizontal: -spacing.md }}>
-          {todayOrders.map((order, index) => (
-            <Pressable key={order.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/(driver)/(tabs)/trip-details', params: { tripId: order.id } })} style={({ pressed }) => ({ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderBottomWidth: index < todayOrders.length - 1 ? 1 : 0, borderBottomColor: colors.border, backgroundColor: pressed ? colors.goldLight : colors.surface })}>
-              <View style={{ width: 56, alignItems: 'center', gap: 2 }}>
-                <AppText variant="caption" style={{ color: colors.primaryDark, fontSize: 11, fontWeight: '700' }}>{order.time}</AppText>
-                <View style={{ width: 1, height: 17, backgroundColor: colors.border }} />
-                <SymbolView name={{ ios: 'circle.fill', android: 'fiber_manual_record', web: 'fiber_manual_record' }} tintColor={index === 0 ? colors.success : colors.gold} size={8} />
+      </View>
+
+      <View style={styles.sectionHeading}>
+        <AppText style={styles.sectionTitle}>Overview</AppText>
+        <AppText variant="caption" style={styles.viewAll}>This week</AppText>
+      </View>
+      <View style={styles.metricsGrid}>
+        <MetricCard label="Total shipments" value={ordersLoading ? '—' : String(total)} icon={{ ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' }} tint="#30364A" background="#EEF0F5" />
+        <MetricCard label="Delivered" value={ordersLoading ? '—' : String(delivered)} icon={{ ios: 'checkmark.circle.fill', android: 'task_alt', web: 'task_alt' }} tint="#16834A" background="#E7F7ED" />
+        <MetricCard label="In transit" value={ordersLoading ? '—' : String(inTransit)} icon={{ ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' }} tint={colors.brandRed} background="#FDE8EB" />
+        <MetricCard label="Pending" value={ordersLoading ? '—' : String(pending)} icon={{ ios: 'clock.fill', android: 'schedule', web: 'schedule' }} tint="#A76811" background="#FFF3DC" />
+      </View>
+
+      <View style={styles.sectionHeading}>
+        <AppText style={styles.sectionTitle}>Recent shipments</AppText>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/(driver)/(tabs)/trips')}>
+          <AppText variant="caption" style={styles.viewAll}>View all</AppText>
+        </Pressable>
+      </View>
+      <View style={styles.recentList}>
+        {ordersLoading && recentOrders.length === 0 ? (
+          <View style={styles.emptyState}><ActivityIndicator color={colors.brandRed} /><AppText variant="caption" muted>Loading shipments…</AppText></View>
+        ) : recentOrders.length === 0 ? (
+          <View style={styles.emptyState}><AppText variant="caption" muted>No shipments to show yet.</AppText></View>
+        ) : recentOrders.map((order, index) => {
+          const state = orderStatus(order);
+          const label = orderStatuses[order._id] || state.label;
+          return (
+            <Pressable key={order._id} accessibilityRole="button" onPress={() => openOrder(order)} style={[styles.recentRow, index < recentOrders.length - 1 && styles.recentRowBorder]}>
+              <View style={styles.recentIcon}><SymbolView name={{ ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' }} tintColor={colors.brandRed} size={18} /></View>
+              <View style={styles.recentCopy}>
+                <AppText variant="label" numberOfLines={1} style={styles.recentOrder}>Order {order.external_order_id || order._id}</AppText>
+                <AppText variant="caption" muted numberOfLines={1}>{order.drop_location || 'Destination pending'}</AppText>
               </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                <AppText variant="label" style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '700' }}>Order #{order.id}</AppText>
-                <AppText variant="caption" muted numberOfLines={1} style={{ fontSize: 13, fontWeight: '700' }}>{order.address}</AppText>
+              <View style={[styles.statusBadge, { backgroundColor: state.background }]}>
+                <AppText variant="caption" style={{ color: state.color, fontSize: 12, fontWeight: '700' }}>{label}</AppText>
               </View>
-              <StatusPill label={orderStatuses[order.id] ?? order.status} status={orderStatuses[order.id] === 'Completed' ? 'success' : orderStatuses[order.id] ? 'warning' : order.tone} />
             </Pressable>
-          ))}
-        </SurfaceCard>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.xs }}>
-          <View style={{ gap: 2 }}>
-            <AppText variant="subtitle" style={{ color: colors.primaryDark, fontSize: 20, fontWeight: "800" }}>Recent Activity</AppText>
-          </View>
-          <SymbolView name={{ ios: 'clock.arrow.circlepath', android: 'history', web: 'history' }} tintColor={colors.primary} size={20} />
+          );
+        })}
+      </View>
+
+      <View style={styles.logisticsBanner}>
+        <View style={styles.logisticsBannerCopy}>
+          <AppText style={styles.logisticsHeadline}>Smart Logistics,</AppText>
+          <AppText style={styles.logisticsAccent}>Delivered.</AppText>
+          <View style={styles.logisticsRule} />
+          <AppText style={styles.logisticsCaption}>Real-time tracking,</AppText>
+          <AppText style={styles.logisticsCaption}>smarter deliveries.</AppText>
         </View>
-        <SurfaceCard style={{ padding: 0, overflow: 'hidden', marginHorizontal: -spacing.md }}>
-          {recentActivity.map((activity, index) => (
-            <View key={activity.title} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderBottomWidth: index < recentActivity.length - 1 ? 1 : 0, borderBottomColor: colors.border }}>
-              <View style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: colors.goldLight }}>
-                <SymbolView name={activity.icon} tintColor={activity.tint} size={19} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="label" style={{ color: colors.primaryDark, fontSize: 14, fontWeight: '700' }}>{activity.title}</AppText>
-                <AppText variant="caption" muted style={{ fontSize: 13, fontWeight: '700' }}>{activity.detail}</AppText>
-              </View>
-              <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.textMuted} size={15} />
-            </View>
-          ))}
-        </SurfaceCard>
+        <Image source={require('../../assets/images/show.png')} contentFit="contain" style={styles.logisticsTruckImage} />
+        <View style={styles.logisticsRoad} />
       </View>
 
       <Modal visible={menuOpen} transparent animationType="none" onRequestClose={() => closeDrawer()}>
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => closeDrawer()} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(15,20,10,0.55)' }} />
-          <Animated.View style={{ width: drawerWidth, height: '100%', backgroundColor: colors.surface, transform: [{ translateX: drawerTranslateX }] }}>
-            <View style={{ backgroundColor: colors.primaryDark, paddingTop: spacing.xxl, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <AppText variant="eyebrow" style={{ color: colors.goldSoft }}>TRANSPORTHUB</AppText>
-                <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => closeDrawer()} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)' }}>
+        <View style={styles.drawerRoot}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => closeDrawer()} style={styles.drawerBackdrop} />
+          <Animated.View style={[styles.drawer, { width: drawerWidth, transform: [{ translateX: drawerTranslateX }] }]}>
+            <View style={styles.drawerHeader}>
+              <View style={styles.drawerBrandRow}>
+                <View style={styles.drawerBrandIdentity}>
+                  <Image source={require('../../assets/images/AppIcon.png')} contentFit="contain" accessibilityLabel="Srirangam Logistics app icon" style={styles.drawerBrandIcon} />
+                  <AppText numberOfLines={1} style={styles.drawerBrandName}>Srirangam Logistics</AppText>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => closeDrawer()} style={styles.drawerClose}>
                   <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={colors.white} size={18} />
                 </Pressable>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <View style={{ width: 48, height: 48, borderRadius: 24, overflow: 'hidden', borderWidth: 2, borderColor: colors.gold, backgroundColor: colors.primaryDark }}>
-                  {profilePhotoUrl ? <Image source={{ uri: profilePhotoUrl }} contentFit="cover" accessibilityLabel={`${driverName} profile photo`} style={{ width: '100%', height: '100%' }} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} tintColor={colors.goldSoft} size={25} /></View>}
+            </View>
+            <View style={styles.drawerMenu}>
+              <View style={styles.drawerDriver}>
+                <View style={styles.drawerAvatar}>
+                  {profilePhotoUrl ? <Image source={{ uri: profilePhotoUrl }} contentFit="cover" style={styles.avatarImage} /> : <SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} tintColor={colors.brandRed} size={22} />}
                 </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <AppText variant="label" style={{ color: colors.white }}>{driverName}</AppText>
-                  <AppText variant="caption" style={{ color: colors.goldSoft }}>Driver partner</AppText>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <AppText variant="label" numberOfLines={1} style={{ color: '#1E2330' }}>{driverName}</AppText>
+                  <AppText variant="caption" style={{ color: '#73798A' }}>Driver partner</AppText>
+                  <AppText variant="caption" numberOfLines={1} style={{ color: '#73798A' }}>Driver ID: {driverProfile?.user.user_code || '—'}</AppText>
                 </View>
               </View>
-            </View>
-            <View style={{ padding: spacing.md, gap: spacing.xs }}>
               {menuItems.map((item) => (
-                <Pressable key={item.title} accessibilityRole="button" onPress={() => closeDrawer(item.route)} style={({ pressed }) => ({ minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm, borderRadius: 14, backgroundColor: pressed ? colors.goldLight : colors.surface })}>
-                  <SymbolView name={item.icon} tintColor={colors.primary} size={21} />
-                  <AppText variant="label" style={{ color: colors.primaryDark }}>{item.title}</AppText>
+                <Pressable key={item.title} accessibilityRole="button" onPress={() => closeDrawer(item.route)} style={({ pressed }) => [styles.drawerMenuItem, pressed && styles.drawerMenuItemPressed]}>
+                  <View style={styles.drawerMenuIcon}><SymbolView name={item.icon} tintColor={colors.brandRed} size={20} /></View>
+                  <AppText variant="label">{item.title}</AppText>
                 </Pressable>
               ))}
-              <View style={{ height: 1, marginVertical: spacing.xs, backgroundColor: colors.border }} />
-              <Pressable accessibilityRole="button" onPress={() => void logout()} style={({ pressed }) => ({ minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm, borderRadius: 14, backgroundColor: pressed ? '#FDE3E3' : colors.surface })}>
-                <SymbolView name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} tintColor={colors.danger} size={21} />
+              <View style={styles.drawerDivider} />
+              <Pressable accessibilityRole="button" onPress={() => void logout()} style={({ pressed }) => [styles.drawerMenuItem, styles.drawerLogoutItem, pressed && styles.drawerMenuItemPressed]}>
+                <View style={styles.drawerLogoutIcon}><SymbolView name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} tintColor={colors.danger} size={19} /></View>
                 <AppText variant="label" style={{ color: colors.danger }}>Log out</AppText>
               </Pressable>
             </View>
@@ -284,13 +366,91 @@ export default function DashboardScreen() {
   );
 }
 
-
-
-
-
-
-
-
-
-
-
+const styles = {
+  scrollContent: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 26, backgroundColor: colors.white },
+  content: { flex: 1, maxWidth: 600, gap: 0, paddingBottom: 20 },
+  header: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, paddingHorizontal: 19, paddingTop: 7, paddingBottom: 5, backgroundColor: colors.white },
+  headerRight: { flexDirection: 'row' as const, alignItems: 'center' as const },
+  notificationButton: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: '#ECEEF3', alignItems: 'center' as const, justifyContent: 'center' as const },
+  headerButton: { width: 38, height: 38, borderRadius: 13, backgroundColor: colors.white, borderWidth: 1, borderColor: '#ECEEF3', alignItems: 'center' as const, justifyContent: 'center' as const },
+  notificationDot: { position: 'absolute' as const, top: 7, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brandRed, borderWidth: 1, borderColor: colors.white },
+  avatar: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#E8EAF0', alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const, backgroundColor: colors.white },
+  avatarImage: { width: '100%' as const, height: '100%' as const },
+  greeting: { gap: 3, paddingHorizontal: 20, paddingTop: 7, paddingBottom: 11, backgroundColor: colors.white },
+  greetingTitle: { color: '#1E2330', fontSize: 23, lineHeight: 29, fontWeight: '800' as const },
+  greetingSubtitle: { color: '#73798A', fontSize: 13, lineHeight: 18 },
+  attendanceCard: { marginHorizontal: 15, marginTop: 2, marginBottom: 11, minHeight: 78, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 9, padding: 11, borderRadius: 17, backgroundColor: colors.white, borderWidth: 1, borderColor: '#ECEEF3', elevation: 1 },
+  attendanceIcon: { width: 40, height: 40, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 20, backgroundColor: '#FFF0F3' },
+  attendanceCopy: { flex: 1, minWidth: 0, gap: 2 },
+  attendanceTitle: { flexShrink: 1, color: '#1E2330', fontSize: 16, lineHeight: 20, fontWeight: '700' as const },
+  attendanceStatusPill: { alignSelf: 'flex-start' as const, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: '#FFF0F3' },
+  attendanceStatusPillText: { color: colors.brandRedDark, fontSize: 10, lineHeight: 13, fontWeight: '700' as const },
+  attendanceDate: { color: '#73798A', fontSize: 10, lineHeight: 13 },
+  attendanceSummary: { color: '#53556E', fontSize: 9, lineHeight: 12 },
+  attendanceError: { color: colors.danger },
+  attendanceButton: { minHeight: 32, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, paddingHorizontal: 8, borderRadius: 16, borderWidth: 1, borderColor: colors.brandRed },
+  attendanceButtonText: { color: colors.brandRedDark, fontSize: 10, fontWeight: '700' as const },
+  shipmentCard: { marginHorizontal: 15, marginTop: 2, marginBottom: 14, padding: 15, borderRadius: 19, backgroundColor: colors.brandRed, elevation: 3, shadowColor: '#A91A2B', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
+  shipmentTop: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
+  shipmentEyebrow: { color: '#FFE6E9', fontSize: 11, fontWeight: '800' as const, letterSpacing: 0.7 },
+  shipmentStatus: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: colors.white },
+  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#27A85C' },
+  shipmentStatusText: { color: '#277446', fontSize: 11, fontWeight: '700' as const },
+  shipmentNumber: { color: colors.white, fontSize: 22, lineHeight: 28, fontWeight: '800' as const, marginTop: 10 },
+  routeRow: { flexDirection: 'row' as const, alignItems: 'center' as const, marginTop: 12, gap: 7 },
+  routeLabel: { flex: 1, color: colors.white, fontSize: 11, lineHeight: 16 },
+  routeRight: { textAlign: 'right' as const },
+  routeLine: { width: 58, height: 1, borderTopWidth: 1, borderStyle: 'dashed' as const, borderColor: '#FFC4CB', alignItems: 'center' as const, justifyContent: 'center' as const },
+  routeVehicle: { width: 23, height: 20, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 7, backgroundColor: colors.white },
+  shipmentFooter: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 8, marginTop: 12, paddingTop: 9, borderTopWidth: 1, borderTopColor: '#FFFFFF45' },
+  shipmentFooterItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, flex: 1 },
+  shipmentFooterText: { color: '#FFF5F6', fontSize: 11, lineHeight: 15, fontWeight: '600' as const },
+  quickSection: { paddingHorizontal: 15, marginBottom: 17 },
+  quickGrid: { flexDirection: 'row' as const, gap: 8 },
+  quickAction: { flex: 1, minWidth: 0, minHeight: 82, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 7, paddingHorizontal: 3, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: '#ECEEF3', elevation: 1 },
+  quickActionPressed: { backgroundColor: '#FFF1F3' },
+  quickIcon: { width: 31, height: 31, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: '#FFF0F3' },
+  quickLabel: { color: '#353B4D', fontSize: 11, lineHeight: 14, fontWeight: '700' as const, textAlign: 'center' as const },
+  sectionHeading: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, paddingHorizontal: 19, marginBottom: 8 },
+  sectionTitle: { color: '#272D3B', fontSize: 17, lineHeight: 22, fontWeight: '800' as const },
+  viewAll: { color: colors.brandRed, fontSize: 12, fontWeight: '700' as const },
+  metricsGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, paddingHorizontal: 15, marginBottom: 17 },
+  metricCard: { width: '48%' as const, minHeight: 84, paddingHorizontal: 13, paddingVertical: 11, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: '#ECEEF3', elevation: 1 },
+  metricTop: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
+  metricIcon: { width: 25, height: 25, borderRadius: 9, alignItems: 'center' as const, justifyContent: 'center' as const },
+  metricValue: { color: '#111827', marginTop: 3, fontSize: 23, lineHeight: 28, fontWeight: '800' as const },
+  logisticsBanner: { minHeight: 174, marginHorizontal: 12, marginTop: 16, marginBottom: 17, paddingHorizontal: 10, paddingVertical: 14, borderRadius: 22, overflow: 'hidden' as const, flexDirection: 'row' as const, alignItems: 'center' as const, backgroundColor: colors.white, borderWidth: 1, borderColor: '#F1E5E8', elevation: 4, shadowColor: '#8C1D2C', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  logisticsBannerCopy: { zIndex: 1, flex: 1 },
+  logisticsHeadline: { color: '#202333', fontSize: 16, lineHeight: 21, fontWeight: '700' as const },
+  logisticsAccent: { color: colors.brandRed, fontSize: 24, lineHeight: 28, fontWeight: '900' as const },
+  logisticsRule: { width: 28, height: 2, marginVertical: 4, borderRadius: 1, backgroundColor: colors.brandRed },
+  logisticsCaption: { color: '#3E4354', fontSize: 11, lineHeight: 15 },
+  logisticsTruckImage: { width: 218, height: 126, marginLeft: 2, borderRadius: 16, backgroundColor: colors.white },
+  logisticsRoad: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, height: 6, backgroundColor: colors.brandRed },
+  recentList: { marginHorizontal: 15, marginBottom: 8, borderRadius: 15, backgroundColor: colors.white, borderWidth: 1, borderColor: '#ECEEF3', overflow: 'hidden' as const },
+  recentRow: { minHeight: 72, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 9, paddingHorizontal: 10, paddingVertical: 8 },
+  recentRowBorder: { borderBottomWidth: 1, borderBottomColor: '#F0F1F5' },
+  recentIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: '#FFF0F3' },
+  recentCopy: { flex: 1, minWidth: 0, gap: 2 },
+  recentOrder: { color: '#2A3040', fontSize: 13, lineHeight: 17, fontWeight: '700' as const },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12 },
+  emptyState: { minHeight: 60, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, padding: 14 },
+  drawerRoot: { flex: 1, flexDirection: 'row' as const },
+  drawerBackdrop: { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20,24,34,0.48)' },
+  drawer: { height: '100%' as const, backgroundColor: colors.white, borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden' as const },
+  drawerHeader: { paddingTop: 58, paddingHorizontal: 16, paddingBottom: 18, backgroundColor: colors.brandRed },
+  drawerBrandRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
+  drawerBrandIdentity: { flex: 1, minWidth: 0, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, marginRight: 8 },
+  drawerBrandIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.white },
+  drawerBrandName: { flexShrink: 1, color: colors.white, fontSize: 14, lineHeight: 18, fontWeight: '800' as const },
+  drawerClose: { width: 34, height: 34, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: '#FFFFFF30' },
+  drawerDriver: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 11, minHeight: 68, paddingHorizontal: 8, paddingVertical: 10, marginBottom: 6, borderBottomWidth: 1, borderBottomColor: '#ECEEF3' },
+  drawerAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const, backgroundColor: '#FFF0F3' },
+  drawerMenu: { paddingHorizontal: 12, paddingVertical: 10, gap: 5, backgroundColor: colors.white },
+  drawerMenuItem: { minHeight: 50, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 10, borderRadius: 14, backgroundColor: colors.white },
+  drawerMenuItemPressed: { backgroundColor: '#FFF1F3' },
+  drawerMenuIcon: { width: 34, height: 34, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 11, backgroundColor: '#FFF0F3' },
+  drawerLogoutItem: { marginTop: 2 },
+  drawerLogoutIcon: { width: 34, height: 34, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 11, backgroundColor: '#FDECEC' },
+  drawerDivider: { height: 1, marginVertical: 8, backgroundColor: '#ECEEF3' },
+};

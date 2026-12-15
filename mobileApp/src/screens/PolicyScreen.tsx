@@ -45,16 +45,16 @@ export default function PolicyScreen() {
     router.push('/(auth)/personal-details');
   };
 
-  return <RegistrationPage step={2} title="Privacy Policy" footer={<PrimaryButton title="Agree" onPress={agree} />}>
+  return <RegistrationPage step={2} title="Privacy Policy" footer={<PrimaryButton brand title="Agree" onPress={agree} />}>
     <View style={{ gap: spacing.md, paddingVertical: spacing.sm }}>
-      <AppText variant="eyebrow" style={{ color: colors.primary }}>YOUR INFORMATION</AppText>
+      <AppText variant="eyebrow" style={{ color: colors.brandRed }}>YOUR INFORMATION</AppText>
       <AppText muted>This policy explains how TransportHub handles information when you apply for or use the driver service.</AppText>
       {topics.map(({ title, body }) => <View key={title} style={{ gap: spacing.xs }}>
-        <AppText variant="subtitle">{title}</AppText>
+        <AppText variant="subtitle" style={{ color: '#111827' }}>{title}</AppText>
         <AppText muted>{body}</AppText>
       </View>)}
-      <View style={{ gap: spacing.xs, padding: spacing.md, borderRadius: 14, backgroundColor: colors.goldLight }}>
-        <AppText variant="subtitle">Contact and updates</AppText>
+      <View style={{ gap: spacing.xs, padding: spacing.md, borderRadius: 14, backgroundColor: colors.brandRedPale }}>
+        <AppText variant="subtitle" style={{ color: '#111827' }}>Contact and updates</AppText>
         <AppText variant="caption" muted>For questions or privacy requests, contact TransportHub through the support channel provided in the app or your onboarding materials. We may update this policy when our services or legal requirements change. The latest version will be made available in the app.</AppText>
       </View>
     </View>

@@ -6,10 +6,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useAuth } from '@/core/auth/auth-provider';
 import { AppText } from '@/shared/components/app-text';
 import { colors } from '@/theme/colors';
+import { resumeActiveTracking } from '@/services/tracking-service';
 
-const splashBackground = '#3B3D18';
+const splashBackground = '#FFFFFF';
 const riderImage = require('../assets/images/driver-rider.png');
-const appLogo = require('../assets/images/logo.png');
+const appLogo = require('../assets/images/AppIcon.png');
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function BrandedSplash({ onRiderLoaded, onLogoLoaded, active }: { onRiderLoaded: () => void; onLogoLoaded: () => void; active: boolean }) {
@@ -24,7 +25,7 @@ function BrandedSplash({ onRiderLoaded, onLogoLoaded, active }: { onRiderLoaded:
     ]).start();
   }, [active, fadeIn, scaleIn]);
   return <View style={styles.splash}>
-    <View pointerEvents="none" style={styles.glow} />
+    
     <View style={styles.brandLockup}><View style={styles.logoFrame}><Image source={appLogo} resizeMode="contain" style={styles.logo} onLoad={onLogoLoaded} onError={onLogoLoaded} /></View><View style={styles.brandCopy}><AppText style={styles.brandName}>TransportHub</AppText><AppText style={styles.brandSubtitle}>DRIVER PARTNER</AppText></View></View>
     <Animated.View style={[styles.riderWrap, { opacity: fadeIn, transform: [{ scale: scaleIn }] }]}><Image source={riderImage} resizeMode="contain" accessibilityLabel="TransportHub delivery rider" onLoad={onRiderLoaded} onError={onRiderLoaded} style={{ width: Math.min(width * 0.88, 420), height: Math.min(height * 0.57, 480) }} /></Animated.View>
     <View style={styles.footer}><View style={styles.footerRule} /><AppText style={styles.footerText}>DELIVERING TRUST, EVERY MILE</AppText></View>
@@ -32,7 +33,10 @@ function BrandedSplash({ onRiderLoaded, onLogoLoaded, active }: { onRiderLoaded:
 }
 
 export function AppRoot() {
-  const { isReady } = useAuth();
+  const { isReady, accessToken } = useAuth();
+  useEffect(() => {
+    if (isReady && accessToken) void resumeActiveTracking();
+  }, [accessToken, isReady]);
   const [riderLoaded, setRiderLoaded] = useState(false);
   const [logoLoaded, setLogoLoaded] = useState(false);
   const [splashVisible, setSplashVisible] = useState(true);
@@ -52,7 +56,7 @@ export function AppRoot() {
     return () => { active = false; splashOpacity.stopAnimation(); };
   }, [assetsReady, isReady, splashOpacity, splashVisible]);
   return <View style={[styles.appRoot, { backgroundColor: splashVisible ? splashBackground : colors.canvas }]}>
-    <StatusBar style={splashVisible ? 'light' : 'dark'} />
+    <StatusBar style="dark" />
     <Stack screenOptions={{ headerShown: false, animation: 'none', contentStyle: { backgroundColor: colors.canvas } }} />
     {splashVisible ? <Animated.View style={[StyleSheet.absoluteFill, { opacity: splashOpacity }]}><BrandedSplash active={splashAnimationStarted} onRiderLoaded={() => setRiderLoaded(true)} onLogoLoaded={() => setLogoLoaded(true)} /></Animated.View> : null}
   </View>;
@@ -61,15 +65,14 @@ export function AppRoot() {
 const styles = StyleSheet.create({
   appRoot: { flex: 1 },
   splash: { ...StyleSheet.absoluteFill, backgroundColor: splashBackground, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  glow: { position: 'absolute', width: 360, height: 360, borderRadius: 180, backgroundColor: 'rgba(232, 227, 194, 0.055)', top: '31%', alignSelf: 'center' },
   brandLockup: { position: 'absolute', top: 68, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  logoFrame: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.10)', borderWidth: 1, borderColor: 'rgba(245, 241, 220, 0.20)' },
+  logoFrame: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 0, borderColor: 'transparent' },
   logo: { width: 38, height: 38 },
   brandCopy: { gap: 3 },
-  brandName: { color: '#F7F4E8', fontSize: 18, fontWeight: '700', letterSpacing: 0.2 },
-  brandSubtitle: { color: '#D4D0B4', fontSize: 9, fontWeight: '700', letterSpacing: 2.1 },
+  brandName: { color: '#111827', fontSize: 18, fontWeight: '700', letterSpacing: 0.2 },
+  brandSubtitle: { color: '#B7192B', fontSize: 9, fontWeight: '700', letterSpacing: 2.1 },
   riderWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingTop: 25 },
   footer: { position: 'absolute', bottom: 48, alignItems: 'center', gap: 14 },
-  footerRule: { width: 38, height: 2, borderRadius: 1, backgroundColor: '#D4D0B4' },
-  footerText: { color: '#D4D0B4', fontSize: 9, fontWeight: '600', letterSpacing: 2 },
+  footerRule: { width: 38, height: 2, borderRadius: 1, backgroundColor: '#B7192B' },
+  footerText: { color: '#68715D', fontSize: 9, fontWeight: '600', letterSpacing: 2 },
 });

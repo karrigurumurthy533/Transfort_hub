@@ -12,3 +12,5 @@ export { Leave } from './Leave.js';
 export { ErrorLog } from './ErrorLog.js';
 export { AuditLog } from './AuditLog.js';
 export { Order } from './Order.js';
+export { DriverLocation } from './DriverLocation.js';
+export { DriverLocationHistory } from './DriverLocationHistory.js';

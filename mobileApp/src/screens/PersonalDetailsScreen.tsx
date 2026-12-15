@@ -102,7 +102,7 @@ function PersonalDetailsContent() {
       <AppText variant="label">Gender</AppText>
       <Pressable accessibilityRole="button" accessibilityLabel="Choose gender" accessibilityState={{ expanded: genderVisible }} onPress={() => setGenderVisible(true)} style={styles.selector}>
         <View style={styles.selectorLeading}>
-          <SymbolView name={{ ios: 'person.crop.circle', android: 'person_outline', web: 'person_outline' }} tintColor={colors.primary} size={20} />
+          <SymbolView name={{ ios: 'person.crop.circle', android: 'person_outline', web: 'person_outline' }} tintColor={colors.brandRed} size={20} />
           <AppText style={{ color: gender ? colors.text : colors.textMuted }}>{gender || 'Select gender'}</AppText>
         </View>
         <SymbolView name={{ ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }} tintColor={colors.textMuted} size={17} />
@@ -114,7 +114,7 @@ function PersonalDetailsContent() {
       <AppText variant="label">Date of birth</AppText>
       <Pressable accessibilityRole="button" accessibilityLabel="Choose date of birth" onPress={() => { setYearPickerVisible(false); setCalendarVisible(true); }} style={styles.selector}>
         <View style={styles.selectorLeading}>
-          <SymbolView name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} tintColor={colors.primary} size={20} />
+          <SymbolView name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} tintColor={colors.brandRed} size={20} />
           <AppText style={{ color: dateOfBirth ? colors.text : colors.textMuted }}>{dateOfBirth || 'Select date of birth'}</AppText>
         </View>
         <SymbolView name={{ ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }} tintColor={colors.textMuted} size={17} />
@@ -125,14 +125,14 @@ function PersonalDetailsContent() {
 
     <View style={styles.fieldGroup}><TextField icon={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }} label="Address" placeholder="Enter your residential address" onFocus={scrollToEnd} multiline numberOfLines={3} value={address} onChangeText={(value) => { setAddress(value); setErrors((current) => ({ ...current, address: undefined })); }} style={{ minHeight: 92, textAlignVertical: 'top', paddingTop: spacing.md }} />
     {errors.address ? <AppText style={styles.errorText}>{errors.address}</AppText> : null}</View>
-    <PrimaryButton title="Next" onPress={next} />
+    <PrimaryButton brand title="Next" onPress={next} />
 
     <Modal transparent visible={genderVisible} animationType="fade" onRequestClose={() => setGenderVisible(false)}>
       <View style={styles.modalRoot}>
         <Pressable accessibilityLabel="Close gender options" onPress={() => setGenderVisible(false)} style={StyleSheet.absoluteFill} />
         <View style={styles.modalCard}>
-          <AppText variant="subtitle">Select gender</AppText>
-          {genders.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: gender === option }} onPress={() => { setGender(option); setGenderVisible(false); setErrors((current) => ({ ...current, gender: undefined })); }} style={[styles.genderOption, gender === option && styles.genderOptionSelected]}><AppText variant="label" style={{ color: gender === option ? colors.primaryDark : colors.text }}>{option}</AppText></Pressable>)}
+          <AppText variant="subtitle" style={{ color: '#111827' }}>Select gender</AppText>
+          {genders.map((option) => <Pressable key={option} accessibilityRole="button" accessibilityState={{ selected: gender === option }} onPress={() => { setGender(option); setGenderVisible(false); setErrors((current) => ({ ...current, gender: undefined })); }} style={[styles.genderOption, gender === option && styles.genderOptionSelected]}><AppText variant="label" style={{ color: gender === option ? colors.brandRedDark : colors.text }}>{option}</AppText></Pressable>)}
         </View>
       </View>
     </Modal>
@@ -142,16 +142,16 @@ function PersonalDetailsContent() {
         <Pressable accessibilityLabel="Close calendar" onPress={() => { setCalendarVisible(false); setYearPickerVisible(false); }} style={StyleSheet.absoluteFill} />
         <View style={styles.calendarCard}>
           <View style={styles.calendarHeading}>
-            <View style={styles.calendarHeadingIcon}><SymbolView name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} tintColor={colors.primary} size={20} /></View>
+            <View style={styles.calendarHeadingIcon}><SymbolView name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }} tintColor={colors.brandRed} size={20} /></View>
             <View style={{ gap: 2 }}>
-              <AppText variant="subtitle" style={{ color: colors.primaryDark }}>Date of birth</AppText>
+              <AppText variant="subtitle" style={{ color: '#111827' }}>Date of birth</AppText>
               <AppText variant="caption" muted>Select your date of birth</AppText>
             </View>
           </View>
           <View style={styles.monthBar}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))} style={styles.monthButton}><SymbolView name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }} tintColor={colors.primaryDark} size={17} /></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Choose year" onPress={() => setYearPickerVisible((visible) => !visible)} style={styles.monthYearButton}><AppText variant="label" style={{ color: colors.primaryDark }}>{monthLabel}</AppText><SymbolView name={{ ios: yearPickerVisible ? 'chevron.up' : 'chevron.down', android: yearPickerVisible ? 'expand_less' : 'expand_more', web: yearPickerVisible ? 'expand_less' : 'expand_more' }} tintColor={colors.primary} size={17} /></Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={nextMonthDisabled} onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))} style={[styles.monthButton, nextMonthDisabled && styles.monthButtonDisabled]}><SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.primaryDark} size={17} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))} style={styles.monthButton}><SymbolView name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }} tintColor={colors.brandRedDark} size={17} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Choose year" onPress={() => setYearPickerVisible((visible) => !visible)} style={styles.monthYearButton}><AppText variant="label" style={{ color: colors.brandRedDark }}>{monthLabel}</AppText><SymbolView name={{ ios: yearPickerVisible ? 'chevron.up' : 'chevron.down', android: yearPickerVisible ? 'expand_less' : 'expand_more', web: yearPickerVisible ? 'expand_less' : 'expand_more' }} tintColor={colors.brandRed} size={17} /></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={nextMonthDisabled} onPress={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))} style={[styles.monthButton, nextMonthDisabled && styles.monthButtonDisabled]}><SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.brandRedDark} size={17} /></Pressable>
           </View>
           <View style={[styles.calendarGrid, yearPickerVisible && { display: 'none' }]}>
             {weekdays.map((day) => <View key={day} style={styles.dayCell}><AppText variant="caption" muted>{day}</AppText></View>)}
@@ -170,7 +170,7 @@ function PersonalDetailsContent() {
               ))}
             </ScrollView>
           ) : null}
-          <PrimaryButton secondary title="Cancel" onPress={() => setCalendarVisible(false)} />
+          <PrimaryButton brand secondary title="Cancel" onPress={() => setCalendarVisible(false)} />
         </View>
       </View>
     </Modal>
@@ -186,21 +186,21 @@ const styles = StyleSheet.create({
   modalRoot: { flex: 1, backgroundColor: 'rgba(15,20,10,0.52)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   modalCard: { width: '100%', maxWidth: 420, padding: spacing.lg, borderRadius: 20, backgroundColor: colors.surface, gap: spacing.sm },
   genderOption: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
-  genderOptionSelected: { borderColor: colors.primary, backgroundColor: colors.goldLight },
-  calendarCard: { width: '100%', maxWidth: 420, padding: spacing.lg, borderRadius: 24, borderWidth: 1, borderColor: colors.goldSoft, backgroundColor: colors.surface, gap: spacing.md, elevation: 8 },
+  genderOptionSelected: { borderColor: colors.brandRed, backgroundColor: colors.brandRedPale },
+  calendarCard: { width: '100%', maxWidth: 420, padding: spacing.lg, borderRadius: 24, borderWidth: 1, borderColor: colors.brandRedSoft, backgroundColor: colors.surface, gap: spacing.md, elevation: 8 },
   calendarHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  calendarHeadingIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.goldLight },
+  calendarHeadingIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.brandRedPale },
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  monthYearButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 12, backgroundColor: colors.goldLight },
+  monthYearButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: 12, backgroundColor: colors.brandRedPale },
   yearList: { maxHeight: 300 },
   yearGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.xs },
-  yearButton: { width: '23%', minHeight: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted },
-  yearButtonSelected: { backgroundColor: colors.primary },
-  monthButton: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.goldLight },
+  yearButton: { width: '23%', minHeight: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandRedPale },
+  yearButtonSelected: { backgroundColor: colors.brandRed },
+  monthButton: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandRedPale },
   monthButtonDisabled: { opacity: 0.4 },
   calendarGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   dayCell: { width: `${100 / 7}%`, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
-  selectedDay: { backgroundColor: colors.primary },
+  selectedDay: { backgroundColor: colors.brandRed },
   disabledDay: { opacity: 0.5 },
 });
 

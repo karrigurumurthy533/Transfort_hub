@@ -1,3 +1,4 @@
+import '@/services/tracking-service';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/core/auth/auth-provider';
 import { queryClient } from '@/core/config/query-client';

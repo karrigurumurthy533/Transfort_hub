@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getAllOrdersApi, type ApiOrderRecord } from "../api/api.js";
 
-type OrderStatus = "Pending" | "Assigned" | "In transit" | "Delivered";
+type OrderStatus = "Pending" | "Assigned" | "In transit" | "Delivered" | "Cancelled";
 export type Order = {
   id: string;
   recordId?: string;
@@ -11,6 +11,15 @@ export type Order = {
   item: string;
   pickup: string;
   destination: string;
+  pickupLatitude?: number;
+  pickupLongitude?: number;
+  pickupPincode?: string;
+  destinationLatitude?: number;
+  destinationLongitude?: number;
+  destinationPincode?: string;
+  trackingStatus?: string;
+  trackingPath?: Array<{ latitude: number; longitude: number; recorded_at: string }>;
+  driverLocation?: { latitude: number; longitude: number; heading?: number | null; recorded_at: string } | null;
   driver?: string;
   driverPhone?: string;
   driverCode?: string;
@@ -192,6 +201,12 @@ export function OrderManagement() {
             item: record.items?.map((item) => [item.item_name || item.item_code || "Item", item.quantity != null ? `qty ${item.quantity}` : ""].filter(Boolean).join(" ")).join(", ") || record.unit_id || "Order",
             pickup: record.pickup_location || "—",
             destination: record.drop_location || "—",
+            pickupLatitude: record.pickup_latitude ?? undefined,
+            pickupLongitude: record.pickup_longitude ?? undefined,
+            pickupPincode: record.pickup_pincode ?? undefined,
+            destinationLatitude: record.drop_latitude ?? undefined,
+            destinationLongitude: record.drop_longitude ?? undefined,
+            destinationPincode: record.drop_pincode ?? undefined,
             driver: record.assigned_driver?.full_name || record.driver_name || undefined,
             driverPhone: record.assigned_driver?.mobile_number || record.driver_phone || undefined,
             date: record.approved_at ? new Date(record.approved_at).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—",
@@ -318,9 +333,9 @@ export function OrderManagement() {
                   <td>{order.customer}</td>
                   <td>{order.item}</td>
                   <td>
-                    <span>{order.pickup}</span>
+                    <span>{order.pickup}{order.pickupPincode ? <small className="orders-location-pincode">PIN {order.pickupPincode}</small> : null}</span>
                     <small className="orders-destination">
-                      To {order.destination}
+                      To {order.destination}{order.destinationPincode ? <small className="orders-location-pincode">PIN {order.destinationPincode}</small> : null}
                     </small>
                   </td>
                   <td>{order.driver ?? "Not assigned"}</td>

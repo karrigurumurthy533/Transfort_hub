@@ -49,18 +49,18 @@ export default function RegistrationSuccessScreen() {
     router.replace('/(auth)/login');
   };
 
-  return <AppScreen backgroundColor="#3B3D18" contentStyle={styles.content}>
+  return <AppScreen backgroundColor="#FFFFFF" contentStyle={styles.content}>
     <Animated.View style={{ opacity: imageOpacity, transform: [{ translateY: imageOffset }] }}>
       <View style={{ width: Math.min(width * 0.68, 300), height: Math.min(height * 0.32, 250), alignItems: 'center', justifyContent: 'center' }}>
-        <Image source={require('../../assets/images/driver-rider.png')} resizeMode="contain" accessibilityLabel="Delivery driver" style={{ width: Math.min(width * 0.48, 220), height: Math.min(height * 0.28, 220) }} />
+        <Image source={require('../../assets/images/STARTED.png')} resizeMode="contain" accessibilityLabel="Delivery driver" style={{ width: Math.min(width * 0.48, 220), height: Math.min(height * 0.28, 220) }} />
         <Animated.View style={[styles.star, styles.starTopLeft, { transform: [{ rotate: starSpinOne.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
-          <Text style={[styles.starGlyph, { color: '#D4D0A3', fontSize: 22 }]}>✦</Text>
+          <Text style={[styles.starGlyph, { color: '#F3A7B2', fontSize: 22 }]}>✦</Text>
         </Animated.View>
         <Animated.View style={[styles.star, styles.starTopRight, { transform: [{ rotate: starSpinTwo.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-360deg'] }) }] }]}>
-          <Text style={[styles.starGlyph, { color: '#E7D98F', fontSize: 17 }]}>✧</Text>
+          <Text style={[styles.starGlyph, { color: '#D91F32', fontSize: 17 }]}>✧</Text>
         </Animated.View>
         <Animated.View style={[styles.star, styles.starBottomRight, { transform: [{ rotate: starSpinThree.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
-          <Text style={[styles.starGlyph, { color: '#B7C184', fontSize: 14 }]}>✦</Text>
+          <Text style={[styles.starGlyph, { color: '#B7192B', fontSize: 14 }]}>✦</Text>
         </Animated.View>
       </View>
     </Animated.View>
@@ -68,14 +68,14 @@ export default function RegistrationSuccessScreen() {
       <AppText style={styles.title}>Registration Completed</AppText>
     </Animated.View>
     <Animated.View style={[styles.buttonWrap, { opacity: buttonOpacity, transform: [{ translateY: buttonOffset }] }]}>
-      <PrimaryButton title="Go to Sign In" onPress={goToSignIn} />
+      <PrimaryButton brand title="Go to Sign In" onPress={goToSignIn} />
     </Animated.View>
   </AppScreen>;
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: '#3B3D18' },
-  title: { color: '#FFFFFF', fontSize: 18, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
+  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF' },
+  title: { color: '#1F2937', fontSize: 18, lineHeight: 24, fontWeight: '800', textAlign: 'center' },
   buttonWrap: { width: '100%', maxWidth: 340, marginTop: 12 },
   star: { position: 'absolute' },
   starGlyph: { fontWeight: '700', textAlign: 'center' },

@@ -27,20 +27,20 @@ export default function DriverPrivacyPolicyScreen() {
 
   return <LegalPage title="Privacy Policy" eyebrow="DOCUMENT 4 OF 4" onBack={() => router.back()} footer={<>
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: isAccepted }} onPress={() => setAccepted('privacy', !isAccepted)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.primary : colors.border, backgroundColor: isAccepted ? colors.primary : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
+      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.brandRed : colors.border, backgroundColor: isAccepted ? colors.brandRed : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
       <AppText style={{ flex: 1 }}>I have read and understood the Privacy Policy.</AppText>
     </Pressable>
-    <PrimaryButton title="Accept Privacy Policy" disabled={!isAccepted} onPress={() => isAccepted && router.back()} />
+    <PrimaryButton brand title="Accept Privacy Policy" disabled={!isAccepted} onPress={() => isAccepted && router.back()} />
   </>}>
-    <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.goldLight, gap: spacing.xxs }}>
-      <AppText variant="subtitle" style={{ color: colors.primaryDark }}>TransportHub Driver Privacy Policy</AppText>
+    <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.brandRedPale, gap: spacing.xxs }}>
+      <AppText variant="subtitle" style={{ color: '#111827' }}>TransportHub Driver Privacy Policy</AppText>
       <AppText variant="caption" muted>Version 1.0  ·  Last updated 11 December 2026</AppText>
     </View>
     <AppText muted>This policy describes the information that may be handled when you apply for or use TransportHub Driver services.</AppText>
     {sections.map((section) => <View key={section.title} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.md, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-      <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.goldLight }}><SymbolView name={section.icon} tintColor={colors.primary} size={20} /></View>
+      <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandRedPale }}><SymbolView name={section.icon} tintColor={colors.brandRed} size={20} /></View>
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <AppText variant="subtitle" style={{ color: colors.primaryDark }}>{section.title}</AppText>
+        <AppText variant="subtitle" style={{ color: '#111827' }}>{section.title}</AppText>
         <AppText variant="caption" muted>{section.detail}</AppText>
       </View>
     </View>)}

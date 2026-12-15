@@ -4,7 +4,7 @@ import { Readable } from 'node:stream';
 import { PDFParse } from 'pdf-parse';
 import { createWorker } from 'tesseract.js';
 import ExcelJS from 'exceljs';
-import { Driver, Order, Upload, Vehicle } from '../models/index.js';
+import { Driver, DriverLocation, DriverLocationHistory, Order, Upload, Vehicle } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
@@ -17,6 +17,12 @@ const HEADER_ALIASES = {
   recipient_phone: ['recipientphone', 'customerphone', 'phone', 'mobile', 'contactnumber'],
   pickup_location: ['pickuplocation', 'pickupaddress', 'origin', 'source', 'collectionpoint'],
   drop_location: ['droplocation', 'dropaddress', 'destination', 'deliveryaddress', 'address', 'shippingaddress'],
+  pickup_pincode: ['pickuppincode', 'pickuppin', 'originpincode'],
+  drop_pincode: ['droppincode', 'deliverypincode', 'destinationpincode', 'shippingpincode'],
+  pickup_latitude: ['pickuplatitude', 'pickuplat', 'originlatitude'],
+  pickup_longitude: ['pickuplongitude', 'pickuplon', 'originlongitude'],
+  drop_latitude: ['droplatitude', 'droplat', 'destinationlatitude'],
+  drop_longitude: ['droplongitude', 'droplon', 'destinationlongitude'],
   item_name: ['itemname', 'item', 'product', 'productname', 'orderitems'],
   item_code: ['itemcode', 'sku', 'productcode'],
   quantity: ['quantity', 'qty', 'itemquantity'],
@@ -37,6 +43,18 @@ function cellText(value) {
     return '';
   }
   return String(value).trim();
+}
+
+function coordinate(value, minimum, maximum) {
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  const number = Number(text);
+  return Number.isFinite(number) && number >= minimum && number <= maximum ? number : null;
+}
+
+function indianPincode(value) {
+  const text = String(value ?? '').trim();
+  return /^\d{6}$/.test(text) ? text : '';
 }
 
 function headerMap(values) {
@@ -60,6 +78,12 @@ function rowToOrder(values, headers) {
     recipient_phone: get('recipient_phone'),
     pickup_location: get('pickup_location'),
     drop_location: get('drop_location'),
+    pickup_pincode: indianPincode(get('pickup_pincode')),
+    drop_pincode: indianPincode(get('drop_pincode')),
+    pickup_latitude: coordinate(get('pickup_latitude'), -90, 90),
+    pickup_longitude: coordinate(get('pickup_longitude'), -180, 180),
+    drop_latitude: coordinate(get('drop_latitude'), -90, 90),
+    drop_longitude: coordinate(get('drop_longitude'), -180, 180),
     items: get('item_name') ? [{ item_code: get('item_code') || null, item_name: get('item_name'), quantity: Number.isFinite(quantity) ? quantity : null }] : [],
     scheduled_window: get('scheduled_window'),
     order_status: 'DRAFT',
@@ -149,6 +173,12 @@ function extractOrdersFromText(text) {
       recipient_phone: labeledValue(block, ['recipient phone', 'customer phone', 'phone', 'mobile']),
       pickup_location: labeledValue(block, ['pickup location', 'pickup address', 'pickup', 'origin', 'source']),
       drop_location: labeledValue(block, ['drop location', 'drop address', 'destination', 'delivery address', 'address']),
+      pickup_pincode: indianPincode(labeledValue(block, ['pickup pincode', 'pickup pin', 'origin pincode'])),
+      drop_pincode: indianPincode(labeledValue(block, ['drop pincode', 'delivery pincode', 'destination pincode', 'shipping pincode'])),
+      pickup_latitude: coordinate(labeledValue(block, ['pickup latitude', 'pickup lat', 'origin latitude']), -90, 90),
+      pickup_longitude: coordinate(labeledValue(block, ['pickup longitude', 'pickup lon', 'origin longitude']), -180, 180),
+      drop_latitude: coordinate(labeledValue(block, ['drop latitude', 'drop lat', 'destination latitude']), -90, 90),
+      drop_longitude: coordinate(labeledValue(block, ['drop longitude', 'drop lon', 'destination longitude']), -180, 180),
       items: item ? [{ item_code: null, item_name: item, quantity: quantity && Number.isFinite(Number(quantity)) ? Number(quantity) : null }] : [],
       scheduled_window: labeledValue(block, ['scheduled window', 'delivery window', 'scheduled delivery', 'delivery date']),
       order_status: 'DRAFT',
@@ -289,6 +319,18 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
     const originalOrder = (order._id && record.orders.find((candidate) => String(candidate._id) === String(order._id)))
       || record.orders.find((candidate) => candidate.external_order_id === order.external_order_id);
     if (!originalOrder) throw new ApiError(400, `orders[${index}] must match an order extracted from this document`);
+    for (const field of ['pickup_latitude', 'pickup_longitude', 'drop_latitude', 'drop_longitude']) {
+      const value = order[field] == null || order[field] === '' ? null : Number(order[field]);
+      const valid = value === null || (Number.isFinite(value)
+        && (field.endsWith('latitude') ? value >= -90 && value <= 90 : value >= -180 && value <= 180));
+      if (!valid) throw new ApiError(400, `orders[${index}].${field} is outside its valid coordinate range`);
+      result[field] = value;
+    }
+    for (const field of ['pickup_pincode', 'drop_pincode']) {
+      const value = typeof order[field] === 'string' ? order[field].trim() : '';
+      if (value && !/^\d{6}$/.test(value)) throw new ApiError(400, `orders[${index}].${field} must be a 6-digit Indian pincode`);
+      result[field] = value;
+    }
     result.assigned_driver_id = String(assignedDriverId);
     if (order.items !== undefined && !Array.isArray(order.items)) throw new ApiError(400, `orders[${index}].items must be an array`);
     result.items = (order.items || []).map((item, itemIndex) => {
@@ -324,6 +366,76 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
   });
 
   res.json({ message: 'Reviewed orders approved and saved successfully. No further approval is required.', import: importView(record) });
+});
+
+export const createManualOrder = asyncHandler(async (req, res) => {
+  const body = req.body ?? {};
+  const required = ['external_order_id', 'recipient_name', 'recipient_phone', 'pickup_location', 'drop_location'];
+  for (const field of required) {
+    const value = body[field];
+    const maxLength = { external_order_id: 120, recipient_name: 160, recipient_phone: 32, pickup_location: 2000, drop_location: 2000 }[field];
+    if (typeof value !== 'string' || !value.trim() || value.trim().length > maxLength) {
+      throw new ApiError(400, `${field} is required and has an invalid length`);
+    }
+  }
+  const coordinates = {};
+  for (const [field, min, max] of [
+    ['pickup_latitude', -90, 90], ['pickup_longitude', -180, 180],
+    ['drop_latitude', -90, 90], ['drop_longitude', -180, 180],
+  ]) {
+    const value = Number(body[field]);
+    if (!Number.isFinite(value) || value < min || value > max) throw new ApiError(400, `${field} must be a valid map coordinate`);
+    coordinates[field] = value;
+  }
+  for (const field of ['pickup_pincode', 'drop_pincode']) {
+    if (typeof body[field] !== 'string' || !/^\d{6}$/.test(body[field].trim())) {
+      throw new ApiError(400, `${field} must be a 6-digit Indian pincode`);
+    }
+  }
+  let assignedDriverId = null;
+  if (body.assigned_driver_id) {
+    if (!mongoose.Types.ObjectId.isValid(body.assigned_driver_id)) throw new ApiError(400, 'assigned_driver_id is invalid');
+    const driverFilter = { _id: body.assigned_driver_id, status: 'active', kyc_status: 'APPROVED' };
+    if (req.authUser.role === 'unit_manager') driverFilter.assigned_unit_manager_id = req.authUser.id;
+    const driver = await Driver.findOne(driverFilter).select('_id').lean();
+    if (!driver) throw new ApiError(400, 'Assigned driver must be active, approved and assigned to your unit');
+    assignedDriverId = driver._id;
+  }
+  const externalOrderId = body.external_order_id.trim();
+  const collision = await Order.exists({ 'orders.external_order_id': externalOrderId });
+  if (collision) throw new ApiError(409, 'That order ID already exists. Enter a unique order ID.');
+  const order = {
+    external_order_id: externalOrderId,
+    unit_id: typeof body.unit_id === 'string' ? body.unit_id.trim().slice(0, 120) : '',
+    recipient_name: body.recipient_name.trim(),
+    recipient_phone: body.recipient_phone.trim(),
+    pickup_location: body.pickup_location.trim(),
+    drop_location: body.drop_location.trim(),
+    pickup_pincode: body.pickup_pincode.trim(),
+    drop_pincode: body.drop_pincode.trim(),
+    ...coordinates,
+    assigned_driver_id: assignedDriverId,
+    items: typeof body.order_type === 'string' || typeof body.details === 'string'
+      ? [{ item_name: [body.order_type, body.details].filter((value) => typeof value === 'string' && value.trim()).join(' · '), quantity: null }]
+      : [],
+    scheduled_window: typeof body.scheduled_window === 'string' ? body.scheduled_window.trim().slice(0, 160) : '',
+    order_status: assignedDriverId ? 'APPROVED' : 'PENDING',
+  };
+  const now = new Date();
+  const record = await Order.create({
+    uploaded_by: req.authUser.id,
+    uploaded_by_name: req.authUser.full_name ?? 'Unit Manager',
+    source_file_name: 'Manual order entry',
+    source_mime_type: 'application/json',
+    source_sha256: createHash('sha256').update(JSON.stringify(order)).digest('hex'),
+    status: 'APPROVED',
+    extraction_warnings: [],
+    orders: [order],
+    submitted_at: now,
+    approved_by: req.authUser.id,
+    approved_at: now,
+  });
+  res.status(201).json({ message: 'Order created successfully.', order: record.orders[0] });
 });
 
 export const listOrderImports = asyncHandler(async (req, res) => {
@@ -372,7 +484,10 @@ export const listAllOrders = asyncHandler(async (req, res) => {
       ? { $in: unitManagerDriverIds.some((id) => String(id) === String(requestedDriverId)) ? [requestedDriverId] : [] }
       : requestedDriverId;
   } else if (isUnitManager) {
-    orderMatch['orders.assigned_driver_id'] = { $in: unitManagerDriverIds };
+    orderMatch.$and = [{ $or: [
+      { 'orders.assigned_driver_id': { $in: unitManagerDriverIds } },
+      { uploaded_by: new mongoose.Types.ObjectId(req.authUser.id) },
+    ] }];
   }
   const search = String(req.query.search ?? '').trim();
   if (search) {
@@ -426,6 +541,12 @@ export const listAllOrders = asyncHandler(async (req, res) => {
               recipient_phone: '$orders.recipient_phone',
               pickup_location: '$orders.pickup_location',
               drop_location: '$orders.drop_location',
+              pickup_pincode: '$orders.pickup_pincode',
+              drop_pincode: '$orders.drop_pincode',
+              pickup_latitude: '$orders.pickup_latitude',
+              pickup_longitude: '$orders.pickup_longitude',
+              drop_latitude: '$orders.drop_latitude',
+              drop_longitude: '$orders.drop_longitude',
               assigned_driver_id: '$orders.assigned_driver_id',
               driver_name: { $ifNull: [{ $arrayElemAt: ['$assigned_driver.full_name', 0] }, null] },
               driver_phone: { $ifNull: [{ $arrayElemAt: ['$assigned_driver.mobile_number', 0] }, null] },
@@ -499,6 +620,16 @@ export const getOrderDetails = asyncHandler(async (req, res) => {
   const driverPhoto = driver
     ? await Upload.findOne({ user_id: driver._id, document_type: 'profile_photo' }).select('storage_path').lean()
     : null;
+  const [latestLocation, history] = await Promise.all([
+    DriverLocation.findOne({ ride_id: order._id }).select('latitude longitude heading recorded_at').lean(),
+    DriverLocationHistory.find({ ride_id: order._id }).sort({ recorded_at: -1 }).limit(500).select('latitude longitude recorded_at').lean(),
+  ]);
+  const trackingPath = history.reverse().map((point) => ({
+    latitude: point.latitude,
+    longitude: point.longitude,
+    recorded_at: point.recorded_at,
+  }));
+  const lastPathPoint = trackingPath.at(-1) ?? null;
   res.json({
     order: {
       id: String(order._id),
@@ -508,10 +639,27 @@ export const getOrderDetails = asyncHandler(async (req, res) => {
       items: order.items,
       pickup_location: order.pickup_location,
       drop_location: order.drop_location,
+      pickup_latitude: order.pickup_latitude,
+      pickup_longitude: order.pickup_longitude,
+      pickup_pincode: order.pickup_pincode,
+      drop_latitude: order.drop_latitude,
+      drop_longitude: order.drop_longitude,
+      drop_pincode: order.drop_pincode,
       scheduled_window: order.scheduled_window,
       status: order.order_status,
+      tracking_status: order.tracking_status,
       source_file_name: importRecord.source_file_name,
       approved_at: importRecord.approved_at,
+    },
+    tracking: {
+      status: order.tracking_status,
+      location: latestLocation ? {
+        latitude: latestLocation.latitude,
+        longitude: latestLocation.longitude,
+        heading: latestLocation.heading,
+        recorded_at: latestLocation.recorded_at,
+      } : lastPathPoint ? { ...lastPathPoint, heading: null } : null,
+      path: trackingPath,
     },
     customer: {
       full_name: order.recipient_name,
@@ -573,9 +721,18 @@ export const listDriverOrders = asyncHandler(async (req, res) => {
         recipient_phone: '$orders.recipient_phone',
         pickup_location: '$orders.pickup_location',
         drop_location: '$orders.drop_location',
+        pickup_pincode: '$orders.pickup_pincode',
+        drop_pincode: '$orders.drop_pincode',
+        pickup_latitude: '$orders.pickup_latitude',
+        pickup_longitude: '$orders.pickup_longitude',
+        drop_latitude: '$orders.drop_latitude',
+        drop_longitude: '$orders.drop_longitude',
         items: '$orders.items',
         scheduled_window: '$orders.scheduled_window',
         status: '$orders.order_status',
+        tracking_status: '$orders.tracking_status',
+        tracking_started_at: '$orders.tracking_started_at',
+        tracking_stopped_at: '$orders.tracking_stopped_at',
         approved_at: 1,
       },
     },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/shared/components/app-text';
 import { colors } from '@/theme/colors';
@@ -8,10 +8,12 @@ import { radius, spacing } from '@/theme/spacing';
 type PrimaryButtonProps = Omit<PressableProps, 'style'> & {
   title: string;
   secondary?: boolean;
+  brand?: boolean;
   style?: StyleProp<ViewStyle>;
+  labelStyle?: StyleProp<TextStyle>;
 };
 
-export function PrimaryButton({ title, secondary = false, disabled, style, ...props }: PrimaryButtonProps) {
+export function PrimaryButton({ title, secondary = false, brand = false, disabled, style, labelStyle, ...props }: PrimaryButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -19,7 +21,7 @@ export function PrimaryButton({ title, secondary = false, disabled, style, ...pr
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,
-        secondary ? styles.secondary : styles.primary,
+        secondary ? (brand ? styles.brandSecondary : styles.secondary) : (brand ? styles.brandPrimary : styles.primary),
         disabled && styles.disabled,
         pressed && !disabled && styles.pressed,
         style,
@@ -29,7 +31,7 @@ export function PrimaryButton({ title, secondary = false, disabled, style, ...pr
       <View>
         <AppText
           variant="label"
-          style={{ color: secondary ? colors.primaryDark : colors.white, textAlign: 'center' }}
+          style={[{ color: secondary ? (brand ? colors.brandRedDark : colors.primaryDark) : colors.white, textAlign: 'center' }, labelStyle]}
         >
           {title}
         </AppText>
@@ -48,6 +50,13 @@ const styles = StyleSheet.create({
   },
   primary: {
     backgroundColor: colors.primary,
+  },
+  brandPrimary: {
+    backgroundColor: colors.brandRed,
+  },
+  brandSecondary: {
+    borderColor: colors.brandRedSoft,
+    backgroundColor: colors.surface,
   },
   secondary: {
     borderWidth: 1,
