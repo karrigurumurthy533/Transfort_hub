@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "TransportHub Driver",
+    "name": "Srirangam Logistics",
     "slug": "mobileApp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -50,8 +50,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow TransportHub Driver to use your location while using the app.",
-          "locationAlwaysAndWhenInUsePermission": "Allow TransportHub Driver to share location during active deliveries, even when the app is in the background.",
+          "locationWhenInUsePermission": "Allow Srirangam Logistics to use your location while using the app.",
+          "locationAlwaysAndWhenInUsePermission": "Allow Srirangam Logistics to share location during active deliveries, even when the app is in the background.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
@@ -61,28 +61,29 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Allow TransportHub Driver to take your registration photo.",
-          "photosPermission": "Allow TransportHub Driver to access files selected for registration.",
+          "cameraPermission": "Allow Srirangam Logistics to take your registration photo.",
+          "photosPermission": "Allow Srirangam Logistics to access files selected for registration.",
           "microphonePermission": false
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow TransportHub Driver to record voice notes for delivery support."
+          "microphonePermission": "Allow Srirangam Logistics to record voice notes for delivery support."
         }
       ],
       [
         "@rbayuokt/expo-face-vision",
         {
-          "cameraPermission": "Allow TransportHub Driver to capture and locally validate your profile photo."
+          "cameraPermission": "Allow Srirangam Logistics to capture and locally validate your profile photo."
         }
       ],
       "react-native-fast-tflite",
       "@maplibre/maplibre-react-native",
       "expo-status-bar",
       "expo-asset",
-      "./plugins/with-vivo-location-notification-channel"
+      "./plugins/with-vivo-location-notification-channel",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

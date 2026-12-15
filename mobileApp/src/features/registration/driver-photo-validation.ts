@@ -126,7 +126,7 @@ export async function validateDriverPhotoOnDevice(uri: string, model: TfliteMode
   try {
     faceVision = await import('@rbayuokt/expo-face-vision');
   } catch {
-    return 'Photo validation needs the TransportHub development app. Install that app, then scan this QR again.';
+    return 'Photo validation needs the Srirangam Logistics development app. Install that app, then scan this QR again.';
   }
   const { analyzeFaceQuality, detectFaces, isLookingForward, measureFaceRegion } = faceVision;
   const detection = await detectFaces(uri, { performanceMode: 'accurate', landmarks: true });

@@ -332,6 +332,7 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
       result[field] = value;
     }
     result.assigned_driver_id = String(assignedDriverId);
+    result.driver_response_status = 'PENDING';
     if (order.items !== undefined && !Array.isArray(order.items)) throw new ApiError(400, `orders[${index}].items must be an array`);
     result.items = (order.items || []).map((item, itemIndex) => {
       if (!item || typeof item !== 'object') throw new ApiError(400, `orders[${index}].items[${itemIndex}] is invalid`);
@@ -415,6 +416,7 @@ export const createManualOrder = asyncHandler(async (req, res) => {
     drop_pincode: body.drop_pincode.trim(),
     ...coordinates,
     assigned_driver_id: assignedDriverId,
+    driver_response_status: assignedDriverId ? 'PENDING' : null,
     items: typeof body.order_type === 'string' || typeof body.details === 'string'
       ? [{ item_name: [body.order_type, body.details].filter((value) => typeof value === 'string' && value.trim()).join(' · '), quantity: null }]
       : [],
@@ -731,6 +733,7 @@ export const listDriverOrders = asyncHandler(async (req, res) => {
         scheduled_window: '$orders.scheduled_window',
         status: '$orders.order_status',
         tracking_status: '$orders.tracking_status',
+        driver_response_status: { $ifNull: ['$orders.driver_response_status', 'ACCEPTED'] },
         tracking_started_at: '$orders.tracking_started_at',
         tracking_stopped_at: '$orders.tracking_stopped_at',
         approved_at: 1,
@@ -742,6 +745,33 @@ export const listDriverOrders = asyncHandler(async (req, res) => {
   const orders = await Order.aggregate(pipeline);
 
   res.json({ ...(hasPagination ? { page, limit } : {}), count: orders.length, orders });
+});
+
+export const respondToAssignedDriverOrder = asyncHandler(async (req, res) => {
+  const { orderId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(orderId)) throw new ApiError(400, 'orderId must be a valid order id');
+  if (!mongoose.Types.ObjectId.isValid(req.authUser.id)) throw new ApiError(401, 'Invalid driver account');
+  const response = String(req.body?.response ?? '').trim().toUpperCase();
+  if (!['ACCEPTED', 'REJECTED'].includes(response)) throw new ApiError(400, 'response must be ACCEPTED or REJECTED');
+
+  const driverId = new mongoose.Types.ObjectId(req.authUser.id);
+  const record = await Order.findOne({
+    status: 'APPROVED',
+    orders: { $elemMatch: {
+      _id: new mongoose.Types.ObjectId(orderId),
+      assigned_driver_id: driverId,
+      order_status: 'APPROVED',
+      tracking_status: { $in: ['NOT_STARTED', null] },
+      driver_response_status: { $in: ['PENDING', null] },
+    } },
+  });
+  const order = record?.orders.id(orderId);
+  if (!record || !order) throw new ApiError(409, 'This order is no longer awaiting your response');
+
+  order.driver_response_status = response;
+  if (response === 'REJECTED') order.assigned_driver_id = null;
+  await record.save();
+  res.json({ message: response === 'ACCEPTED' ? 'Order accepted successfully' : 'Order rejected successfully', order_id: orderId, response });
 });
 
 export const uploadOrderPickupPhotos = asyncHandler(async (req, res) => {

@@ -163,7 +163,7 @@ export default function PhotoCaptureGuideScreen() {
             validationError = await validateDriverPhotoOnDevice(previewAsset.uri, model);
           } else {
             validationError = isExpoGo
-              ? 'Install the TransportHub development APK to run the required on-device photo checks.'
+              ? 'Install the Srirangam Logistics development APK to run the required on-device photo checks.'
               : 'On-device photo checks could not load. Please restart the app and try again.';
           }
         }
@@ -223,7 +223,7 @@ export default function PhotoCaptureGuideScreen() {
       <View style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: colors.brandRedSoft }}><AppText variant="caption" style={{ color: colors.brandRedDark, fontWeight: '700' }}>Required</AppText></View>
     </View>
     <AppText muted>Use this guide to capture a clear photo. You can review and retake it before returning to registration.</AppText>
-    {isDriverPhoto && <AppText muted>{photoModel ? 'Your profile photo is checked on this device before it can be used.' : isExpoGo ? 'Install the TransportHub development APK to enable on-device photo checks.' : photoModelFailed ? 'On-device checks could not load. Restart the app to continue.' : 'Preparing on-device photo checks...'}</AppText>}
+    {isDriverPhoto && <AppText muted>{photoModel ? 'Your profile photo is checked on this device before it can be used.' : isExpoGo ? 'Install the Srirangam Logistics development APK to enable on-device photo checks.' : photoModelFailed ? 'On-device checks could not load. Restart the app to continue.' : 'Preparing on-device photo checks...'}</AppText>}
 
     <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>

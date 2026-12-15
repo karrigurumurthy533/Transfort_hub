@@ -22,6 +22,7 @@ const orderSchema = new Schema({
   drop_latitude: { type: Number, default: null, min: -90, max: 90 },
   drop_longitude: { type: Number, default: null, min: -180, max: 180 },
   assigned_driver_id: { type: Schema.Types.ObjectId, ref: 'Driver', default: null },
+  driver_response_status: { type: String, enum: ['PENDING', 'ACCEPTED', 'REJECTED'], default: 'PENDING', index: true },
   tracking_status: { type: String, enum: ['NOT_STARTED', 'ACTIVE', 'COMPLETED', 'CANCELLED'], default: 'NOT_STARTED', index: true },
   tracking_started_at: { type: Date, default: null },
   tracking_stopped_at: { type: Date, default: null },

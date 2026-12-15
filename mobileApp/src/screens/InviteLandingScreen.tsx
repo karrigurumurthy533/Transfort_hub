@@ -19,7 +19,7 @@ export default function InviteLandingScreen() {
           <SymbolView name={{ ios: 'person.2.fill', android: 'group', web: 'group' }} tintColor={colors.primary} size={32} />
         </View>
         <AppText variant="eyebrow" style={{ color: colors.primary }}>YOU ARE INVITED</AppText>
-        <AppText variant="title" style={{ color: colors.primaryDark, textAlign: 'center' }}>Join TransportHub Driver</AppText>
+        <AppText variant="title" style={{ color: colors.primaryDark, textAlign: 'center' }}>Join Srirangam Logistics</AppText>
         <AppText muted style={{ textAlign: 'center' }}>Use referral code</AppText>
         <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: 14, backgroundColor: colors.goldLight }}>
           <AppText variant="heading" style={{ color: colors.primaryDark, letterSpacing: 1 }}>{referralCode}</AppText>

@@ -48,7 +48,7 @@ export default function LoginScreen() {
   return <AppScreen backgroundColor={colors.white} scrollContentStyle={{ flexGrow: 1, paddingBottom: 0, backgroundColor: colors.white }} contentStyle={styles.screen}>
     <StatusBar style="dark" />
     <View style={styles.brandHeader}>
-      <Image source={require('../../assets/images/AppIcon.png')} accessibilityLabel="TransportHub app icon" resizeMode="contain" style={styles.appIcon} />
+      <Image source={require('../../assets/images/AppIcon.png')} accessibilityLabel="Srirangam Logistics app icon" resizeMode="contain" style={styles.appIcon} />
       
     </View>
     <View style={styles.body}>

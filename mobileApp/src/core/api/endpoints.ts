@@ -5,6 +5,7 @@ export const API_ENDPOINTS = {
   driverVehicle: "/api/v1/driver/registerDriverVehicle",
   driverProfile: "/api/v1/driver/getDriverProfile",
   driverOrders: "/api/v1/orders/getDriverOrders",
+  driverOrderResponses: "/api/v1/orders",
   driverCheckIn: "/api/v1/driver/checkInDriver",
   driverCheckOut: "/api/v1/driver/checkOutDriver",
   driverAttendanceHistory: "/api/v1/driver/getDriverAttendanceHistory",

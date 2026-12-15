@@ -17,6 +17,7 @@ export type AssignedDriverOrder = {
   recipient_phone: string;
   items?: Array<{ item_code?: string | null; item_name?: string | null; quantity?: number | null }>;
   status: string;
+  driver_response_status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
   scheduled_window?: string;
   tracking_status: 'NOT_STARTED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
   approved_at?: string;
@@ -28,6 +29,14 @@ export async function listAssignedDriverOrders(): Promise<AssignedDriverOrder[]>
   try {
     const response = await apiClient.get<{ orders: AssignedDriverOrder[] }>(API_ENDPOINTS.driverOrders);
     return response.data.orders ?? [];
+  } catch (error) {
+    throw toApiError(error);
+  }
+}
+
+export async function respondToAssignedDriverOrder(orderId: string, response: 'ACCEPTED' | 'REJECTED'): Promise<void> {
+  try {
+    await apiClient.post(`${API_ENDPOINTS.driverOrderResponses}/${encodeURIComponent(orderId)}/driverResponse`, { response });
   } catch (error) {
     throw toApiError(error);
   }

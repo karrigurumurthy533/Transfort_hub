@@ -118,6 +118,7 @@ export function attendanceView(record) {
     minutes_late: lateMinutesTotal % 60,
     check_out_at: record.check_out_at ?? null,
     duration_seconds: record.duration_seconds ?? null,
+    office_pickup_photo_url: record.office_pickup_photo_url ?? null,
     created_at: record.created_at,
     updated_at: record.updated_at,
   };

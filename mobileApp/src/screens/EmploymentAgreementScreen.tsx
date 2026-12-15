@@ -27,7 +27,7 @@ export default function EmploymentAgreementScreen() {
     <PrimaryButton brand title="Accept Agreement" disabled={!isAccepted} onPress={() => isAccepted && router.back()} />
   </>}>
     <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.brandRedPale, gap: spacing.xxs }}>
-      <AppText variant="subtitle" style={{ color: '#111827' }}>TransportHub Driver Employment Agreement</AppText>
+      <AppText variant="subtitle" style={{ color: '#111827' }}>Srirangam Logistics Employment Agreement</AppText>
       <AppText variant="caption" muted>Version 1.0  ·  Last updated 11 December 2026</AppText>
       <AppText variant="caption" muted>Review the final written offer and completed agreement before accepting.</AppText>
     </View>

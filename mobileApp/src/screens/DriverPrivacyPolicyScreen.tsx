@@ -15,9 +15,9 @@ const sections = [
   { title: 'Device Information', icon: { ios: 'iphone', android: 'smartphone', web: 'smartphone' }, detail: 'Technical information such as device type, operating system, app version and diagnostic or security logs may be used to maintain service performance and protect accounts.' },
   { title: 'Customer Information', icon: { ios: 'person.2', android: 'groups', web: 'groups' }, detail: 'You may see customer names, delivery addresses, contact details or order instructions needed to complete an assigned delivery. Use this information only for that delivery and do not retain or share it outside authorized work.' },
   { title: 'Data Usage', icon: { ios: 'slider.horizontal.3', android: 'tune', web: 'tune' }, detail: 'Information may be used to manage applications and accounts, verify documents, coordinate deliveries, calculate payouts, provide support, improve service reliability and meet legal obligations.' },
-  { title: 'Data Security', icon: { ios: 'lock.shield', android: 'shield_lock', web: 'shield_lock' }, detail: 'TransportHub uses reasonable safeguards designed to protect information against unauthorized access, loss, misuse or disclosure. No electronic transmission or storage method can be guaranteed completely secure.' },
-  { title: 'Information Sharing', icon: { ios: 'person.3', android: 'share', web: 'share' }, detail: 'Information may be shared with authorized TransportHub personnel and service providers that support onboarding, delivery operations, hosting, payments and customer support, or where disclosure is required by law.' },
-  { title: 'User Rights', icon: { ios: 'hand.raised', android: 'privacy_tip', web: 'privacy_tip' }, detail: 'You may request access to or correction of your personal information and raise a privacy concern through the TransportHub support channel provided in the app or your onboarding materials. Certain records may need to be retained for legal or operational reasons.' },
+  { title: 'Data Security', icon: { ios: 'lock.shield', android: 'shield_lock', web: 'shield_lock' }, detail: 'Srirangam Logistics uses reasonable safeguards designed to protect information against unauthorized access, loss, misuse or disclosure. No electronic transmission or storage method can be guaranteed completely secure.' },
+  { title: 'Information Sharing', icon: { ios: 'person.3', android: 'share', web: 'share' }, detail: 'Information may be shared with authorized Srirangam Logistics personnel and service providers that support onboarding, delivery operations, hosting, payments and customer support, or where disclosure is required by law.' },
+  { title: 'User Rights', icon: { ios: 'hand.raised', android: 'privacy_tip', web: 'privacy_tip' }, detail: 'You may request access to or correction of your personal information and raise a privacy concern through the Srirangam Logistics support channel provided in the app or your onboarding materials. Certain records may need to be retained for legal or operational reasons.' },
 ] as const;
 
 export default function DriverPrivacyPolicyScreen() {
@@ -33,10 +33,10 @@ export default function DriverPrivacyPolicyScreen() {
     <PrimaryButton brand title="Accept Privacy Policy" disabled={!isAccepted} onPress={() => isAccepted && router.back()} />
   </>}>
     <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.brandRedPale, gap: spacing.xxs }}>
-      <AppText variant="subtitle" style={{ color: '#111827' }}>TransportHub Driver Privacy Policy</AppText>
+      <AppText variant="subtitle" style={{ color: '#111827' }}>Srirangam Logistics Privacy Policy</AppText>
       <AppText variant="caption" muted>Version 1.0  ·  Last updated 11 December 2026</AppText>
     </View>
-    <AppText muted>This policy describes the information that may be handled when you apply for or use TransportHub Driver services.</AppText>
+    <AppText muted>This policy describes the information that may be handled when you apply for or use Srirangam Logistics services.</AppText>
     {sections.map((section) => <View key={section.title} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.md, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
       <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandRedPale }}><SymbolView name={section.icon} tintColor={colors.brandRed} size={20} /></View>
       <View style={{ flex: 1, gap: spacing.xs }}>
@@ -44,6 +44,6 @@ export default function DriverPrivacyPolicyScreen() {
         <AppText variant="caption" muted>{section.detail}</AppText>
       </View>
     </View>)}
-    <AppText variant="caption" muted>For privacy questions, contact TransportHub through the support channel provided in the app or your onboarding materials.</AppText>
+    <AppText variant="caption" muted>For privacy questions, contact Srirangam Logistics through the support channel provided in the app or your onboarding materials.</AppText>
   </LegalPage>;
 }

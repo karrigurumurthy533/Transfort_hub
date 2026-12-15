@@ -19,7 +19,7 @@ import {
   verifyDriverOtp,
 } from '../controllers/driverController.js';
 import { authenticate, authorizeRoles } from '../middlewares/authMiddleware.js';
-import { uploadDriverFiles, uploadRequestAttachment } from '../utils/upload.js';
+import { uploadAttendancePhoto, uploadDriverFiles, uploadRequestAttachment } from '../utils/upload.js';
 
 const driverRoutes = Router();
 
@@ -33,7 +33,7 @@ driverRoutes.patch('/updateDriverProfile', authenticate, authorizeRoles('driver'
 driverRoutes.get('/getDriverVehicle', authenticate, authorizeRoles('driver'), getDriverVehicle);
 driverRoutes.post('/registerDriverVehicle', authenticate, authorizeRoles('driver'), uploadDriverFiles, registerDriverVehicle);
 
-driverRoutes.post('/checkInDriver', authenticate, authorizeRoles('driver'), checkInDriver);
+driverRoutes.post('/checkInDriver', authenticate, authorizeRoles('driver'), uploadAttendancePhoto, checkInDriver);
 driverRoutes.post('/checkOutDriver', authenticate, authorizeRoles('driver'), checkOutDriver);
 driverRoutes.get('/getDriverAttendanceHistory', authenticate, authorizeRoles('driver'), getDriverAttendanceHistory);
 driverRoutes.post('/applyForLeave', authenticate, authorizeRoles('driver', 'unit_manager', 'project_manager'), applyForDriverLeave);

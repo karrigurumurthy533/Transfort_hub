@@ -673,17 +673,29 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
 
 export const checkInDriver = asyncHandler(async (req, res) => {
   const today = currentIndiaDate();
+  const photo = getUploadedFile(req, 'office_pickup_photo');
+  if (!['image/jpeg', 'image/png'].includes(photo.mimetype)) {
+    throw new ApiError(400, 'Office pickup photo must be a JPG or PNG image');
+  }
+  await validateUploadedFileSignature(photo);
+  const photoAsset = await uploadBufferToCloudinary(
+    photo.buffer,
+    photo.mimetype,
+    `transforthub/attendance/${req.authUser.id}`,
+  );
 
   try {
     const attendance = await Attendance.create({
       driver_id: req.authUser.id,
       attendance_date: today,
+      office_pickup_photo_url: photoAsset.secure_url,
     });
     res.status(201).json({
       message: 'Checked in successfully',
       attendance: attendanceView(attendance),
     });
   } catch (error) {
+    await deleteCloudinaryAssets([{ public_id: photoAsset.public_id, resource_type: photoAsset.resource_type }]);
     if (error?.code === 11000) {
       throw new ApiError(
         409,

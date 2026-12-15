@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Provider, useDispatch, useSelector } from 'react-redux';
+import { router, type Href } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { setApiAccessToken } from '@/core/api/api-client';
 import {
@@ -79,6 +80,7 @@ function AuthStateProvider({ children }: React.PropsWithChildren) {
     await writeAccessToken(token);
     setNextAuthenticatedRoute(route);
     setApiAccessToken(token);
+    router.replace(route as Href);
     dispatch(clearDemoDriverName());
     dispatch(setAccessToken(token));
   }, [dispatch]);

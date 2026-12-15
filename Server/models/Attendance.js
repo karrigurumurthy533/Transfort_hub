@@ -9,6 +9,7 @@ const attendanceSchema = new Schema(
     check_in_at: { type: Date, default: Date.now },
     check_out_at: { type: Date, default: null },
     duration_seconds: { type: Number, default: null },
+    office_pickup_photo_url: { type: String, default: null },
   },
   {
     timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },

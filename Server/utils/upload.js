@@ -18,7 +18,7 @@ const upload = multer({
       return;
     }
     if (
-      ['profile_photo', 'signature', 'digital_signature'].includes(file.fieldname) &&
+      ['profile_photo', 'signature', 'digital_signature', 'office_pickup_photo'].includes(file.fieldname) &&
       file.mimetype === 'application/pdf'
     ) {
       callback(new ApiError(400, `${file.fieldname} must be a JPG or PNG image`));
@@ -159,6 +159,11 @@ export const uploadUnitManagerFiles = runMulterMiddleware(
 export const uploadVehicleRegistrationFile = runMulterMiddleware(
   upload.fields([{ name: 'vehicle_rc', maxCount: 1 }]),
   'Invalid upload. Supported field: vehicle_rc',
+);
+
+export const uploadAttendancePhoto = runMulterMiddleware(
+  upload.fields([{ name: 'office_pickup_photo', maxCount: 1 }]),
+  'Upload one office pickup photo as a JPG or PNG image',
 );
 
 export const uploadRequestAttachment = runMulterMiddleware(

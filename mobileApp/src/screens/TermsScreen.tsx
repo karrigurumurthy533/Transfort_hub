@@ -8,14 +8,14 @@ import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
 const sections = [
-  { title: '1. About these terms', points: ['These terms explain the basic rules for applying to and using the TransportHub Driver service.', 'Your specific role, remuneration and employment conditions are set out separately in the Employment Agreement and any written offer issued to you.'] },
-  { title: '2. Eligibility and information', points: ['You must meet the role requirements communicated during onboarding and provide complete, accurate and current information.', 'Tell TransportHub promptly if your contact details, driving eligibility or other information relevant to your account changes.'] },
-  { title: '3. Account security', points: ['Use your account personally and keep your sign-in credentials and verification codes confidential.', 'Notify TransportHub if you suspect that your account or device has been accessed without permission.'] },
+  { title: '1. About these terms', points: ['These terms explain the basic rules for applying to and using the Srirangam Logistics service.', 'Your specific role, remuneration and employment conditions are set out separately in the Employment Agreement and any written offer issued to you.'] },
+  { title: '2. Eligibility and information', points: ['You must meet the role requirements communicated during onboarding and provide complete, accurate and current information.', 'Tell Srirangam Logistics promptly if your contact details, driving eligibility or other information relevant to your account changes.'] },
+  { title: '3. Account security', points: ['Use your account personally and keep your sign-in credentials and verification codes confidential.', 'Notify Srirangam Logistics if you suspect that your account or device has been accessed without permission.'] },
   { title: '4. Professional conduct', points: ['Follow applicable traffic and safety laws, the Driver Policies, and reasonable instructions related to assigned work.', 'Treat customers, colleagues and members of the public respectfully. Do not misuse customer, company or account information.'] },
   { title: '5. Pay and benefits', points: ['Pay, allowances, incentives, deductions, leave and benefits are governed by your written Employment Agreement, applicable policies and law.', 'Any salary examples shown during onboarding are illustrative unless expressly confirmed in your individual written offer.'] },
-  { title: '6. Documents and verification', points: ['Documents submitted during onboarding may be reviewed to verify identity and role eligibility.', 'Keep originals available when requested through an approved TransportHub process. Do not submit false, altered or unauthorized documents.'] },
-  { title: '7. Account access and concerns', points: ['Raise account, safety or payment concerns through the TransportHub support channel provided in the app or your onboarding materials.', 'Access to the service may be restricted where needed to investigate a safety, security or compliance concern, in accordance with applicable law and your written agreement.'] },
-  { title: '8. Updates and applicable terms', points: ['TransportHub may update these terms when the service or applicable requirements change. Updated terms will be made available for review.', 'If these terms conflict with a signed employment document or applicable law, the signed document or law will govern that subject.'] },
+  { title: '6. Documents and verification', points: ['Documents submitted during onboarding may be reviewed to verify identity and role eligibility.', 'Keep originals available when requested through an approved Srirangam Logistics process. Do not submit false, altered or unauthorized documents.'] },
+  { title: '7. Account access and concerns', points: ['Raise account, safety or payment concerns through the Srirangam Logistics support channel provided in the app or your onboarding materials.', 'Access to the service may be restricted where needed to investigate a safety, security or compliance concern, in accordance with applicable law and your written agreement.'] },
+  { title: '8. Updates and applicable terms', points: ['Srirangam Logistics may update these terms when the service or applicable requirements change. Updated terms will be made available for review.', 'If these terms conflict with a signed employment document or applicable law, the signed document or law will govern that subject.'] },
 ];
 
 export default function TermsScreen() {
@@ -35,10 +35,10 @@ export default function TermsScreen() {
     <PrimaryButton brand title="I Agree & Continue" disabled={!isAccepted} onPress={agree} />
   </>}>
     <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.brandRedPale, gap: spacing.xxs }}>
-      <AppText variant="subtitle" style={{ color: '#111827' }}>TransportHub Driver Terms & Conditions</AppText>
+      <AppText variant="subtitle" style={{ color: '#111827' }}>Srirangam Logistics Terms & Conditions</AppText>
       <AppText variant="caption" muted>Version 1.0  ·  Last updated 11 December 2026</AppText>
     </View>
-    <AppText muted>Please read these terms carefully. By accepting, you confirm that you understand the rules for applying to and using the TransportHub Driver service.</AppText>
+    <AppText muted>Please read these terms carefully. By accepting, you confirm that you understand the rules for applying to and using the Srirangam Logistics service.</AppText>
     {sections.map((section) => <LegalSection key={section.title} title={section.title}>{section.points.map((point) => <LegalBullet key={point}>{point}</LegalBullet>)}</LegalSection>)}
   </LegalPage>;
 }

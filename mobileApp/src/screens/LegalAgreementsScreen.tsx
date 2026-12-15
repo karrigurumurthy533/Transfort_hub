@@ -9,7 +9,7 @@ import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
 const documents = [
-  { id: 'terms', title: 'Terms & Conditions', description: 'Rules and conditions for working with TransportHub.', action: 'Read Document', route: '/(auth)/terms', icon: { ios: 'doc.text', android: 'description', web: 'description' } },
+  { id: 'terms', title: 'Terms & Conditions', description: 'Rules and conditions for working with Srirangam Logistics.', action: 'Read Document', route: '/(auth)/terms', icon: { ios: 'doc.text', android: 'description', web: 'description' } },
   { id: 'employment', title: 'Employment Agreement', description: 'Salary, allowances, incentives and employment conditions.', action: 'Read Agreement', route: '/(auth)/employment-agreement', icon: { ios: 'briefcase', android: 'work', web: 'work' } },
   { id: 'policies', title: 'Driver Policies', description: 'Safety, vehicle, attendance and delivery policies.', action: 'View Policies', route: '/(auth)/driver-policies', icon: { ios: 'checkmark.shield', android: 'verified_user', web: 'verified_user' } },
   { id: 'privacy', title: 'Privacy Policy', description: 'How your personal information and location data are handled.', action: 'Read Policy', route: '/(auth)/privacy-policy', icon: { ios: 'lock.shield', android: 'privacy_tip', web: 'privacy_tip' } },

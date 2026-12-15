@@ -9,6 +9,7 @@ import {
   listDriverOrders,
   listAllOrders,
   listOrderImports,
+  respondToAssignedDriverOrder,
   uploadOrderPickupPhotos,
 } from '../controllers/orderController.js';
 import { authenticate, authorizeRoles } from '../middlewares/authMiddleware.js';
@@ -77,6 +78,7 @@ router.get('/getOrderImport/:importId', authorizeRoles('unit_manager', 'admin', 
 router.post('/approveOrderImport/:importId', authorizeRoles('unit_manager', 'admin'), approveOrderImport);
 router.post('/createManualOrder', authorizeRoles('unit_manager'), createManualOrder);
 router.get('/getDriverOrders', authorizeRoles('driver'), listDriverOrders);
+router.post('/:orderId/driverResponse', authorizeRoles('driver'), respondToAssignedDriverOrder);
 router.post('/:orderId/pickupPhotos', authorizeRoles('driver'), handlePickupPhotoUpload, uploadOrderPickupPhotos);
 
 export default router;

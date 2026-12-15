@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Alert, Animated, Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { router, type Href } from 'expo-router';
 import { useSelector } from 'react-redux';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,7 +21,9 @@ const menuItems = [
   { title: 'Earnings', route: '/(driver)/(tabs)/earnings', icon: { ios: 'banknote.fill', android: 'payments', web: 'payments' } },
   { title: 'Orders', route: '/(driver)/(tabs)/trips', icon: { ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' } },
   { title: 'Attendance', route: '/(driver)/(tabs)/attendance', icon: { ios: 'calendar', android: 'event_available', web: 'event_available' } },
-  { title: 'Support', route: '/(driver)/complaints', icon: { ios: 'headset', android: 'support_agent', web: 'support_agent' } },
+  { title: 'Leaves', route: '/(driver)/(tabs)/leaves', icon: { ios: 'calendar.badge.clock', android: 'event_available', web: 'event_available' } },
+  { title: 'Support', route: '/(driver)/(tabs)/support', icon: { ios: 'questionmark.circle.fill', android: 'support_agent', web: 'support_agent' } },
+  { title: 'More', route: '/(driver)/(tabs)/others', icon: { ios: 'ellipsis.circle.fill', android: 'more_horiz', web: 'more_horiz' } },
   { title: 'Profile', route: '/(driver)/(tabs)/profile', icon: { ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' } },
 ] as const;
 
@@ -28,7 +31,7 @@ const quickActions = [
   { title: 'Track shipment', icon: { ios: 'location.fill', android: 'location_on', web: 'location_on' }, route: '/(driver)/(tabs)/trips' },
   { title: 'My orders', icon: { ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' }, route: '/(driver)/(tabs)/trips' },
   { title: 'Earnings', icon: { ios: 'banknote.fill', android: 'payments', web: 'payments' }, route: '/(driver)/(tabs)/earnings' },
-  { title: 'Support', icon: { ios: 'headset', android: 'support_agent', web: 'support_agent' }, route: '/(driver)/complaints' },
+  { title: 'More', icon: { ios: 'ellipsis.circle.fill', android: 'more_horiz', web: 'more_horiz' }, route: '/(driver)/(tabs)/others' },
 ] as const;
 
 type MetricProps = {
@@ -92,6 +95,10 @@ export default function DashboardScreen() {
     enabled: Boolean(accessToken),
     refetchInterval: 60_000,
   });
+  const [checkInSheetVisible, setCheckInSheetVisible] = useState(false);
+  const [officePickupPhoto, setOfficePickupPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [photoPickerBusy, setPhotoPickerBusy] = useState(false);
+  const [photoPickerError, setPhotoPickerError] = useState('');
   const todayAttendance = attendanceRecords?.[0] ?? null;
   const [attendanceNow, setAttendanceNow] = useState(() => Date.now());
   useEffect(() => {
@@ -99,15 +106,49 @@ export default function DashboardScreen() {
     const timer = setInterval(() => setAttendanceNow(Date.now()), 60_000);
     return () => clearInterval(timer);
   }, [todayAttendance?.check_in_at, todayAttendance?.check_out_at]);
-  const attendanceMutationOptions = {
+  const checkInMutation = useMutation({
+    mutationFn: checkInDriver,
+    onSuccess: async () => {
+      setCheckInSheetVisible(false);
+      setOfficePickupPhoto(null);
+      await queryClient.invalidateQueries({ queryKey: ['driver-attendance', attendanceDay] });
+    },
+  });
+  const checkOutMutation = useMutation({
+    mutationFn: checkOutDriver,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['driver-attendance', attendanceDay] });
     },
-  };
-  const checkInMutation = useMutation({ mutationFn: checkInDriver, ...attendanceMutationOptions });
-  const checkOutMutation = useMutation({ mutationFn: checkOutDriver, ...attendanceMutationOptions });
+  });
   const attendanceActionError = checkInMutation.error ?? checkOutMutation.error;
   const attendanceBusy = checkInMutation.isPending || checkOutMutation.isPending;
+  const chooseOfficePickupPhoto = async (source: 'camera' | 'library') => {
+    setPhotoPickerBusy(true);
+    setPhotoPickerError('');
+    try {
+      if (source === 'camera') {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setPhotoPickerError('Allow camera access to take the office pickup photo.');
+          return;
+        }
+      } else {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          setPhotoPickerError('Allow photo access to choose the office pickup photo.');
+          return;
+        }
+      }
+      const result = source === 'camera'
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible });
+      if (!result.canceled) setOfficePickupPhoto(result.assets[0]);
+    } catch {
+      setPhotoPickerError('Could not open the photo picker. Please try again.');
+    } finally {
+      setPhotoPickerBusy(false);
+    }
+  };
   const elapsedSeconds = todayAttendance
     ? todayAttendance.duration_seconds ?? Math.max(0, Math.floor(((todayAttendance.check_out_at ? new Date(todayAttendance.check_out_at).getTime() : attendanceNow) - new Date(todayAttendance.check_in_at).getTime()) / 1000))
     : 0;
@@ -123,7 +164,7 @@ export default function DashboardScreen() {
     queryKey: ['driver-orders'],
     queryFn: listAssignedDriverOrders,
     enabled: Boolean(accessToken),
-    refetchInterval: 30_000,
+    refetchInterval: 10_000,
   });
   const driverName = driverProfile?.user.full_name || demoDriverName || 'Driver';
   const profilePhotoUrl = driverProfile?.user.profile_photo_url;
@@ -136,7 +177,7 @@ export default function DashboardScreen() {
   const delivered = assignedOrders.filter((order) => order.tracking_status === 'COMPLETED').length;
   const inTransit = assignedOrders.filter((order) => order.tracking_status === 'ACTIVE').length;
   const pending = assignedOrders.filter((order) => order.tracking_status === 'NOT_STARTED').length;
-  const recentOrders = assignedOrders.slice(0, 3);
+  const recentOrders = assignedOrders.slice(0, 4);
   const [menuOpen, setMenuOpen] = useState(false);
   const { width } = useWindowDimensions();
   const drawerWidth = Math.min(width * 0.7, 260);
@@ -169,6 +210,7 @@ export default function DashboardScreen() {
   };
 
   return (
+    <>
     <AppScreen
       backgroundColor={colors.white}
       edges={['top', 'left', 'right']}
@@ -200,7 +242,7 @@ export default function DashboardScreen() {
           <AppText numberOfLines={1} style={styles.attendanceTitle}>Today Attendance</AppText>
           {todayAttendance ? <View style={styles.attendanceStatusPill}><AppText style={styles.attendanceStatusPillText}>{todayAttendance.check_out_at ? 'Completed' : 'Checked In'}</AppText></View> : null}
           <AppText style={styles.attendanceDate}>{attendanceDate}</AppText>
-          <AppText numberOfLines={1} style={[styles.attendanceSummary, attendanceActionError && styles.attendanceError]}>{attendanceSummary}</AppText>
+          <AppText numberOfLines={1} style={attendanceActionError ? styles.attendanceError : styles.attendanceSummary}>{attendanceSummary}</AppText>
         </View>
         {attendanceLoading ? <ActivityIndicator size="small" color={colors.brandRed} /> : attendanceLoadError
           ? <Pressable accessibilityRole="button" onPress={() => void refetchAttendance()} style={styles.attendanceButton}><AppText style={styles.attendanceButtonText}>Retry</AppText></Pressable>
@@ -209,7 +251,7 @@ export default function DashboardScreen() {
   <SymbolView name={{ ios: 'clock.arrow.circlepath', android: 'history', web: 'history' }} tintColor={colors.brandRed} size={15} />
   <AppText style={styles.attendanceButtonText}>View All</AppText>
 </Pressable>
-            : <Pressable accessibilityRole="button" disabled={attendanceBusy} accessibilityLabel={todayAttendance ? 'Check out of attendance' : 'Check in for attendance'} onPress={() => todayAttendance ? checkOutMutation.mutate() : checkInMutation.mutate()} style={({ pressed }) => [styles.attendanceButton, pressed && { opacity: 0.8 }, attendanceBusy && { opacity: 0.6 }]}>
+            : <Pressable accessibilityRole="button" disabled={attendanceBusy} accessibilityLabel={todayAttendance ? 'Check out of attendance' : 'Check in for attendance'} onPress={() => todayAttendance ? checkOutMutation.mutate() : setCheckInSheetVisible(true)} style={({ pressed }) => [styles.attendanceButton, pressed && { opacity: 0.8 }, attendanceBusy && { opacity: 0.6 }]}>
                 {attendanceBusy ? <ActivityIndicator size="small" color={colors.brandRed} /> : <SymbolView name={{ ios: todayAttendance ? 'rectangle.portrait.and.arrow.right' : 'checkmark', android: todayAttendance ? 'logout' : 'check', web: todayAttendance ? 'logout' : 'check' }} tintColor={colors.brandRed} size={15} />}
                 <AppText style={styles.attendanceButtonText}>{attendanceBusy ? 'Wait...' : todayAttendance ? 'Check Out' : 'Check In'}</AppText>
               </Pressable>}
@@ -363,6 +405,52 @@ export default function DashboardScreen() {
         </View>
       </Modal>
     </AppScreen>
+      <Modal visible={checkInSheetVisible} transparent animationType="slide" onRequestClose={() => setCheckInSheetVisible(false)}>
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close check-in photo sheet" onPress={() => setCheckInSheetVisible(false)} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20,24,34,0.48)' }} />
+          <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.md, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: colors.white }}>
+            <View style={{ width: 42, height: 4, alignSelf: 'center', borderRadius: 2, backgroundColor: '#D7D9E0' }} />
+            <View style={{ gap: spacing.xxs }}>
+              <AppText variant="heading" style={{ color: '#20243A', fontSize: 19 }}>Upload your office pickup photo</AppText>
+              <AppText variant="caption" muted>Take a photo or choose one from your gallery before checking in.</AppText>
+            </View>
+            {officePickupPhoto ? (
+              <View style={{ height: 170, overflow: 'hidden', borderRadius: 16, backgroundColor: '#F3F6FC' }}>
+                <Image source={{ uri: officePickupPhoto.uri }} contentFit="cover" style={{ width: '100%', height: '100%' }} />
+                <Pressable accessibilityRole="button" onPress={() => setOfficePickupPhoto(null)} style={{ position: 'absolute', top: 8, right: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 15, backgroundColor: 'rgba(32,36,58,0.8)' }}>
+                  <AppText style={{ color: colors.white, fontSize: 11, fontWeight: '700' }}>Remove</AppText>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={{ height: 120, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderWidth: 1, borderStyle: 'dashed', borderColor: '#C9CDD8', borderRadius: 16, backgroundColor: '#F8F9FC' }}>
+                <SymbolView name={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} tintColor="#778095" size={27} />
+                <AppText variant="caption" muted>No photo selected</AppText>
+              </View>
+            )}
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('camera')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.brandRedSoft, backgroundColor: colors.white }}>
+                <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.brandRed} size={17} />
+                <AppText style={{ color: colors.brandRedDark, fontSize: 12, fontWeight: '700' }}>Take photo</AppText>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('library')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.brandRedSoft, backgroundColor: colors.white }}>
+                <SymbolView name={{ ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' }} tintColor={colors.brandRed} size={17} />
+                <AppText style={{ color: colors.brandRedDark, fontSize: 12, fontWeight: '700' }}>Choose photo</AppText>
+              </Pressable>
+            </View>
+            {photoPickerBusy ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Opening photos…</AppText> : null}
+            {photoPickerError ? <AppText style={{ color: colors.danger, fontSize: 12 }}>{photoPickerError}</AppText> : null}
+            {checkInMutation.error ? <AppText style={{ color: colors.danger, fontSize: 12 }}>{checkInMutation.error.message}</AppText> : null}
+            {!officePickupPhoto ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Choose a photo to enable check-in.</AppText> : null}
+            <Pressable accessibilityRole="button" disabled={!officePickupPhoto || attendanceBusy} onPress={() => officePickupPhoto && checkInMutation.mutate({ uri: officePickupPhoto.uri, name: officePickupPhoto.fileName || 'office-pickup-photo.jpg' })} style={({ pressed }) => ({ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: !officePickupPhoto || attendanceBusy ? '#D7D9E0' : colors.brandRed, opacity: pressed ? 0.88 : 1 })}>
+              {attendanceBusy ? <ActivityIndicator color={colors.white} /> : <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>Check In</AppText>}
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setCheckInSheetVisible(false)} style={{ alignItems: 'center', paddingVertical: spacing.xs }}>
+              <AppText style={{ color: '#687084', fontSize: 13, fontWeight: '700' }}>Cancel</AppText>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 

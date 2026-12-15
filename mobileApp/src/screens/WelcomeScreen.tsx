@@ -26,17 +26,17 @@ export default function WelcomeScreen() {
       <StatusBar style="dark" />
       
       <View style={styles.brandRow}>
-        <Image source={require('../../assets/images/AppIcon.png')} accessibilityLabel="TransportHub app icon" resizeMode="contain" style={styles.appIcon} />
+        <Image source={require('../../assets/images/AppIcon.png')} accessibilityLabel="Srirangam Logistics app icon" resizeMode="contain" style={styles.appIcon} />
         <View><AppText style={styles.brand}>Srirangam Logistics</AppText><AppText style={styles.brandTag}>Bulk Orders. Deliver Smarter.</AppText></View>
       </View>
       <View style={styles.copy}>
         <AppText style={styles.title}>Deliver More.</AppText>
         <AppText style={styles.titleRed}>Earn More.</AppText>
-        <AppText style={styles.subtitle}>Join TransportHub Driver Network{ '\n' }and grow your earnings.</AppText>
+        <AppText style={styles.subtitle}>Join Srirangam Logistics Network{ '\n' }and grow your earnings.</AppText>
       </View>
       <View style={[styles.artwork, { height: Math.min(height * 0.38, width * 0.82, 330) }]}>
         
-        <Image source={require('../../assets/images/STARTED.png')} accessibilityLabel="TransportHub delivery partner on a red scooter" resizeMode="contain" style={{ width: Math.min(width, 430), height: '100%', backgroundColor: colors.white }} />
+        <Image source={require('../../assets/images/STARTED.png')} accessibilityLabel="Srirangam Logistics delivery partner on a red scooter" resizeMode="contain" style={{ width: Math.min(width * 0.9, 390), height: '95%', backgroundColor: colors.white }} />
         
       </View>
       <View style={styles.actions}>
