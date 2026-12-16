@@ -29,3 +29,4 @@ const styles = StyleSheet.create({
   scrollContent: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xxl },
   content: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing.lg },
 });
+
