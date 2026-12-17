@@ -22,7 +22,7 @@ type AttendanceHistoryResponse = { attendance: DriverAttendance[] };
 
 export async function getDriverAttendanceHistory(from: string, to: string): Promise<DriverAttendance[]> {
   try {
-    const response = await apiClient.get<AttendanceHistoryResponse>(API_ENDPOINTS.driverAttendanceHistory, { params: { from, to, limit: 1 } });
+    const response = await apiClient.get<AttendanceHistoryResponse>(API_ENDPOINTS.driverAttendanceHistory, { params: { from, to } });
     return response.data.attendance ?? [];
   } catch (error) {
     throw toApiError(error);

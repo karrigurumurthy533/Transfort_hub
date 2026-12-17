@@ -1,1 +1,5 @@
-export { default } from '@/screens/DriverNotificationsScreen';
+﻿import { Redirect } from 'expo-router';
+
+export default function NotificationsRedirect() {
+  return <Redirect href='/(driver)/(tabs)/notifications' />;
+}

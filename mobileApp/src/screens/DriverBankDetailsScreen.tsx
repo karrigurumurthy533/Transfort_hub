@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
+import { DriverHeader } from '@/shared/components/driver-header';
 import { TextField } from '@/shared/components/text-field';
 import { getDriverProfile, saveDriverBankDetails } from '@/features/driver-profile/driver-profile-api';
 import { normalizeIfscInput, validateIfsc } from '@/features/registration/ifsc-validation';
@@ -61,38 +61,25 @@ export default function DriverBankDetailsScreen() {
 
   return (
     <AppScreen
-      backgroundColor={colors.white}
+      backgroundColor="#F7F8FC"
+      safeAreaColor={colors.white}
       edges={['top', 'left', 'right']}
-      scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: colors.surface }}
-      contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }}
+      scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: '#F7F8FC' }}
+      contentStyle={{ flex: 1, maxWidth: 600, gap: 0, backgroundColor: '#F7F8FC' }}
+      fixedHeader={<DriverHeader title="Bank & Payout Details" />}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, backgroundColor: colors.white }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          onPress={() => router.back()}
-          style={{ width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F6F9', borderWidth: 1, borderColor: '#ECEEF3' }}
-        >
-          <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={colors.text} size={20} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <AppText variant="eyebrow" style={{ color: colors.brandRedDark }}>PAYOUT SETTINGS</AppText>
-          <AppText variant="title" style={{ color: '#1E2330', fontSize: 22 }}>Bank & Payout Details</AppText>
-        </View>
-        <SymbolView name={{ ios: 'building.columns.fill', android: 'account_balance', web: 'account_balance' }} tintColor={colors.brandRed} size={25} />
-      </View>
 
-      <View style={{ flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: colors.white, gap: spacing.md }}>
+      <View style={{ flexGrow: 1, paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xl, backgroundColor: '#F7F8FC', gap: spacing.md }}>
         <AppText variant="caption" muted>Update the account used for your driver payouts.</AppText>
         {profile.isLoading ? <AppText variant="caption" muted>Loading bank details…</AppText> : null}
-        {profile.isError ? <View style={{ gap: spacing.xs }}><AppText style={{ color: colors.danger }}>{profile.error instanceof Error ? profile.error.message : 'Could not load bank details.'}</AppText><Pressable accessibilityRole="button" onPress={() => void profile.refetch()}><AppText variant="label" style={{ color: colors.brandRed }}>Retry</AppText></Pressable></View> : null}
-        <View style={{ gap: spacing.md, padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: '#ECEEF3', backgroundColor: colors.white, elevation: 1 }}>
-          <TextField label="Account holder name" placeholder="Name on bank account" autoComplete="name" value={form.accountHolder} onChangeText={(value) => updateField('accountHolder', value)} />
-          <TextField label="Account number" placeholder="Enter account number" keyboardType="number-pad" value={form.accountNumber} onChangeText={(value) => updateField('accountNumber', value)} />
-          <TextField label="IFSC code *" placeholder="e.g. SBIN0001234" autoCapitalize="characters" autoCorrect={false} maxLength={11} value={form.ifsc} onChangeText={(value) => { updateField('ifsc', normalizeIfscInput(value)); setIfscError(''); }} />
+        {profile.isError ? <View style={{ gap: spacing.xs }}><AppText style={{ color: colors.danger }}>{profile.error instanceof Error ? profile.error.message : 'Could not load bank details.'}</AppText><Pressable accessibilityRole="button" onPress={() => void profile.refetch()}><AppText variant="label" style={{ color: '#E99413' }}>Retry</AppText></Pressable></View> : null}
+        <View style={{ marginHorizontal: -spacing.xs, gap: spacing.md, padding: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#EAEBF0', backgroundColor: colors.white, elevation: 1 }}>
+          <TextField label="Account holder name" icon={{ ios: 'person.fill', android: 'person', web: 'person' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder="Name on bank account" autoComplete="name" value={form.accountHolder} onChangeText={(value) => updateField('accountHolder', value)} />
+          <TextField label="Account number" icon={{ ios: 'creditcard.fill', android: 'credit_card', web: 'credit_card' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder="Enter account number" keyboardType="number-pad" value={form.accountNumber} onChangeText={(value) => updateField('accountNumber', value)} />
+          <TextField label="IFSC code *" icon={{ ios: 'barcode.viewfinder', android: 'qr_code_2', web: 'qr_code_2' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder="e.g. SBIN0001234" autoCapitalize="characters" autoCorrect={false} maxLength={11} value={form.ifsc} onChangeText={(value) => { updateField('ifsc', normalizeIfscInput(value)); setIfscError(''); }} />
           {ifscError ? <AppText variant="caption" style={{ color: colors.danger }}>{ifscError}</AppText> : <AppText variant="caption" muted>11 characters: first 4 letters, 0 in position 5, followed by 6 letters or numbers.</AppText>}
-          <TextField label="Bank name" placeholder="Enter bank name" value={form.bankName} onChangeText={(value) => updateField('bankName', value)} />
-          <TextField label="Branch" placeholder="Enter branch name (optional)" value={form.branch} onChangeText={(value) => updateField('branch', value)} />
+          <TextField label="Bank name" icon={{ ios: 'building.columns.fill', android: 'account_balance', web: 'account_balance' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder="Enter bank name" value={form.bankName} onChangeText={(value) => updateField('bankName', value)} />
+          <TextField label="Branch" icon={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder="Enter branch name (optional)" value={form.branch} onChangeText={(value) => updateField('branch', value)} />
         </View>
         {saveError ? <AppText accessibilityRole="alert" style={{ color: colors.danger }}>{saveError}</AppText> : null}
         <Pressable
@@ -106,7 +93,7 @@ export default function DriverBankDetailsScreen() {
             justifyContent: 'center',
             gap: spacing.xs,
             borderRadius: 16,
-            backgroundColor: pressed ? colors.brandRedDark : colors.brandRed,
+            backgroundColor: pressed ? '#182B54' : '#101F42',
           })}
         >
           <SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} tintColor={colors.white} size={19} />
@@ -116,3 +103,9 @@ export default function DriverBankDetailsScreen() {
     </AppScreen>
   );
 }
+
+const styles = {
+  fieldLabel: { color: '#101F42', fontWeight: '600' as const },
+  fieldContainer: { borderColor: '#E5E7EC', borderRadius: 14 },
+  fieldInput: { color: '#101F42' },
+};

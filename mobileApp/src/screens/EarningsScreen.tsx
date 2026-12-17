@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
+import { DriverHeader } from '@/shared/components/driver-header';
 import { StatusPill } from '@/shared/components/status-pill';
 import { SurfaceCard } from '@/shared/components/surface-card';
 import { getDriverProfile } from '@/features/driver-profile/driver-profile-api';
@@ -75,21 +75,9 @@ export default function EarningsScreen() {
   };
 
   return (
-    <AppScreen backgroundColor={colors.brandRed} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F5F6F8' }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0, backgroundColor: '#F5F6F8' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: colors.brandRed }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-          <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={colors.white} size={20} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <AppText variant="title" style={{ color: colors.white }}>Earnings</AppText>
-          <AppText variant="caption" style={{ color: 'rgba(255,255,255,0.82)' }}>Salary, incentives and payslips</AppText>
-        </View>
-        <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-          <SymbolView name={{ ios: 'banknote.fill', android: 'payments', web: 'payments' }} tintColor={colors.white} size={23} />
-        </View>
-      </View>
-
-      <View style={{ flexGrow: 1, marginTop: -18, paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.xl, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#F5F6F8', gap: spacing.md }}>
+    <AppScreen backgroundColor="#F7F8FC" safeAreaColor={colors.white} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F7F8FC' }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0, backgroundColor: '#F7F8FC' }} fixedHeader={<DriverHeader title="Earnings" />}>
+      <View style={{ flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: '#F7F8FC', gap: spacing.md }}>
+        <AppText variant="caption" muted>Salary, incentives and payslips</AppText>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: '#FFF0F3' }}>
           <SymbolView name={{ ios: 'info.circle.fill', android: 'info', web: 'info' }} tintColor={colors.brandRed} size={14} />
           <AppText variant="caption" style={{ color: colors.brandRedDark, fontWeight: '700' }}>Sample payroll preview</AppText>

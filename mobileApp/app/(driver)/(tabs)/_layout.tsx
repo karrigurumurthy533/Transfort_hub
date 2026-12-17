@@ -1,10 +1,12 @@
 import { SymbolView } from 'expo-symbols';
 import { Tabs } from 'expo-router';
-import { colors } from '@/theme/colors';
+import { View } from 'react-native';
+
+const INACTIVE = '#687080';
 
 const tabIcons = {
   index: { ios: 'house.fill', android: 'home', web: 'home' },
-  earnings: { ios: 'banknote.fill', android: 'payments', web: 'payments' },
+  earnings: { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' },
   trips: { ios: 'shippingbox.fill', android: 'local_shipping', web: 'local_shipping' },
   profile: { ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' },
 } as const;
@@ -15,21 +17,26 @@ export default function TabsLayout() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarIcon: ({ focused }) => (
-          <SymbolView
-            name={tabIcons[route.name as keyof typeof tabIcons] ?? tabIcons.index}
-            tintColor={focused ? colors.brandRed : colors.textMuted}
-            size={22}
-          />
+          <View style={{ height: 34, width: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: focused ? '#101F42' : 'transparent' }}>
+            <SymbolView
+              name={tabIcons[route.name as keyof typeof tabIcons] ?? tabIcons.index}
+              tintColor={focused ? '#E99413' : INACTIVE}
+              size={22}
+            />
+          </View>
         ),
-        tabBarActiveTintColor: colors.brandRed,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: '#E99413',
+        tabBarInactiveTintColor: INACTIVE,
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         tabBarStyle: {
           height: 68,
           paddingTop: 6,
           paddingBottom: 8,
-          borderTopColor: '#ECEEF3',
-          backgroundColor: colors.surface,
+          borderTopColor: '#E4E7ED',
+          backgroundColor: '#FFFFFF',
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+          overflow: 'hidden',
         },
         tabBarItemStyle: { gap: 0 },
       })}
@@ -38,6 +45,11 @@ export default function TabsLayout() {
       <Tabs.Screen name="earnings" options={{ title: 'Earnings' }} />
       <Tabs.Screen name="trips" options={{ title: 'Orders' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen name="notifications" options={{ href: null }} />
+      <Tabs.Screen name="ratings-reviews" options={{ href: null }} />
+      <Tabs.Screen name="bank-details" options={{ href: null }} />
+      <Tabs.Screen name="skills-services" options={{ href: null }} />
+      <Tabs.Screen name="personal-information" options={{ href: null }} />
       <Tabs.Screen name="attendance" options={{ href: null }} />
       <Tabs.Screen name="expenses" options={{ href: null }} />
       <Tabs.Screen name="others" options={{ href: null }} />

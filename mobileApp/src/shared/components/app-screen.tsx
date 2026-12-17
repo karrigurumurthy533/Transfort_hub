@@ -1,14 +1,14 @@
 ﻿import React from 'react';
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
-type AppScreenProps = React.PropsWithChildren<{ contentStyle?: ViewStyle; scrollContentStyle?: ViewStyle; backgroundColor?: string; edges?: Edge[] }>;
+type AppScreenProps = React.PropsWithChildren<{ contentStyle?: ViewStyle; scrollContentStyle?: ViewStyle; backgroundColor?: string; safeAreaColor?: string; edges?: Edge[]; fixedHeader?: ReactNode }>;
 
-export function AppScreen({ children, contentStyle, scrollContentStyle, backgroundColor, edges = ['top', 'left', 'right', 'bottom'] }: AppScreenProps) {
+export function AppScreen({ children, contentStyle, scrollContentStyle, backgroundColor, safeAreaColor, edges = ['top', 'left', 'right', 'bottom'], fixedHeader }: AppScreenProps) {
   const scrollRef = useRef<ScrollView>(null);
   useFocusEffect(useCallback(() => {
     const frame = requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
@@ -16,7 +16,8 @@ export function AppScreen({ children, contentStyle, scrollContentStyle, backgrou
   }, []));
 
   return (
-    <SafeAreaView style={[styles.safeArea, backgroundColor ? { backgroundColor } : null]} edges={edges}>
+    <SafeAreaView style={[styles.safeArea, (safeAreaColor || backgroundColor) ? { backgroundColor: safeAreaColor || backgroundColor } : null]} edges={edges}>
+      {fixedHeader}
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.scrollContent, scrollContentStyle]}>
         <View style={[styles.content, contentStyle]}>{children}</View>
       </ScrollView>

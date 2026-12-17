@@ -147,6 +147,7 @@ function buildDriverProfilePayload({
       full_name: unitManager.full_name,
       user_code: unitManager.user_code,
       mobile_number: unitManager.mobile_number ?? null,
+      email: unitManager.email ?? null,
     } : null,
     bank_details: formatBankDetails(bank),
     documents_by_type: documentsByType,
@@ -197,7 +198,7 @@ export async function fetchSingleDriverDetails(driverId) {
 
   const unitManagerId = user.assigned_unit_manager_id ?? user.assigned_unit_id;
   const unitManager = unitManagerId
-    ? await Admin.findById(unitManagerId).select('_id full_name user_code mobile_number').lean()
+    ? await Admin.findById(unitManagerId).select('_id full_name user_code mobile_number email').lean()
     : null;
 
   const leaveSummary = { total: 0, pending: 0, approved: 0, rejected: 0 };

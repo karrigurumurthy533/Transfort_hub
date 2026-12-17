@@ -9,14 +9,17 @@ import { radius, spacing } from '@/theme/spacing';
 type TextFieldProps = TextInputProps & {
   label: string;
   icon?: SymbolViewProps['name'];
+  labelStyle?: React.ComponentProps<typeof AppText>['style'];
+  containerStyle?: React.ComponentProps<typeof View>['style'];
+  iconTintColor?: string;
 };
 
-export function TextField({ label, icon, style, multiline, ...props }: TextFieldProps) {
+export function TextField({ label, icon, style, multiline, labelStyle, containerStyle, iconTintColor, ...props }: TextFieldProps) {
   return (
     <View style={styles.field}>
-      <AppText variant="label">{label}</AppText>
-      <View style={[styles.inputContainer, multiline && styles.multilineContainer]}>
-        {icon ? <SymbolView name={icon} tintColor={colors.brandRedDark} size={19} /> : null}
+      <AppText variant="label" style={labelStyle}>{label}</AppText>
+      <View style={[styles.inputContainer, multiline && styles.multilineContainer, containerStyle]}>
+        {icon ? <SymbolView name={icon} tintColor={iconTintColor ?? colors.brandRedDark} size={19} /> : null}
         <TextInput {...props} multiline={multiline} placeholderTextColor={colors.textMuted} style={[styles.input, multiline && styles.multilineInput, style]} />
       </View>
     </View>

@@ -10,6 +10,9 @@ import { useLegalAgreements } from '@/features/legal-agreements/legal-agreement-
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
+const NAVY = '#101F42';
+const ORANGE = '#EF9413';
+
 export default function WelcomeScreen() {
   const router = useRouter();
   const { resetDraft } = useRegistrationDraft();
@@ -24,60 +27,68 @@ export default function WelcomeScreen() {
   return (
     <AppScreen backgroundColor={colors.white} contentStyle={styles.screen} scrollContentStyle={styles.scroll}>
       <StatusBar style="dark" />
-      
       <View style={styles.brandRow}>
         <Image source={require('../../assets/images/AppIcon.png')} accessibilityLabel="Srirangam app icon" resizeMode="contain" style={styles.appIcon} />
-        <View><AppText style={styles.brand}>Srirangam</AppText><AppText style={styles.brandTag}>Bulk Orders. Deliver Smarter.</AppText></View>
+        <View style={styles.brandCopy}>
+          <AppText style={styles.brand}>Srirangam</AppText>
+          <AppText style={styles.brandTag}>Travels | Logistics | Transport</AppText>
+        </View>
+        <View style={styles.tools}>
+          <View style={styles.gearCircle}><SymbolView name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }} tintColor="#FFFFFF" size={25} /></View>
+          <AppText style={styles.toolsLabel}>Tools</AppText>
+        </View>
       </View>
+
       <View style={styles.copy}>
         <AppText style={styles.title}>Deliver More.</AppText>
-        <AppText style={styles.titleRed}>Earn More.</AppText>
-        <AppText style={styles.subtitle}>Join Srirangam Network{ '\n' }and grow your earnings.</AppText>
+        <AppText style={styles.titleOrange}>Earn More.</AppText>
+        <AppText style={styles.subtitle}>Join Srirangam Network{'\n'}and grow your earnings.</AppText>
       </View>
-      <View style={[styles.artwork, { height: Math.min(height * 0.38, width * 0.82, 330) }]}>
-        
-        <Image source={require('../../assets/images/STARTED.png')} accessibilityLabel="Srirangam delivery partner on a red scooter" resizeMode="contain" style={{ width: Math.min(width * 0.9, 390), height: '95%', backgroundColor: colors.white }} />
-        
+
+      <View style={[styles.artwork, { height: Math.min(height * 0.37, width * 0.88, 370) }]}>
+        <Image source={require('../../assets/images/STARTED.png')} accessibilityLabel="Srirangam delivery partner illustration" resizeMode="contain" style={styles.heroImage} />
       </View>
+
       <View style={styles.actions}>
-        <PrimaryButton title="Get Started" onPress={startRegistration} style={styles.getStarted} />
+        <PrimaryButton title="Get Started" onPress={startRegistration} style={styles.getStarted} labelStyle={styles.buttonLabel} />
         <View style={styles.orRow}><View style={styles.rule} /><AppText style={styles.orText}>or</AppText><View style={styles.rule} /></View>
         <Pressable accessibilityRole="button" onPress={() => router.push('/(auth)/login')} style={styles.loginButton}>
-          
           <AppText style={styles.loginText}>Login</AppText>
-          <SymbolView name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} tintColor={colors.brandRed} size={17} />
+          <SymbolView name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} tintColor={NAVY} size={20} />
         </Pressable>
       </View>
-      <View style={styles.dots}><View style={styles.activeDot} /><View style={styles.dot} /><View style={styles.dot} /><View style={styles.dot} /></View>
-      
+      <View style={styles.dots}><View style={styles.activeDot} /><View style={styles.secondDot} /><View style={styles.dot} /><View style={styles.dot} /></View>
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flexGrow: 1, minHeight: '100%', justifyContent: 'flex-start', paddingTop: spacing.lg, paddingBottom: spacing.md, gap: 0, overflow: 'hidden', backgroundColor: colors.white },
+  screen: { flexGrow: 1, minHeight: '100%', justifyContent: 'flex-start', paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 0, backgroundColor: colors.white },
   scroll: { flexGrow: 1, paddingBottom: spacing.sm },
-  glowTop: { position: 'absolute', width: 190, height: 190, borderRadius: 100, right: -80, top: -120, backgroundColor: colors.brandRedSoft },
-  glowBottom: { position: 'absolute', width: 300, height: 100, borderTopLeftRadius: 150, borderTopRightRadius: 150, left: -45, bottom: -78, backgroundColor: colors.brandRedPale },
-  appIcon: { width: 48, height: 48 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.md },
-  brand: { color: '#111827', fontSize: 21, lineHeight: 26, fontWeight: '800', letterSpacing: -0.5 },
-  brandTag: { color: colors.brandRedDark, fontSize: 10, fontWeight: '600', fontStyle: 'italic', letterSpacing: 0.1 },
-  copy: { alignSelf: 'stretch', marginTop: spacing.xl, paddingHorizontal: spacing.xs },
-  title: { color: '#111827', fontSize: 35, lineHeight: 39, fontWeight: '800', letterSpacing: -1.1 },
-  titleRed: { color: colors.brandRed, fontSize: 35, lineHeight: 39, fontWeight: '800', letterSpacing: -1.1 },
-  subtitle: { color: '#34394A', fontSize: 15, lineHeight: 20, marginTop: spacing.xs },
-  artwork: { alignSelf: 'center', width: '100%', alignItems: 'center', justifyContent: 'center', marginTop: spacing.xs, overflow: 'hidden', backgroundColor: colors.white },
-  cityGlow: { position: 'absolute', width: '94%', height: '40%', bottom: 0, borderTopLeftRadius: 120, borderTopRightRadius: 120, backgroundColor: colors.brandRedPale },
-  pin: { position: 'absolute', right: '10%', top: '20%', width: 40, height: 40, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandRed, borderWidth: 3, borderColor: colors.white, elevation: 4 },
-  actions: { gap: spacing.sm, paddingHorizontal: spacing.xs, marginTop: spacing.xs },
-  getStarted: { minHeight: 52, borderRadius: 28, backgroundColor: colors.brandRed, elevation: 3 },
+  brandRow: { minHeight: 74, flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: spacing.sm },
+  appIcon: { width: 58, height: 58, borderRadius: 13 },
+  brandCopy: { flex: 1 },
+  brand: { color: NAVY, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5 },
+  brandTag: { color: '#343947', fontSize: 11, lineHeight: 16, fontWeight: '500' },
+  tools: { width: 56, alignItems: 'center', gap: 2 },
+  gearCircle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#A6A6A6', borderWidth: 4, borderColor: '#EEEEEE' },
+  toolsLabel: { color: '#777777', fontSize: 10, lineHeight: 13, fontWeight: '600' },
+  copy: { alignSelf: 'stretch', marginTop: Math.min(spacing.xl, 30), paddingHorizontal: 0 },
+  title: { color: NAVY, fontSize: 36, lineHeight: 41, fontWeight: '800', letterSpacing: -1.2 },
+  titleOrange: { color: ORANGE, fontSize: 36, lineHeight: 41, fontWeight: '800', letterSpacing: -1.2 },
+  subtitle: { color: '#343947', fontSize: 16, lineHeight: 22, marginTop: 12 },
+  artwork: { alignSelf: 'center', width: '108%', alignItems: 'center', justifyContent: 'center', marginTop: spacing.md, marginLeft: '-4%' },
+  heroImage: { width: '100%', height: '100%' },
+  actions: { gap: spacing.sm, paddingHorizontal: 0, marginTop: spacing.md },
+  getStarted: { minHeight: 58, borderRadius: 32, backgroundColor: NAVY, elevation: 3 },
+  buttonLabel: { fontSize: 16, fontWeight: '700' },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
-  rule: { flex: 1, height: 1, backgroundColor: '#E9E9EE' },
-  orText: { color: '#646979', fontSize: 13 },
-  loginButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 26, borderWidth: 1.5, borderColor: colors.brandRed, backgroundColor: colors.white },
-  loginText: { color: colors.brandRedDark, fontSize: 15, fontWeight: '700' },
+  rule: { flex: 1, height: 1, backgroundColor: '#E4E4E7' },
+  orText: { color: '#727582', fontSize: 13 },
+  loginButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 30, borderWidth: 1.5, borderColor: NAVY, backgroundColor: colors.white },
+  loginText: { color: NAVY, fontSize: 17, fontWeight: '700' },
   dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9, marginTop: 'auto', paddingTop: spacing.md },
-  activeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.brandRed },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D7D8DF' },
+  activeDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: NAVY },
+  secondDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#F2B818' },
+  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#D7D8DF' },
 });

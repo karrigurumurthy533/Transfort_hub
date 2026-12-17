@@ -1,9 +1,10 @@
-﻿import { useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { router, type Href } from 'expo-router';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
+import { DriverHeader } from '@/shared/components/driver-header';
 import { useAuth } from '@/core/auth/auth-provider';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
@@ -14,7 +15,7 @@ const options: OtherOption[] = [
   { title: 'Profile', icon: { ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' }, route: '/(driver)/(tabs)/profile' },
   { title: 'History', icon: { ios: 'clock.arrow.circlepath', android: 'history', web: 'history' }, route: '/(driver)/(tabs)/trips' },
   { title: 'Documents', icon: { ios: 'folder.fill', android: 'folder', web: 'folder' }, route: '/(driver)/(tabs)/documents' },
-  { title: 'Bank Details', icon: { ios: 'building.columns.fill', android: 'account_balance', web: 'account_balance' }, route: '/(driver)/bank-details' },
+  { title: 'Bank Details', icon: { ios: 'building.columns.fill', android: 'account_balance', web: 'account_balance' }, route: '/(driver)/(tabs)/bank-details' },
   { title: 'Issues', icon: { ios: 'exclamationmark.bubble.fill', android: 'feedback', web: 'feedback' }, route: '/(driver)/complaints' },
   { title: 'Wallet', icon: { ios: 'wallet.bifold.fill', android: 'account_balance_wallet', web: 'account_balance_wallet' }, route: '/(driver)/(tabs)/earnings' },
   { title: 'Settings', icon: { ios: 'gearshape.fill', android: 'settings', web: 'settings' }, route: '/(driver)/(tabs)/settings' },
@@ -40,26 +41,12 @@ export default function OthersScreen() {
 
   return (
     <AppScreen
-      backgroundColor={colors.brandRed}
+      backgroundColor={colors.white}
       edges={['top', 'left', 'right']}
-      scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F5F6F8' }}
-      contentStyle={{ flex: 1, maxWidth: 600, gap: 0, backgroundColor: '#F5F6F8' }}
+      scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F6F7FB' }}
+      contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }} fixedHeader={<DriverHeader title="More" />}
     >
-      <View style={{ backgroundColor: colors.brandRed, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-            <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={colors.white} size={20} />
-          </Pressable>
-          <View style={{ flex: 1 }}>
-            <AppText variant="title" style={{ color: colors.white }}>More</AppText>
-          </View>
-          <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-            <SymbolView name={{ ios: 'ellipsis', android: 'more_horiz', web: 'more_horiz' }} tintColor={colors.white} size={26} />
-          </View>
-        </View>
-      </View>
-
-      <View style={{ flexGrow: 1, marginTop: -18, paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.md, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#F5F6F8', gap: spacing.md }}>
+      <View style={{ flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.md, backgroundColor: '#F6F7FB', gap: spacing.md }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm }}>
           {options.map((option) => (
             <Pressable
@@ -68,21 +55,21 @@ export default function OthersScreen() {
               onPress={() => router.navigate(option.route)}
               style={({ pressed }) => ({
                 width: '48%',
-                minHeight: 108,
+                minHeight: 96,
                 justifyContent: 'space-between',
                 gap: spacing.sm,
-                padding: spacing.md,
-                borderRadius: 18,
+                padding: 13,
+                borderRadius: 16,
                 borderWidth: 1,
-                borderColor: pressed ? '#F1B3BA' : '#E7E9EE',
-                backgroundColor: pressed ? '#FFF7F8' : colors.white,
+                borderColor: pressed ? '#C7D0E0' : '#DDE2E9',
+                backgroundColor: pressed ? '#F1F4F9' : colors.white,
                 elevation: pressed ? 1 : 2,
               })}
             >
-              <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFF0F3' }}>
-                <SymbolView name={option.icon} tintColor={colors.brandRed} size={22} />
+              <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#FFF3DF' }}>
+                <SymbolView name={option.icon} tintColor="#F2A51A" size={22} />
               </View>
-              <AppText variant="label" numberOfLines={1} style={{ color: '#252A38', fontSize: 13, lineHeight: 17 }}>{option.title}</AppText>
+              <AppText variant="label" numberOfLines={1} style={{ color: '#101F42', fontSize: 14, lineHeight: 18 }}>{option.title}</AppText>
             </Pressable>
           ))}
         </View>
@@ -98,14 +85,14 @@ export default function OthersScreen() {
             justifyContent: 'center',
             borderRadius: 16,
             borderWidth: 1,
-            borderColor: '#F0C5CA',
-            backgroundColor: pressed ? '#FFF7F8' : colors.white,
+            borderColor: '#DDE2E9',
+            backgroundColor: pressed ? '#F1F4F9' : colors.white,
             opacity: loggingOut ? 0.65 : 1,
           })}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <SymbolView name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} tintColor={colors.brandRed} size={18} />
-            <AppText variant="label" style={{ color: colors.brandRedDark }}>Log out</AppText>
+            <SymbolView name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} tintColor="#F2A51A" size={18} />
+            <AppText variant="label" style={{ color: '#101F42' }}>Log out</AppText>
           </View>
         </Pressable>
       </View>

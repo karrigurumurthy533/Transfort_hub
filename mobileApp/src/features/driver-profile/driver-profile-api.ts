@@ -30,6 +30,7 @@ export type DriverProfile = {
   vehicle: {
     vehicle_number?: string | null;
     vehicle_type?: string | null;
+    vehicle_model?: string | null;
     status?: string | null;
     rc_document_url?: string | null;
     rc_file_name?: string | null;
@@ -41,6 +42,7 @@ export type DriverProfile = {
     full_name: string;
     user_code: string;
     mobile_number: string | null;
+    email: string | null;
   } | null;
   documents_by_type: Record<string, DriverProfileDocument | undefined>;
 };
