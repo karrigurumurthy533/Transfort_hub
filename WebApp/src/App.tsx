@@ -1,6 +1,7 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import "./index.css";
+import "./public-pages.css";
 import { AppRoutes } from "./routes/AppRoutes";
 import type { RootState } from "./store/store";
 

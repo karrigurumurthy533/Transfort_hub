@@ -1,14 +1,21 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
-import { useSelector } from 'react-redux';
-import type { RootState } from '../store/store';
+import { useDispatch, useSelector } from 'react-redux';
+import type { AppDispatch, RootState } from '../store/store';
+import { signOut } from '../store/authSlice';
 import { PasswordSecurity } from '../components/PasswordSecurity';
 
 export function Profile() {
-  const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
+  const accessToken = useSelector((state: RootState) => state.auth.accessToken);
   const user = useSelector((state: RootState) => state.auth.user);
   const fullName = user?.full_name || 'User';
   const roleLabel = user?.role?.replaceAll('_', ' ') || 'Account';
+  function handleSignOut() {
+    void dispatch(signOut(accessToken));
+    window.localStorage.removeItem('transforthub-access-token');
+    window.localStorage.removeItem('transforthub-user');
+    window.location.replace('/');
+  }
   return <section className="profile-page">
     <section className="profile-hero-card">
       <div className="profile-hero-decoration" aria-hidden="true"/>
@@ -27,6 +34,6 @@ export function Profile() {
       </section>
       <PasswordSecurity />
     </div>
-    <button className="profile-logout-button" type="button" onClick={() => navigate("/login")}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M21 19V5a2 2 0 0 0-2-2h-6"/></svg>Log out</button>
+    <button className="profile-logout-button" type="button" onClick={handleSignOut}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M21 19V5a2 2 0 0 0-2-2h-6"/></svg>Log out</button>
   </section>
 }

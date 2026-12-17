@@ -52,10 +52,7 @@ export default function ReferralEarningsScreen() {
             <AppText variant="caption" muted>Your referral code</AppText>
             <AppText variant="heading" style={{ color: '#101F42', letterSpacing: 1 }}>TFH-4829</AppText>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: '#FFF3DF' }}>
-            <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} tintColor={'#101F42'} size={14} />
-            <AppText variant="caption" style={{ color: colors.success, fontWeight: '700' }}>Active</AppText>
-          </View>
+          <AppText variant="caption" style={{ color: colors.success, fontWeight: '700' }}>Active</AppText>
         </SurfaceCard>
 
         <View style={{ flexDirection: 'row', gap: spacing.xs }}>

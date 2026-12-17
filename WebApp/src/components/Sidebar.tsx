@@ -90,7 +90,7 @@ export function Sidebar() {
         </span>
       </div>
       <nav aria-label="Main navigation">
-        <NavLink end className="nav-item" to="/">
+        <NavLink end className="nav-item" to="/dashboard">
           <Icon name="dashboard" />
           Dashboard
         </NavLink>

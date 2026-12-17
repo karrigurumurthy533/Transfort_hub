@@ -5,35 +5,41 @@ import { useQuery } from '@tanstack/react-query';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { DriverHeader } from '@/shared/components/driver-header';
-import { StatusPill } from '@/shared/components/status-pill';
 import { SurfaceCard } from '@/shared/components/surface-card';
 import { getDriverProfile } from '@/features/driver-profile/driver-profile-api';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
+const NAVY = '#101F42';
+const ORANGE = '#F2A51A';
+const PALE_ORANGE = '#FFF3DF';
+const PAGE = '#F6F7FB';
+const BORDER = '#DDE2E9';
+
 const payslips = [
-  { id: 'SL-2026-12', month: 'December 2026', salary: 18000, allowance: 6000, incentives: 2400, paidOn: '31 Dec 2026' },
-  { id: 'SL-2026-11', month: 'November 2026', salary: 18000, allowance: 6000, incentives: 1800, paidOn: '30 Nov 2026' },
+  { id: 'SL-2026-12', month: 'December 2026', period: '1 - 15 Dec', trips: 22, salary: 21200, incentives: 4250, bonuses: 3000, paidOn: '31 Dec 2026' },
+  { id: 'SL-2026-11', month: 'November 2026', period: '1 - 30 Nov', trips: 48, salary: 28000, incentives: 6800, bonuses: 8000, paidOn: '30 Nov 2026' },
+  { id: 'SL-2026-10', month: 'October 2026', period: '1 - 31 Oct', trips: 45, salary: 26000, incentives: 5500, bonuses: 8000, paidOn: '31 Oct 2026' },
 ] as const;
 
 const formatAmount = (amount: number) => `Rs. ${amount.toLocaleString('en-IN')}`;
 
 function createPayslipHtml(payslip: (typeof payslips)[number], driverName: string, driverCode: string) {
-  const total = payslip.salary + payslip.allowance + payslip.incentives;
+  const total = payslip.salary + payslip.incentives + payslip.bonuses;
   return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-    *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#202330;margin:0;padding:36px;background:#fff}
-    .brand{color:#d92738;font-size:13px;font-weight:700;letter-spacing:1px}.title{font-size:28px;margin:28px 0 4px}.muted{color:#71798a;font-size:13px}
-    .meta{display:flex;justify-content:space-between;gap:20px;margin:28px 0;padding:18px;background:#f5f6f8;border-radius:12px}
-    .meta strong{display:block;margin-top:5px}.table{width:100%;border-collapse:collapse;margin-top:24px}.table th,.table td{text-align:left;padding:15px 10px;border-bottom:1px solid #e7e9ee}.table th:last-child,.table td:last-child{text-align:right}
-    .total{display:flex;justify-content:space-between;margin-top:24px;padding:20px;background:#fff0f3;border-radius:12px;font-size:18px;font-weight:700;color:#b82030}.note{margin-top:32px;padding-top:16px;border-top:1px solid #e7e9ee;color:#71798a;font-size:11px}
+    *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#101f42;margin:0;padding:36px;background:#fff}
+    .brand{color:#101f42;font-size:13px;font-weight:700;letter-spacing:1px}.title{font-size:28px;margin:28px 0 4px}.muted{color:#71798a;font-size:13px}
+    .meta{display:flex;justify-content:space-between;gap:20px;margin:28px 0;padding:18px;background:#f6f7fb;border-radius:12px}
+    .meta strong{display:block;margin-top:5px}.table{width:100%;border-collapse:collapse;margin-top:24px}.table th,.table td{text-align:left;padding:15px 10px;border-bottom:1px solid #dde2e9}.table th:last-child,.table td:last-child{text-align:right}
+    .total{display:flex;justify-content:space-between;margin-top:24px;padding:20px;background:#101f42;border-radius:12px;font-size:18px;font-weight:700;color:#f2a51a}.note{margin-top:32px;padding-top:16px;border-top:1px solid #dde2e9;color:#71798a;font-size:11px}
     @media print{body{padding:20px}}
   </style></head><body>
-    <div class="brand">SRIRANGAM LOGISTICS</div><h1 class="title">Monthly payslip</h1><div class="muted">${payslip.month} · Sample preview</div>
-    <div class="meta"><div><span class="muted">Driver</span><strong>${driverName || 'Driver'}</strong></div><div><span class="muted">Driver ID</span><strong>${driverCode || '—'}</strong></div><div><span class="muted">Payslip ID</span><strong>${payslip.id}</strong></div></div>
+    <div class="brand">SRIRANGAM LOGISTICS</div><h1 class="title">Monthly payslip</h1><div class="muted">${payslip.month}</div>
+    <div class="meta"><div><span class="muted">Driver</span><strong>${driverName || 'Driver'}</strong></div><div><span class="muted">Driver ID</span><strong>${driverCode || '�'}</strong></div><div><span class="muted">Payslip ID</span><strong>${payslip.id}</strong></div></div>
     <table class="table"><thead><tr><th>Earnings</th><th>Amount</th></tr></thead><tbody>
-      <tr><td>Monthly salary</td><td>${formatAmount(payslip.salary)}</td></tr><tr><td>Food allowance</td><td>${formatAmount(payslip.allowance)}</td></tr><tr><td>Incentives</td><td>${formatAmount(payslip.incentives)}</td></tr>
+      <tr><td>Base pay</td><td>${formatAmount(payslip.salary)}</td></tr><tr><td>Incentives</td><td>${formatAmount(payslip.incentives)}</td></tr><tr><td>Bonuses</td><td>${formatAmount(payslip.bonuses)}</td></tr>
     </tbody></table><div class="total"><span>Total earnings</span><span>${formatAmount(total)}</span></div>
-    <div class="note">Sample preview only. This document is not an official payroll statement. Paid on ${payslip.paidOn}.</div>
+    <div class="note">Paid on ${payslip.paidOn}.</div>
   </body></html>`;
 }
 
@@ -41,7 +47,7 @@ export default function EarningsScreen() {
   const [downloading, setDownloading] = useState<string | null>(null);
   const { data: profile } = useQuery({ queryKey: ['driver-profile'], queryFn: getDriverProfile });
   const current = payslips[0];
-  const total = current.salary + current.allowance + current.incentives;
+  const total = current.salary + current.incentives + current.bonuses;
 
   const downloadPayslip = async (payslip: (typeof payslips)[number]) => {
     setDownloading(payslip.id);
@@ -75,69 +81,73 @@ export default function EarningsScreen() {
   };
 
   return (
-    <AppScreen backgroundColor="#F7F8FC" safeAreaColor={colors.white} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F7F8FC' }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0, backgroundColor: '#F7F8FC' }} fixedHeader={<DriverHeader title="Earnings" />}>
-      <View style={{ flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: '#F7F8FC', gap: spacing.md }}>
-        <AppText variant="caption" muted>Salary, incentives and payslips</AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: '#FFF0F3' }}>
-          <SymbolView name={{ ios: 'info.circle.fill', android: 'info', web: 'info' }} tintColor={colors.brandRed} size={14} />
-          <AppText variant="caption" style={{ color: colors.brandRedDark, fontWeight: '700' }}>Sample payroll preview</AppText>
-        </View>
+    <AppScreen backgroundColor={PAGE} safeAreaColor={colors.white} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: PAGE }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0, backgroundColor: PAGE }} fixedHeader={<DriverHeader title="Earnings" />}>
+      <View style={{ flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: PAGE, gap: spacing.lg }}>
 
-        <SurfaceCard style={{ gap: spacing.md, padding: spacing.md, borderColor: '#E7E9EE', backgroundColor: colors.white }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ gap: 2 }}>
-              <AppText variant="caption" muted>Monthly earnings</AppText>
-              <AppText variant="subtitle" style={{ color: '#252A38' }}>{current.month}</AppText>
-            </View>
-            <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFF0F3' }}>
-              <SymbolView name={{ ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' }} tintColor={colors.brandRed} size={22} />
+        <SurfaceCard style={{ gap: spacing.sm, padding: spacing.sm, borderColor: '#26385B', backgroundColor: NAVY, shadowColor: NAVY, shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <SymbolView name={{ ios: 'banknote.fill', android: 'savings', web: 'savings' }} tintColor={ORANGE} size={22} />
+            <AppText variant="label" style={{ flex: 1, color: colors.white, fontSize: 14 }}>TOTAL EARNINGS (LAST MONTH)</AppText>
+            <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 18, backgroundColor: '#243454' }}>
+              <AppText variant="caption" style={{ color: '#C5CDDB' }}>Updated Today</AppText>
             </View>
           </View>
-          <AppText variant="heading" style={{ color: '#202330', fontSize: 30, lineHeight: 36 }}>{formatAmount(total)}</AppText>
-          <View style={{ height: 1, backgroundColor: '#E7E9EE' }} />
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            <View style={{ flex: 1, gap: 3 }}>
-              <AppText variant="caption" muted>Monthly salary</AppText>
-              <AppText variant="label" style={{ color: '#252A38' }}>{formatAmount(current.salary)}</AppText>
-            </View>
-            <View style={{ flex: 1, gap: 3 }}>
-              <AppText variant="caption" muted>Food allowance</AppText>
-              <AppText variant="label" style={{ color: '#252A38' }}>{formatAmount(current.allowance)}</AppText>
-            </View>
-            <View style={{ flex: 1, gap: 3 }}>
-              <AppText variant="caption" muted>Incentives</AppText>
-              <AppText variant="label" style={{ color: colors.brandRedDark }}>{formatAmount(current.incentives)}</AppText>
-            </View>
+          <View style={{ gap: 1 }}>
+            <AppText variant="heading" style={{ color: ORANGE, fontSize: 34, lineHeight: 40 }}>{formatAmount(total)}</AppText>
+            <AppText variant="caption" style={{ color: '#B8C1D1' }}>Net payout</AppText>
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+            {[
+              { label: 'Base Pay', value: current.salary, highlight: true },
+              { label: 'Incentives', value: current.incentives, highlight: false },
+
+            ].map((item) => (
+              <View key={item.label} style={{ flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 22, borderWidth: 1, borderColor: item.highlight ? '#9B773A' : '#40506D', backgroundColor: item.highlight ? '#3C3529' : '#243454' }}>
+                <AppText variant="caption" style={{ color: item.highlight ? '#F5CF7A' : '#C5CDDB', fontSize: 10 }}>{item.label}:</AppText>
+                <AppText variant="caption" style={{ color: colors.white, fontWeight: '700', fontSize: 10 }}>{formatAmount(item.value)}</AppText>
+              </View>
+            ))}
+          </View>
+          <View style={{ height: 1, backgroundColor: '#344462' }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+            <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} tintColor="#26A269" size={18} />
+            <AppText variant="caption" style={{ flex: 1, color: '#B8C1D1' }}>Bank Account: State Bank of India (ending 4521)</AppText>
           </View>
         </SurfaceCard>
 
-        <View style={{ gap: spacing.xs, marginTop: spacing.xs }}>
-          <AppText variant="subtitle" style={{ color: '#202330' }}>Payslips</AppText>
-          <AppText variant="caption" muted>Download a PDF copy for your records.</AppText>
+        <View style={{ gap: 3, marginTop: spacing.xs }}>
+          <AppText variant="subtitle" style={{ color: NAVY, fontSize: 20 }}>Monthly Payslips</AppText>
+
         </View>
+
         {payslips.map((payslip) => {
-          const amount = payslip.salary + payslip.allowance + payslip.incentives;
+          const amount = payslip.salary + payslip.incentives + payslip.bonuses;
           const isDownloading = downloading === payslip.id;
           return (
-            <SurfaceCard key={payslip.id} style={{ gap: spacing.sm, padding: spacing.md, borderColor: '#E7E9EE', backgroundColor: colors.white }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <View style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#FFF0F3' }}>
-                  <SymbolView name={{ ios: 'doc.text.fill', android: 'description', web: 'description' }} tintColor={colors.brandRed} size={21} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <AppText variant="label" style={{ color: '#252A38' }}>{payslip.month}</AppText>
-                  <AppText variant="caption" muted>Paid {payslip.paidOn} · {formatAmount(amount)}</AppText>
-                </View>
-                <StatusPill label="Ready" status="success" />
+            <SurfaceCard key={payslip.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderColor: BORDER, backgroundColor: colors.white, shadowColor: NAVY, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
+              <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: PALE_ORANGE }}>
+                <SymbolView name={{ ios: payslip.id.endsWith('12') ? 'calendar' : 'doc.text', android: payslip.id.endsWith('12') ? 'calendar_month' : 'description', web: payslip.id.endsWith('12') ? 'calendar_month' : 'description' }} tintColor="#C58920" size={24} />
               </View>
-              <Pressable accessibilityRole="button" accessibilityState={{ disabled: isDownloading }} disabled={isDownloading} onPress={() => void downloadPayslip(payslip)} style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 13, backgroundColor: pressed ? colors.brandRedDark : colors.brandRed, opacity: isDownloading ? 0.7 : 1 })}>
-                {isDownloading ? <ActivityIndicator color={colors.white} size="small" /> : <SymbolView name={{ ios: 'arrow.down.to.line', android: 'download', web: 'download' }} tintColor={colors.white} size={17} />}
-                <AppText variant="label" style={{ color: colors.white }}>{isDownloading ? 'Preparing PDF...' : 'Download payslip'}</AppText>
+              <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                <AppText variant="label" numberOfLines={1} style={{ color: NAVY }}>{payslip.month}</AppText>
+                <AppText variant="caption" numberOfLines={2} muted>{payslip.period}{'\n'}{payslip.trips} trips completed</AppText>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 3 }}>
+                <AppText variant="label" style={{ color: NAVY, fontSize: 16 }}>{formatAmount(amount)}</AppText>
+                <View style={{ paddingHorizontal: 9, paddingVertical: 2, borderRadius: 12, backgroundColor: '#E3F6EC' }}>
+                  <AppText variant="caption" style={{ color: '#187345', fontWeight: '700' }}>Paid</AppText>
+                </View>
+              </View>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Download ${payslip.month} PDF`} accessibilityState={{ disabled: isDownloading }} disabled={isDownloading} onPress={() => void downloadPayslip(payslip)} style={({ pressed }) => ({ minWidth: 64, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 9, borderRadius: 12, backgroundColor: pressed ? '#243454' : NAVY, opacity: isDownloading ? 0.7 : 1 })}>
+                {isDownloading ? <ActivityIndicator color={ORANGE} size="small" /> : <>
+                  <AppText variant="label" style={{ color: ORANGE }}>PDF</AppText>
+                  <SymbolView name={{ ios: 'arrow.down.to.line', android: 'download', web: 'download' }} tintColor={ORANGE} size={17} />
+                </>}
               </Pressable>
             </SurfaceCard>
           );
         })}
-        <AppText variant="caption" muted style={{ lineHeight: 17 }}>These sample figures are for preview only and are not official payroll records.</AppText>
+
       </View>
     </AppScreen>
   );

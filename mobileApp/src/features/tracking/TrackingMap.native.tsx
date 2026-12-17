@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, TurboModuleRegistry, View } from 'react-native';
 import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
 import type * as MapLibreModule from '@maplibre/maplibre-react-native';
 import type { TrackingLocation } from '@/services/tracking-service';
-import { getRouteProgress, splitRouteAtProgress, type DrivingRoute, type RouteProgress } from '@/features/tracking/routing-service';
+import { getRouteProgress, splitRouteAtProgress, type DrivingRoute, type RouteCoordinate, type RouteProgress } from '@/features/tracking/routing-service';
 import { env } from '@/core/config/env';
 
 const mapLibre: typeof MapLibreModule | null = TurboModuleRegistry.get('MLRNCameraModule')
@@ -13,7 +12,7 @@ const mapLibre: typeof MapLibreModule | null = TurboModuleRegistry.get('MLRNCame
   ? require('@maplibre/maplibre-react-native') as typeof MapLibreModule
   : null;
 type CameraRef = MapLibreModule.CameraRef;
-const mapStyle = env.mapStyleUrl || 'https://tiles.openfreemap.org/styles/liberty';
+const mapStyle = env.mapStyleUrl || 'https://tiles.openfreemap.org/styles/positron';
 type Coordinate = { latitude: number; longitude: number };
 type Stop = 'pickup' | 'destination';
 type Props = {
@@ -41,6 +40,16 @@ function asFeature(coordinates: number[][]) {
 function shortestBearing(from: number, to: number, fraction: number): number {
   const difference = ((to - from + 540) % 360) - 180;
   return (from + difference * fraction + 360) % 360;
+}
+
+function bearingBetween(from: RouteCoordinate, to: RouteCoordinate): number {
+  const radians = Math.PI / 180;
+  const latitudeFrom = from[1] * radians;
+  const latitudeTo = to[1] * radians;
+  const longitudeDelta = (to[0] - from[0]) * radians;
+  const y = Math.sin(longitudeDelta) * Math.cos(latitudeTo);
+  const x = Math.cos(latitudeFrom) * Math.sin(latitudeTo) - Math.sin(latitudeFrom) * Math.cos(latitudeTo) * Math.cos(longitudeDelta);
+  return (Math.atan2(y, x) / radians + 360) % 360;
 }
 
 export function TrackingMap({
@@ -72,6 +81,13 @@ export function TrackingMap({
     () => (route ? splitRouteAtProgress(route.coordinates, routeProgress?.fraction ?? 0) : null),
     [route, routeProgress?.fraction],
   );
+  const routeHeading = useMemo(() => {
+    const remaining = splitRoute?.remaining ?? [];
+    if (remaining.length > 1) return bearingBetween(remaining[0], remaining[1]);
+    const completed = splitRoute?.completed ?? [];
+    if (completed.length > 1) return bearingBetween(completed[completed.length - 2], completed[completed.length - 1]);
+    return null;
+  }, [splitRoute]);
   const completedRouteData = useMemo(
     () => asFeature(splitRoute?.completed ?? []),
     [splitRoute?.completed],
@@ -84,8 +100,8 @@ export function TrackingMap({
   const markerTarget = useMemo<TrackingLocation | null>(() => {
     if (!location) return null;
     if (!routeProgress || routeProgress.distanceFromRouteMeters > 60) return location;
-    return { ...location, longitude: routeProgress.snappedCoordinate[0], latitude: routeProgress.snappedCoordinate[1] };
-  }, [location, routeProgress]);
+    return { ...location, longitude: routeProgress.snappedCoordinate[0], latitude: routeProgress.snappedCoordinate[1], heading: location.heading ?? routeHeading };
+  }, [location, routeProgress, routeHeading]);
 
   useEffect(() => {
     if (!markerTarget) return;
@@ -116,7 +132,7 @@ export function TrackingMap({
     const animate = () => {
       const now = Date.now();
       const progress = Math.min(1, (now - startedAt) / duration);
-      if (now - lastUpdate >= 85 || progress === 1) {
+      if (now - lastUpdate >= 33 || progress === 1) {
         lastUpdate = now;
         const nextLocation = {
           ...to,
@@ -221,19 +237,19 @@ export function TrackingMap({
       ) : null}
       {route && splitRoute?.remaining.length ? (
         <GeoJSONSource id="delivery-route-remaining" data={remainingRouteData}>
-          <Layer id="delivery-route-active-line" type="line" source="delivery-route-remaining" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#D91F32', 'line-width': 5, 'line-opacity': 0.96 }} />
+          <Layer id="delivery-route-active-line" type="line" source="delivery-route-remaining" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#171B24', 'line-width': 5, 'line-opacity': 0.96 }} />
         </GeoJSONSource>
       ) : null}
       {route && (splitRoute?.completed.length ?? 0) > 1 ? (
         <GeoJSONSource id="delivery-route-completed" data={completedRouteData}>
-          <Layer id="delivery-route-completed-line" type="line" source="delivery-route-completed" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#90a0aa', 'line-width': 5, 'line-opacity': 0.92 }} />
+          <Layer id="delivery-route-completed-line" type="line" source="delivery-route-completed" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#171B24', 'line-width': 5, 'line-opacity': 0.92 }} />
         </GeoJSONSource>
       ) : null}
 
       {pickup ? (
         <Marker id="pickup-location" lngLat={[pickup.longitude, pickup.latitude]} anchor="bottom" onPress={() => setSelectedStop(selectedStop === 'pickup' ? null : 'pickup')}>
           <View style={{ alignItems: 'center' }}>
-            {selectedStop === 'pickup' ? <View style={{ maxWidth: 210, marginBottom: 7, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, backgroundColor: '#fff', elevation: 4 }}><Text numberOfLines={2} style={{ color: '#183247', fontSize: 11, fontWeight: '700' }}>{pickupAddress || 'Pickup'}</Text></View> : null}
+            {selectedStop === 'pickup' ? <View style={{ maxWidth: 210, marginBottom: 7, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, backgroundColor: '#fff', elevation: 4 }}><Text numberOfLines={2} style={{ color: '#101F42', fontSize: 11, fontWeight: '700' }}>{pickupAddress || 'Pickup'}</Text></View> : null}
             <Image source={require('../../../assets/icons/pickup_green_pin.svg')} contentFit="contain" style={{ width: 36, height: 45 }} />
           </View>
         </Marker>
@@ -241,14 +257,17 @@ export function TrackingMap({
       {destination ? (
         <Marker id="destination-location" lngLat={[destination.longitude, destination.latitude]} anchor="bottom" onPress={() => setSelectedStop(selectedStop === 'destination' ? null : 'destination')}>
           <View style={{ alignItems: 'center' }}>
-            {selectedStop === 'destination' ? <View style={{ maxWidth: 210, marginBottom: 7, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, backgroundColor: '#fff', elevation: 4 }}><Text numberOfLines={2} style={{ color: '#183247', fontSize: 11, fontWeight: '700' }}>{destinationAddress || 'Destination'}</Text></View> : null}
+            {selectedStop === 'destination' ? <View style={{ maxWidth: 210, marginBottom: 7, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, backgroundColor: '#fff', elevation: 4 }}><Text numberOfLines={2} style={{ color: '#101F42', fontSize: 11, fontWeight: '700' }}>{destinationAddress || 'Destination'}</Text></View> : null}
             <Image source={require('../../../assets/icons/destination_red_pin.svg')} contentFit="contain" style={{ width: 36, height: 45 }} />
           </View>
         </Marker>
       ) : null}
       {truckLocation ? (
         <Marker id="driver-vehicle" lngLat={[truckLocation.longitude, truckLocation.latitude]} anchor="center">
-          <Image source={require('../../../assets/icons/red_delivery_van.svg')} contentFit="contain" style={{ width: 48, height: 31, transform: [{ rotate: `${truckLocation.heading ?? 0}deg` }] }} />
+          <View style={{ width: 58, height: 38, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${(truckLocation.heading ?? 0) - 90}deg` }] }}>
+            <Image source={require('../../../assets/icons/live_tracking_truck.png')} contentFit="contain" style={{ width: 54, height: 28 }} />
+            <View style={{ position: 'absolute', top: 0, right: 0, width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: '#26A269' }} />
+          </View>
         </Marker>
       ) : null}
     </Map>

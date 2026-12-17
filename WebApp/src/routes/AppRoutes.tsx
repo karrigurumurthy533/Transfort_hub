@@ -9,6 +9,7 @@ import {
 import { useSelector } from "react-redux";
 import { AnalyticsDashboard as Dashboard } from "../pages/AnalyticsDashboard";
 import { Login } from "../pages/Login";
+import { Landing } from "../pages/Landing";
 import { Settings } from "../pages/Settings";
 import { NotificationsPage } from "../pages/NotificationsPage";
 import { Users } from "../pages/Users";
@@ -47,7 +48,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 function RequireAdmin({ children }: { children: ReactNode }) {
   const role = useSelector((state: RootState) => state.auth.user?.role);
-  return role === "admin" ? <>{children}</> : <Navigate to="/" replace />;
+  return role === "admin" ? <>{children}</> : <Navigate to="/dashboard" replace />;
 }
 
 function RequireAdminOrProjectManager({ children }: { children: ReactNode }) {
@@ -55,7 +56,7 @@ function RequireAdminOrProjectManager({ children }: { children: ReactNode }) {
   return role === "admin" || role === "project_manager" ? (
     <>{children}</>
   ) : (
-    <Navigate to="/" replace />
+    <Navigate to="/dashboard" replace />
   );
 }
 
@@ -64,18 +65,18 @@ function RequireUnitManager({ children }: { children: ReactNode }) {
   return role === "unit_manager" ? (
     <>{children}</>
   ) : (
-    <Navigate to="/" replace />
+    <Navigate to="/dashboard" replace />
   );
 }
 
 function RequireOperationsManager({ children }: { children: ReactNode }) {
   const role = useSelector((state: RootState) => state.auth.user?.role);
-  return ["admin", "project_manager", "unit_manager"].includes(role || "") ? <>{children}</> : <Navigate to="/" replace />;
+  return ["admin", "project_manager", "unit_manager"].includes(role || "") ? <>{children}</> : <Navigate to="/dashboard" replace />;
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
   const token = useSelector((state: RootState) => state.auth.accessToken);
-  return token ? <Navigate to="/" replace /> : <>{children}</>;
+  return token ? <Navigate to="/dashboard" replace /> : <>{children}</>;
 }
 
 function ServiceRoute() {
@@ -91,6 +92,7 @@ export function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<Landing />} />
         <Route
           path="login"
           element={
@@ -116,7 +118,7 @@ export function AppRoutes() {
             </RequireAuth>
           }
         >
-          <Route index element={<Dashboard />} />
+          <Route path="dashboard" element={<Dashboard />} />
           <Route path="tracking" element={<RequireAdmin><LiveTrackingPage /></RequireAdmin>} />
           <Route path="vehicles" element={<RequireAdmin><VehicleManagement /></RequireAdmin>} />
           <Route path="attendances" element={<RequireOperationsManager><AttendanceManagement /></RequireOperationsManager>} />
