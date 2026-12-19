@@ -1,0 +1,74 @@
+﻿import { ArrowLeft, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, MapPin, Package, Phone, Truck, UploadCloud, UserRound, X } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import toast from "react-hot-toast";
+
+type CalendarView = "days" | "months" | "years";
+function CustomDatePicker({ selectedDate, onSelect, onClose }: { selectedDate: string; onSelect: (value: string) => void; onClose: () => void }) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const [displayMonth, setDisplayMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
+  const [view, setView] = useState<CalendarView>("days");
+  const year = displayMonth.getFullYear();
+  const month = displayMonth.getMonth();
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const dayCount = new Date(year, month + 1, 0).getDate();
+  const cells: (number | null)[] = [...Array(offset).fill(null), ...Array.from({ length: dayCount }, (_, index) => index + 1)];
+  const months = Array.from({ length: 12 }, (_, index) => new Date(year, index, 1).toLocaleDateString("en-US", { month: "short" }));
+  const years = Array.from({ length: 12 }, (_, index) => now.getFullYear() + index);
+
+  return <div className="fixed inset-0 z-[70] flex items-start justify-center bg-[#102957]/35 p-4 pt-[8vh]" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div role="dialog" aria-label="Choose delivery date" className="w-full max-w-sm rounded-2xl border border-[#dfe6f1] bg-white p-4 shadow-[0_14px_32px_#10295724]"><div className="mb-3 flex items-center justify-between"><button type="button" onClick={() => setDisplayMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))} disabled={view !== "days" || (year === now.getFullYear() && month === now.getMonth())} aria-label="Previous month" className="grid size-8 place-items-center rounded-lg text-[#536987] hover:bg-cyan-50 hover:text-cyan-700 disabled:invisible"><ChevronLeft size={17}/></button><div className="flex items-center gap-1"><button type="button" onClick={() => setView("months")} className={`rounded-lg px-2 py-1 text-sm font-extrabold ${view === "months" ? "bg-cyan-50 text-cyan-700" : "text-[#102957] hover:bg-slate-50"}`}>{displayMonth.toLocaleDateString("en-US", { month: "long" })}</button><button type="button" onClick={() => setView("years")} className={`rounded-lg px-2 py-1 text-sm font-extrabold ${view === "years" ? "bg-cyan-50 text-cyan-700" : "text-[#102957] hover:bg-slate-50"}`}>{year}</button></div><button type="button" onClick={() => setDisplayMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))} disabled={view !== "days"} aria-label="Next month" className="grid size-8 place-items-center rounded-lg text-[#536987] hover:bg-cyan-50 hover:text-cyan-700 disabled:invisible"><ChevronRight size={17}/></button></div>
+      {view === "years" && <div className="grid max-h-64 grid-cols-3 gap-2 overflow-y-auto">{years.map((item) => <button key={item} type="button" onClick={() => { setDisplayMonth(new Date(item, item === now.getFullYear() ? Math.max(month, now.getMonth()) : month, 1)); setView("months"); }} className={`rounded-lg px-3 py-3 text-sm font-bold transition ${year === item ? "bg-cyan-600 text-white" : "text-[#334b6a] hover:bg-cyan-50 hover:text-cyan-800"}`}>{item}</button>)}</div>}
+      {view === "months" && <div className="grid grid-cols-3 gap-2">{months.map((label, index) => { const monthStart = new Date(year, index, 1); const monthEnd = new Date(year, index + 1, 0); const disabled = monthEnd < today; return <button key={label} type="button" disabled={disabled} onClick={() => { setDisplayMonth(monthStart); setView("days"); }} className={`rounded-lg px-3 py-3 text-sm font-bold transition ${index === month ? "bg-cyan-600 text-white" : disabled ? "cursor-not-allowed text-slate-300" : "text-[#334b6a] hover:bg-cyan-50 hover:text-cyan-800"}`}>{label}</button>; })}</div>}
+      {view === "days" && <><div className="mb-1 grid grid-cols-7 text-center text-[10px] font-bold text-[#8a98af]">{["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((day) => <span key={day} className="py-1">{day}</span>)}</div><div className="grid grid-cols-7 gap-1">{cells.map((day, index) => { if (day === null) return <span key={`blank-${index}`}/>; const date = new Date(year, month, day); const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`; const disabled = date < today; const selected = selectedDate === iso; return <button key={iso} type="button" disabled={disabled} onClick={() => { onSelect(iso); onClose(); }} className={`grid aspect-square place-items-center rounded-lg text-xs font-semibold transition ${selected ? "bg-cyan-600 text-white shadow-md" : disabled ? "cursor-not-allowed text-slate-300" : "text-[#334b6a] hover:bg-cyan-100 hover:text-cyan-800"}`}>{day}</button>; })}</div></>}
+    </div></div>;
+}
+export function AssignOrderPage({ onBack }: { onBack: () => void }) {
+  const [document, setDocument] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [driverOpen, setDriverOpen] = useState(false);
+  const [selectedDriver, setSelectedDriver] = useState("");
+  const [dateOpen, setDateOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState("");
+  const drivers = ["Ramesh Kumar", "Suresh Babu", "Mahesh Naidu", "Raj Kumar", "Venkatesh"];
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedDate) return void toast.error("Choose a delivery date.");
+    if (!selectedDriver) return void toast.error("Select a driver to assign this order.");
+    toast("Assignment form is ready to connect to order submission.");
+  };
+
+  return (
+    <section className="w-full overflow-hidden rounded-2xl border border-[#e3eaf4] bg-white shadow-[0_12px_36px_#10295712]">
+      <header className="flex items-center gap-3 border-b border-[#e8edf5] px-5 py-4 sm:px-8"><button type="button" onClick={onBack} aria-label="Back to Orders" className="grid size-9 place-items-center rounded-lg border border-[#dfe6f1] text-[#536987] hover:bg-slate-50"><ArrowLeft size={17}/></button><div><h2 className="text-lg font-extrabold text-[#102957]">Assign Order</h2><p className="mt-0.5 text-xs text-[#71819d]">Add shipment details and attach its document</p></div></header>
+      <form onSubmit={submit} className="grid lg:grid-cols-[340px_minmax(0,1fr)]">
+        <aside className="bg-[#f3f7ff] p-5 sm:p-7 lg:border-r lg:border-[#e8edf5]">
+          <div className="mb-4 flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-blue-100 text-blue-700"><Package size={19}/></span><div><h3 className="text-sm font-extrabold text-[#102957]">Shipment document</h3><p className="mt-1 text-[11px] text-[#71819d]">PDF, image, or spreadsheet</p></div></div>
+          <label onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); setDocument(event.dataTransfer.files[0] || null); }} className={`flex min-h-64 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-5 text-center transition ${dragging ? "border-blue-500 bg-blue-100" : "border-[#b9cbe8] bg-white hover:border-blue-400 hover:bg-blue-50/60"}`}>
+            {document ? <><span className="mb-3 grid size-12 place-items-center rounded-xl bg-emerald-100 text-emerald-700"><Package size={22}/></span><b className="max-w-full break-all text-xs text-[#102957]">{document.name}</b><span className="mt-1 text-[10px] text-[#71819d]">{(document.size / 1024 / 1024).toFixed(2)} MB</span><button type="button" onClick={(event) => { event.preventDefault(); setDocument(null); }} className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-rose-600"><X size={13}/> Remove</button></> : <><span className="mb-3 grid size-12 place-items-center rounded-xl bg-blue-100 text-blue-700"><UploadCloud size={22}/></span><b className="text-sm text-[#102957]">Upload a document</b><span className="mt-1 text-[11px] text-[#71819d]">Drop a file here or browse</span><span className="mt-4 rounded-lg bg-[#2563eb] px-4 py-2 text-[11px] font-bold text-white">Choose file</span></>}
+            <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.csv,.xlsx" className="sr-only" onChange={(event) => setDocument(event.target.files?.[0] || null)}/>
+          </label>
+          <p className="mt-3 text-[10px] leading-5 text-[#71819d]">Attach a shipment order document to keep it with the assignment.</p>
+        </aside>
+        <div className="p-5 sm:p-7 lg:p-9">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Order details<input required placeholder="Describe the order items" className="w-full rounded-xl border border-[#dfe6f1] px-3 py-3 text-sm text-[#102957] outline-none focus:border-blue-500"/></label>
+            <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Customer name<span className="relative"><UserRound size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-500"/><input required placeholder="Enter customer name" className="w-full rounded-xl border border-[#dfe6f1] py-3 pl-9 pr-3 text-sm text-[#102957] outline-none focus:border-blue-500"/></span></label>
+            <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Contact number<span className="relative"><Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-violet-500"/><input required type="tel" placeholder="Enter phone number" className="w-full rounded-xl border border-[#dfe6f1] py-3 pl-9 pr-3 text-sm text-[#102957] outline-none focus:border-violet-500"/></span></label>
+            <label className="grid gap-1.5 text-xs font-semibold text-[#536987] sm:col-span-2">Pickup address<span className="relative"><MapPin size={15} className="absolute left-3 top-3.5 text-emerald-600"/><textarea required rows={2} placeholder="Enter pickup location" className="w-full resize-y rounded-xl border border-[#dfe6f1] py-3 pl-9 pr-3 text-sm text-[#102957] outline-none focus:border-emerald-500"/></span></label>
+            <label className="grid gap-1.5 text-xs font-semibold text-[#536987] sm:col-span-2">Delivery address<span className="relative"><MapPin size={15} className="absolute left-3 top-3.5 text-rose-500"/><textarea required rows={2} placeholder="Enter delivery location" className="w-full resize-y rounded-xl border border-[#dfe6f1] py-3 pl-9 pr-3 text-sm text-[#102957] outline-none focus:border-rose-400"/></span></label>
+            <div className="relative grid gap-1.5 text-xs font-semibold text-[#536987]"><label htmlFor="assigned-driver-button">Assign driver</label><input type="hidden" name="assigned_driver" value={selectedDriver}/><button id="assigned-driver-button" type="button" aria-haspopup="listbox" aria-expanded={driverOpen} onClick={() => setDriverOpen((open) => !open)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-3 text-left text-sm font-semibold shadow-sm transition ${driverOpen ? "border-[#2563eb] bg-blue-50 ring-2 ring-blue-100" : "border-[#dfe6f1] bg-white hover:border-[#9bb4d7]"}`}><span className={selectedDriver ? "text-[#102957]" : "text-[#8a98af]"}>{selectedDriver || "Select a driver"}</span><ChevronDown size={16} className={`text-[#2563eb] transition-transform ${driverOpen ? "rotate-180" : ""}`}/></button>{driverOpen && <div role="listbox" aria-labelledby="assigned-driver-button" className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-[#dfe6f1] bg-white p-1.5 shadow-[0_12px_28px_#10295720]">{drivers.map((driver, index) => <button key={driver} type="button" role="option" aria-selected={selectedDriver === driver} onClick={() => { setSelectedDriver(driver); setDriverOpen(false); }} className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${selectedDriver === driver ? "bg-blue-50 font-bold text-[#1d4ed8]" : "text-[#334b6a] hover:bg-[#f3f7ff]"}`}><span className="flex items-center gap-2"><span className={`grid size-6 place-items-center rounded-full text-[10px] font-bold ${["bg-blue-100 text-blue-700", "bg-violet-100 text-violet-700", "bg-emerald-100 text-emerald-700", "bg-amber-100 text-amber-700", "bg-rose-100 text-rose-700"][index]}`}>{driver.charAt(0)}</span>{driver}</span>{selectedDriver === driver && <Check size={15}/>}</button>)}</div>}</div>
+            <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Vehicle number<span className="relative"><Truck size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-amber-600"/><input required placeholder="Vehicle registration" className="w-full rounded-xl border border-[#dfe6f1] py-3 pl-9 pr-3 text-sm text-[#102957] outline-none focus:border-amber-500"/></span></label>
+            <div className="relative grid gap-1.5 text-xs font-semibold text-[#536987]"><label htmlFor="delivery-date-button">Delivery date</label><input type="hidden" name="delivery_date" value={selectedDate}/><button id="delivery-date-button" type="button" aria-haspopup="dialog" aria-expanded={dateOpen} onClick={() => setDateOpen((open) => !open)} className={`flex w-full items-center justify-between rounded-xl border px-3 py-3 text-left text-sm font-semibold shadow-sm transition ${dateOpen ? "border-cyan-500 bg-cyan-50 ring-2 ring-cyan-100" : "border-[#dfe6f1] bg-white hover:border-cyan-300"}`}><span className={`flex items-center gap-2 ${selectedDate ? "text-[#102957]" : "text-[#8a98af]"}`}><CalendarDays size={16} className="text-cyan-600"/>{selectedDate ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "Choose delivery date"}</span><ChevronDown size={16} className={`text-cyan-600 transition-transform ${dateOpen ? "rotate-180" : ""}`}/></button>{dateOpen && <CustomDatePicker selectedDate={selectedDate} onSelect={setSelectedDate} onClose={() => setDateOpen(false)}/>}</div>
+            <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Order quantity<input required type="number" min={1} placeholder="Enter quantity" className="w-full rounded-xl border border-[#dfe6f1] px-3 py-3 text-sm text-[#102957] outline-none focus:border-blue-500"/></label>
+          </div>
+          <div className="mt-6 flex justify-end"><button type="submit" className="rounded-xl bg-[#13a45b] px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-emerald-900/15 transition hover:bg-[#08783e]">Assign Order</button></div>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+
+
+
+
