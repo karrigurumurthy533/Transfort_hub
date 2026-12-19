@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import type { RootState } from "../store/store";
+import toast from "react-hot-toast";
 
 type Metric = { label: string; value: string; icon: LucideIcon };
 type SectionData = { description: string; metrics: Metric[]; columns: string[]; rows: string[][] };
@@ -131,7 +132,7 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
         setLiveRows(records.map((item: any) => [String(item.user_code || item.id), String(item.full_name || "—"), String(item.mobile_number || "—"), String(item.vehicle?.vehicle_number || "—"), String(item.deliveries_count ?? "—"), String(item.status || "Active")]));
         setRecordIds(Object.fromEntries(records.map((item: any) => [String(item.user_code || item.id), String(item.id)])));
       }
-    }).catch(() => { if (active) { setLiveRows(null); setRecordIds({}); } });
+    }).catch((reason) => { if (active) { setLiveRows(null); setRecordIds({}); toast.error(`${title} could not load from the API${reason instanceof Error ? `: ${reason.message}` : "."}`); } });
     return () => { active = false; };
   }, [title, accessToken]);
   const data = sectionData[title] ?? sectionData.Orders;
