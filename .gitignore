@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Build files
+*.tsbuildinfo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Expo generated files
+**/.expo/
+**/expo-env.d.ts
