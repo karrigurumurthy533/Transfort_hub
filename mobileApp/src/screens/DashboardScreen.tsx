@@ -84,26 +84,16 @@ export default function DashboardScreen() {
   });
   const attendanceActionError = checkInMutation.error ?? checkOutMutation.error;
   const attendanceBusy = checkInMutation.isPending || checkOutMutation.isPending;
-  const chooseOfficePickupPhoto = async (source: 'camera' | 'library') => {
+  const takeOfficePickupPhoto = async () => {
     setPhotoPickerBusy(true);
     setPhotoPickerError('');
     try {
-      if (source === 'camera') {
-        const permission = await ImagePicker.requestCameraPermissionsAsync();
-        if (!permission.granted) {
-          setPhotoPickerError('Allow camera access to take the office pickup photo.');
-          return;
-        }
-      } else {
-        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!permission.granted) {
-          setPhotoPickerError('Allow photo access to choose the office pickup photo.');
-          return;
-        }
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setPhotoPickerError('Allow camera access to take the office pickup photo.');
+        return;
       }
-      const result = source === 'camera'
-        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 })
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible });
+      const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 });
       if (!result.canceled) setOfficePickupPhoto(result.assets[0]);
     } catch {
       setPhotoPickerError('Could not open the photo picker. Please try again.');
@@ -369,20 +359,14 @@ export default function DashboardScreen() {
                 <AppText variant="caption" muted>No photo selected</AppText>
               </View>
             )}
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('camera')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.brandRedSoft, backgroundColor: colors.white }}>
-                <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.brandRed} size={17} />
-                <AppText style={{ color: colors.brandRedDark, fontSize: 12, fontWeight: '700' }}>Take photo</AppText>
-              </Pressable>
-              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('library')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.brandRedSoft, backgroundColor: colors.white }}>
-                <SymbolView name={{ ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' }} tintColor={colors.brandRed} size={17} />
-                <AppText style={{ color: colors.brandRedDark, fontSize: 12, fontWeight: '700' }}>Choose photo</AppText>
-              </Pressable>
-            </View>
-            {photoPickerBusy ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Opening photos�</AppText> : null}
+            <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void takeOfficePickupPhoto()} style={{ width: '82%', minHeight: 46, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 24, borderWidth: 1.5, borderColor: colors.yellow, backgroundColor: colors.white }}>
+              <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.orange} size={17} />
+              <AppText style={{ color: colors.orange, fontSize: 12, fontWeight: '700' }}>Take photo</AppText>
+            </Pressable>
+            {photoPickerBusy ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Opening camera...</AppText> : null}
             {photoPickerError ? <AppText style={{ color: colors.danger, fontSize: 12 }}>{photoPickerError}</AppText> : null}
             {checkInMutation.error ? <AppText style={{ color: colors.danger, fontSize: 12 }}>{checkInMutation.error.message}</AppText> : null}
-            {!officePickupPhoto ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Choose a photo to enable check-in.</AppText> : null}
+            {!officePickupPhoto ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Take a photo to enable check-in.</AppText> : null}
             <Pressable accessibilityRole="button" disabled={!officePickupPhoto || attendanceBusy} onPress={() => officePickupPhoto && checkInMutation.mutate({ uri: officePickupPhoto.uri, name: officePickupPhoto.fileName || 'office-pickup-photo.jpg' })} style={({ pressed }) => ({ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: !officePickupPhoto || attendanceBusy ? '#D7D9E0' : colors.brandRed, opacity: pressed ? 0.88 : 1 })}>
               {attendanceBusy ? <ActivityIndicator color={colors.white} /> : <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>Check In</AppText>}
             </Pressable>

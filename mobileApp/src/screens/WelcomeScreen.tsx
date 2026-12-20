@@ -33,10 +33,6 @@ export default function WelcomeScreen() {
           <AppText style={styles.brand}>Srirangam</AppText>
           <AppText style={styles.brandTag}>Travels | Logistics | Transport</AppText>
         </View>
-        <View style={styles.tools}>
-          <View style={styles.gearCircle}><SymbolView name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }} tintColor="#FFFFFF" size={25} /></View>
-          <AppText style={styles.toolsLabel}>Tools</AppText>
-        </View>
       </View>
 
       <View style={styles.copy}>
@@ -70,9 +66,6 @@ const styles = StyleSheet.create({
   brandCopy: { flex: 1 },
   brand: { color: NAVY, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5 },
   brandTag: { color: '#343947', fontSize: 11, lineHeight: 16, fontWeight: '500' },
-  tools: { width: 56, alignItems: 'center', gap: 2 },
-  gearCircle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#A6A6A6', borderWidth: 4, borderColor: '#EEEEEE' },
-  toolsLabel: { color: '#777777', fontSize: 10, lineHeight: 13, fontWeight: '600' },
   copy: { alignSelf: 'stretch', marginTop: Math.min(spacing.xl, 30), paddingHorizontal: 0 },
   title: { color: NAVY, fontSize: 36, lineHeight: 41, fontWeight: '800', letterSpacing: -1.2 },
   titleOrange: { color: ORANGE, fontSize: 36, lineHeight: 41, fontWeight: '800', letterSpacing: -1.2 },
@@ -85,7 +78,7 @@ const styles = StyleSheet.create({
   orRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   rule: { flex: 1, height: 1, backgroundColor: '#E4E4E7' },
   orText: { color: '#727582', fontSize: 13 },
-  loginButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 30, borderWidth: 1.5, borderColor: NAVY, backgroundColor: colors.white },
+  loginButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 30, backgroundColor: '#F3A638' },
   loginText: { color: NAVY, fontSize: 17, fontWeight: '700' },
   dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9, marginTop: 'auto', paddingTop: spacing.md },
   activeDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: NAVY },

@@ -57,10 +57,6 @@ export default function LoginScreen() {
           <AppText style={styles.brand}>Srirangam</AppText>
           <AppText style={styles.brandTag}>Travels | Logistics | Transport</AppText>
         </View>
-        <View style={styles.toolsPill}>
-          <SymbolView name={{ ios: 'gearshape', android: 'settings', web: 'settings' }} tintColor="#777777" size={19} />
-          <AppText style={styles.toolsLabel}>Tools</AppText>
-        </View>
       </View>
 
       <View style={styles.body}>
@@ -113,8 +109,6 @@ const styles = StyleSheet.create({
   brandCopy: { flex: 1 },
   brand: { color: NAVY, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5 },
   brandTag: { color: '#343947', fontSize: 11, lineHeight: 16, fontWeight: '500' },
-  toolsPill: { minHeight: 40, minWidth: 86, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 12, borderRadius: 24, borderWidth: 1, borderColor: '#E7E7EA', backgroundColor: colors.white, elevation: 1 },
-  toolsLabel: { color: '#686868', fontSize: 13, fontWeight: '600' },
   body: { flex: 1, paddingTop: 0, marginTop: 44 },
   welcome: { alignItems: 'flex-start', marginBottom: 38, gap: 6 },
   welcomeTitle: { color: NAVY, fontSize: 31, lineHeight: 39, fontWeight: '600', letterSpacing: -0.6 },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Image, Platform, View } from 'react-native';
+import { Alert, Animated, Image, Platform, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as ImagePicker from 'expo-image-picker';
@@ -83,6 +83,8 @@ export default function PhotoCaptureGuideScreen() {
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [validationBusy, setValidationBusy] = useState(false);
   const [cameraBusy, setCameraBusy] = useState(false);
+  const [documentScanBusy, setDocumentScanBusy] = useState(false);
+  const scanProgress = useRef(new Animated.Value(0)).current;
   const [directLaunch, setDirectLaunch] = useState(autoOpen === '1');
   const [photoModel, setPhotoModel] = useState<TfliteModel | null>(null);
   const [photoModelFailed, setPhotoModelFailed] = useState(isExpoGo);
@@ -111,8 +113,22 @@ export default function PhotoCaptureGuideScreen() {
     return () => { active = false; };
   }, [target]);
   const isDriverPhoto = target === 'profile';
+  const isScanning = validationBusy || documentScanBusy;
   const captureSteps = isDriverPhoto ? driverCaptureSteps : documentCaptureSteps;
   const incorrectExamples = driverIncorrectExamples;
+
+  useEffect(() => {
+    if (!isScanning) {
+      scanProgress.setValue(0);
+      return;
+    }
+    const scanAnimation = Animated.loop(Animated.sequence([
+      Animated.timing(scanProgress, { toValue: 1, duration: 1100, useNativeDriver: true }),
+      Animated.timing(scanProgress, { toValue: 0, duration: 0, useNativeDriver: true }),
+    ]));
+    scanAnimation.start();
+    return () => scanAnimation.stop();
+  }, [isScanning, scanProgress]);
 
   const openCamera = useCallback(async () => {
     setCameraBusy(true);
@@ -136,6 +152,10 @@ export default function PhotoCaptureGuideScreen() {
       const asset = result.assets[0];
       setPreviewAsset(asset);
       setPreviewError(null);
+      if (target !== 'profile') {
+        setDocumentScanBusy(true);
+        setTimeout(() => setDocumentScanBusy(false), 1100);
+      }
     } catch {
       Alert.alert('Could not open camera', 'Please try taking the photo again.');
     } finally {
@@ -196,16 +216,22 @@ export default function PhotoCaptureGuideScreen() {
   };
 
   if (previewAsset) {
-    return <RegistrationPage step={step} title="Photo preview" footer={<>
-      <PrimaryButton brand secondary title="Retake" disabled={cameraBusy || validationBusy} onPress={() => void openCamera()} />
-      <PrimaryButton brand title={validationBusy ? 'Checking photo…' : 'Next'} disabled={cameraBusy || validationBusy} onPress={() => void handlePreviewNext()} />
+    return <RegistrationPage step={step} title="Photo preview" accentColor={colors.navy} footer={<>
+      <PrimaryButton secondary title="Retake" disabled={cameraBusy || validationBusy} onPress={() => void openCamera()} style={{ borderColor: colors.blue }} labelStyle={{ color: colors.navy }} />
+      <PrimaryButton title={validationBusy ? 'Checking photo…' : 'Next'} disabled={cameraBusy || validationBusy} onPress={() => void handlePreviewNext()} style={{ backgroundColor: colors.navy }} />
     </>}>
-      <AppText variant="subtitle" style={{ color: '#111827' }}>{targetTitle}</AppText>
-      <View style={{ width: '100%', height: 380, maxHeight: 500, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 20, backgroundColor: colors.brandRedDark }}>
+      <AppText variant="subtitle" style={{ color: colors.navy }}>{targetTitle}</AppText>
+      <View style={{ width: '100%', height: 380, maxHeight: 500, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 20, backgroundColor: colors.navy }}>
         <Image source={{ uri: previewAsset.uri }} accessibilityLabel={`${targetTitle} preview`} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+        {isScanning ? <>
+          <Animated.View style={{ position: 'absolute', left: 0, right: 0, height: 3, backgroundColor: colors.yellow, shadowColor: colors.orange, shadowOpacity: 0.9, shadowRadius: 8, transform: [{ translateY: scanProgress.interpolate({ inputRange: [0, 1], outputRange: [-185, 185] }) }] }} />
+          <View style={{ position: 'absolute', left: spacing.sm, right: spacing.sm, bottom: spacing.sm, alignItems: 'center', paddingVertical: spacing.xs, borderRadius: 12, backgroundColor: colors.navy }}>
+            <AppText variant="label" style={{ color: colors.white }}>{isDriverPhoto ? 'Scanning photo…' : 'Scanning document…'}</AppText>
+          </View>
+        </> : null}
       </View>
-      {previewError ? <View accessibilityRole="alert" style={{ gap: spacing.xxs, padding: spacing.md, borderWidth: 1, borderColor: colors.danger, borderRadius: 14, backgroundColor: '#FFF1F0' }}>
-        <AppText variant="label" style={{ color: colors.danger }}>Photo needs attention</AppText>
+      {previewError ? <View accessibilityRole="alert" style={{ gap: spacing.xxs, padding: spacing.md, borderWidth: 1, borderColor: colors.orange, borderRadius: 14, backgroundColor: colors.bluePale }}>
+        <AppText variant="label" style={{ color: colors.navy }}>Photo needs attention</AppText>
         <AppText style={{ color: colors.text }}>{previewError}</AppText>
       </View> : null}
       <AppText muted style={{ textAlign: 'center' }}>Check that the image is clear and shows the correct photo before using it.</AppText>
@@ -217,10 +243,10 @@ export default function PhotoCaptureGuideScreen() {
     <View pointerEvents="none" style={{ flex: 1, backgroundColor: 'transparent' }} />
   </>;
 
-  return <RegistrationPage step={step} title="Photo Capture Guide" footer={<PrimaryButton brand title="Got It – Open Camera" disabled={cameraBusy || (target === 'profile' && !photoModel && !photoModelFailed)} onPress={() => void openCamera()} />}>
+  return <RegistrationPage step={step} title="Photo Capture Guide" accentColor={colors.navy} footer={<PrimaryButton title="Got It – Open Camera" disabled={cameraBusy || (target === 'profile' && !photoModel && !photoModelFailed)} onPress={() => void openCamera()} style={{ backgroundColor: colors.navy }} />}>
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-      <AppText variant="subtitle" style={{ flex: 1, color: '#111827' }}>{targetTitle}</AppText>
-      <View style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: colors.brandRedSoft }}><AppText variant="caption" style={{ color: colors.brandRedDark, fontWeight: '700' }}>Required</AppText></View>
+      <AppText variant="subtitle" style={{ flex: 1, color: colors.navy }}>{targetTitle}</AppText>
+      <View style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: colors.bluePale }}><AppText variant="caption" style={{ color: colors.navy, fontWeight: '700' }}>Required</AppText></View>
     </View>
     <AppText muted>Use this guide to capture a clear photo. You can review and retake it before returning to registration.</AppText>
     {isDriverPhoto && <AppText muted>{photoModel ? 'Your profile photo is checked on this device before it can be used.' : isExpoGo ? 'Install the Srirangam Logistics development APK to enable on-device photo checks.' : photoModelFailed ? 'On-device checks could not load. Restart the app to continue.' : 'Preparing on-device photo checks...'}</AppText>}
@@ -228,11 +254,11 @@ export default function PhotoCaptureGuideScreen() {
     <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
         <SymbolView name={{ ios: 'checkmark.seal.fill', android: 'verified', web: 'verified' }} tintColor={colors.success} size={20} />
-        <AppText variant="subtitle" style={{ color: '#111827' }}>{isDriverPhoto ? 'Good driver photo example' : target === 'aadhaar' ? 'Good Aadhaar example' : 'Good PAN example'}</AppText>
+        <AppText variant="subtitle" style={{ color: colors.navy }}>{isDriverPhoto ? 'Good driver photo example' : target === 'aadhaar' ? 'Good Aadhaar example' : 'Good PAN example'}</AppText>
       </View>
-      <View style={{ width: '100%', maxWidth: isDriverPhoto ? undefined : 375, height: isDriverPhoto ? 250 : undefined, aspectRatio: isDriverPhoto ? undefined : 1.5, alignSelf: isDriverPhoto ? undefined : 'center', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 15, borderWidth: 2, borderColor: colors.brandRed, backgroundColor: '#FFFFFF' }}>
+      <View style={{ width: '100%', maxWidth: isDriverPhoto ? undefined : 375, height: isDriverPhoto ? 250 : undefined, aspectRatio: isDriverPhoto ? undefined : 1.5, alignSelf: isDriverPhoto ? undefined : 'center', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 15, borderWidth: 2, borderColor: colors.orange, backgroundColor: '#FFFFFF' }}>
         {isDriverPhoto ? <Image source={require('../../assets/images/photo.png')} accessibilityLabel="Example of a clearly visible driver facing the camera" resizeMode="contain" style={{ width: '100%', height: '100%' }} /> : target === 'aadhaar' ? <Image source={require('../../assets/images/ADHAR.png')} accessibilityLabel="Good Aadhaar document example" resizeMode="contain" style={{ width: '100%', height: '100%' }} /> : target === 'pan' ? <Image source={require('../../assets/images/PAN.png')} accessibilityLabel="Good PAN document example" resizeMode="contain" style={{ width: '100%', height: '100%' }} /> : <View style={{ width: '78%', height: 220, justifyContent: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}><SymbolView name={{ ios: 'doc.text', android: 'description', web: 'description' }} tintColor={colors.brandRed} size={26} /><AppText variant="label" style={{ color: colors.brandRedDark }}>Document fully in frame</AppText></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}><SymbolView name={{ ios: 'doc.text', android: 'description', web: 'description' }} tintColor={colors.orange} size={26} /><AppText variant="label" style={{ color: colors.navy }}>Document fully in frame</AppText></View>
           <View style={{ gap: spacing.sm }}><View style={{ height: 8, width: '82%', borderRadius: 4, backgroundColor: colors.border }} /><View style={{ height: 8, width: '100%', borderRadius: 4, backgroundColor: colors.border }} /><View style={{ height: 8, width: '68%', borderRadius: 4, backgroundColor: colors.border }} /></View>
         </View>}
       </View>
@@ -240,9 +266,9 @@ export default function PhotoCaptureGuideScreen() {
     </View>
 
     <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-      <AppText variant="subtitle" style={{ color: '#111827' }}>How to capture a good photo</AppText>
+      <AppText variant="subtitle" style={{ color: colors.navy }}>How to capture a good photo</AppText>
       {captureSteps.map((instruction, index) => <View key={instruction} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
-        <View style={{ width: 25, height: 25, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: colors.brandRedPale }}><AppText variant="caption" style={{ color: colors.brandRedDark, fontWeight: '800' }}>{index + 1}</AppText></View>
+        <View style={{ width: 25, height: 25, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: colors.yellow }}><AppText variant="caption" style={{ color: colors.navy, fontWeight: '800' }}>{index + 1}</AppText></View>
         <AppText muted style={{ flex: 1 }}>{instruction}</AppText>
       </View>)}
     </View>
@@ -258,25 +284,25 @@ export default function PhotoCaptureGuideScreen() {
           <AppText muted style={{ flex: 1 }}>{rule}</AppText>
         </View>)}
       </View>
-      <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: '#F0B4B0', backgroundColor: '#FFF4F3' }}>
+      <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.orange, backgroundColor: colors.bluePale }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} tintColor={colors.danger} size={22} />
-          <AppText variant="subtitle" style={{ color: colors.danger }}>Avoid / Not Allowed</AppText>
+          <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} tintColor={colors.orange} size={22} />
+          <AppText variant="subtitle" style={{ color: colors.navy }}>Avoid / Not Allowed</AppText>
         </View>
         {(target === 'aadhaar' ? aadhaarAvoid : panAvoid).map((rule) => <View key={rule} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm }}>
-          <AppText style={{ color: colors.danger, fontWeight: '800' }}>×</AppText>
+          <AppText style={{ color: colors.orange, fontWeight: '800' }}>×</AppText>
           <AppText muted style={{ flex: 1 }}>{rule}</AppText>
         </View>)}
       </View>
     </View> : null}
 
     {isDriverPhoto ? <View style={{ gap: spacing.sm }}>
-      <AppText variant="subtitle" style={{ color: '#111827' }}>Avoid these photo issues</AppText>
-      <Image source={require('../../assets/images/avoid.png')} accessibilityLabel="Examples of photos to avoid" resizeMode="contain" style={{ width: '100%', height: 220, borderRadius: 16, backgroundColor: '#FFF5F4' }} />
+      <AppText variant="subtitle" style={{ color: colors.navy }}>Avoid these photo issues</AppText>
+      <Image source={require('../../assets/images/avoid.png')} accessibilityLabel="Examples of photos to avoid" resizeMode="contain" style={{ width: '100%', height: 220, borderRadius: 16, backgroundColor: colors.bluePale }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {incorrectExamples.map((example) => <View key={example.title} style={{ width: '48%', minHeight: 122, flexGrow: 1, gap: spacing.xs, padding: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: '#F0C7C3', backgroundColor: '#FFF5F4' }}>
-          <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#FCE3E0' }}><SymbolView name={example.icon} tintColor={colors.danger} size={21} /></View>
-          <AppText variant="label" style={{ color: colors.danger }}>{example.title}</AppText>
+        {incorrectExamples.map((example) => <View key={example.title} style={{ width: '48%', minHeight: 122, flexGrow: 1, gap: spacing.xs, padding: spacing.sm, borderRadius: 16, borderWidth: 1, borderColor: colors.orange, backgroundColor: colors.bluePale }}>
+          <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: colors.yellow }}><SymbolView name={example.icon} tintColor={colors.navy} size={21} /></View>
+          <AppText variant="label" style={{ color: colors.navy }}>{example.title}</AppText>
           <AppText variant="caption" muted>{example.detail}</AppText>
         </View>)}
       </View>

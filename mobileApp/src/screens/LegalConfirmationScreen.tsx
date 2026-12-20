@@ -73,11 +73,11 @@ export default function LegalConfirmationScreen() {
   };
 
   return <LegalPage title="Review & Confirm" subtitle="Confirm the documents and provide your signature to finish registration." eyebrow="FINAL STEP" onBack={() => { if (!submitting) router.back(); }} footer={<>
-    <PrimaryButton brand title={submitting ? 'Submitting…' : 'Complete Registration'} disabled={!canComplete || submitting} onPress={() => void complete()} />
-    <PrimaryButton brand secondary title="Review Documents" onPress={() => router.push({ pathname: '/(auth)/legal', params: { returnTo: 'confirmation' } })} />
+    <PrimaryButton brand title={submitting ? 'Submitting…' : 'Complete Registration'} disabled={!canComplete || submitting} onPress={() => void complete()} style={{ backgroundColor: colors.navy }} />
+    <PrimaryButton secondary title="Review Documents" onPress={() => router.push({ pathname: '/(auth)/legal', params: { returnTo: 'confirmation' } })} style={{ borderColor: colors.orange }} labelStyle={{ color: colors.orange }} />
   </>}>
     <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 17, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
-      <AppText variant="subtitle" style={{ color: '#111827' }}>Agreement summary</AppText>
+      <AppText variant="subtitle" style={{ color: colors.navy }}>Agreement summary</AppText>
       {documentNames.map(({ id, title }) => <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
         <SymbolView name={{ ios: accepted[id] ? 'checkmark.circle.fill' : 'xmark.circle', android: accepted[id] ? 'check_circle' : 'cancel', web: accepted[id] ? 'check_circle' : 'cancel' }} tintColor={accepted[id] ? colors.success : colors.danger} size={19} />
         <AppText style={{ flex: 1 }}>{title}</AppText>
@@ -86,7 +86,7 @@ export default function LegalConfirmationScreen() {
     </View>
 
     <View style={{ gap: spacing.xs, padding: spacing.md, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-      <AppText variant="eyebrow" style={{ color: colors.brandRed }}>DRIVER DETAILS</AppText>
+      <AppText variant="eyebrow" style={{ color: colors.blue }}>DRIVER DETAILS</AppText>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}><AppText muted>Full name</AppText><AppText variant="label" style={{ flex: 1, textAlign: 'right' }}>{draft.fullName || 'Not provided'}</AppText></View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}><AppText muted>Driver ID</AppText><AppText variant="label" style={{ flex: 1, textAlign: 'right' }}>Assigned after application review</AppText></View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md }}><AppText muted>Confirmation date</AppText><AppText variant="label" style={{ flex: 1, textAlign: 'right' }}>{date}</AppText></View>
@@ -94,18 +94,18 @@ export default function LegalConfirmationScreen() {
 
     <View style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
       <View style={{ gap: spacing.xxs }}>
-        <AppText variant="subtitle" style={{ color: '#111827' }}>Digital signature</AppText>
+        <AppText variant="subtitle" style={{ color: colors.navy }}>Digital signature</AppText>
         <AppText variant="caption" muted>Sign in the box using your finger, or confirm by typing your full name below.</AppText>
       </View>
       <View onLayout={({ nativeEvent }) => setPadSize({ width: nativeEvent.layout.width, height: nativeEvent.layout.height })} {...panResponder.panHandlers} style={{ height: 148, overflow: 'hidden', borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white }}>
         <Svg pointerEvents="none" width="100%" height="100%" viewBox={`0 0 ${padSize.width} ${padSize.height}`}>
-          {paths.map((path, index) => <Path key={`${index}-${path.length}`} d={path} stroke={colors.brandRedDark} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
+          {paths.map((path, index) => <Path key={`${index}-${path.length}`} d={path} stroke={colors.navy} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
         </Svg>
         {!hasSignature ? <View pointerEvents="none" style={{ position: 'absolute', left: spacing.md, right: spacing.md, bottom: 30, alignItems: 'center' }}><AppText variant="caption" muted>Sign here</AppText></View> : null}
         <View pointerEvents="none" style={{ position: 'absolute', left: spacing.md, right: spacing.md, bottom: 25, height: 1, backgroundColor: colors.border }} />
       </View>
       <Pressable accessibilityRole="button" onPress={() => setPaths([])} style={{ alignSelf: 'flex-start', paddingVertical: spacing.xs, paddingHorizontal: spacing.sm }}>
-        <AppText variant="label" style={{ color: colors.brandRed }}>Clear signature</AppText>
+        <AppText variant="label" style={{ color: colors.orange }}>Clear signature</AppText>
       </Pressable>
       <View style={{ gap: spacing.xs }}>
         <AppText variant="label">Typed full-name confirmation</AppText>
@@ -114,7 +114,7 @@ export default function LegalConfirmationScreen() {
     </View>
 
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: confirmed }} onPress={() => setConfirmed((current) => !current)} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs }}>
-      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: confirmed ? colors.brandRed : colors.border, backgroundColor: confirmed ? colors.brandRed : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{confirmed ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
+      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: confirmed ? colors.orange : colors.border, backgroundColor: confirmed ? colors.orange : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{confirmed ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
       <AppText style={{ flex: 1 }}>I confirm that I have reviewed and voluntarily agreed to all the above documents.</AppText>
     </Pressable>
     {submissionError ? <View accessibilityRole="alert" style={{ padding: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: colors.danger, backgroundColor: '#FFF1F0' }}>

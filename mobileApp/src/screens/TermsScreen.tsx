@@ -29,13 +29,13 @@ export default function TermsScreen() {
 
   return <LegalPage title="Terms & Conditions" eyebrow="DOCUMENT 1 OF 4" onBack={() => router.back()} footer={<>
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: isAccepted }} onPress={() => setAccepted('terms', !isAccepted)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.brandRed : colors.border, backgroundColor: isAccepted ? colors.brandRed : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
+      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.orange : colors.border, backgroundColor: isAccepted ? colors.orange : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
       <AppText style={{ flex: 1 }}>I have read and agree to the Terms & Conditions.</AppText>
     </Pressable>
-    <PrimaryButton brand title="I Agree & Continue" disabled={!isAccepted} onPress={agree} />
+    <PrimaryButton brand title="I Agree & Continue" disabled={!isAccepted} onPress={agree} style={{ backgroundColor: colors.navy }} />
   </>}>
-    <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.brandRedPale, gap: spacing.xxs }}>
-      <AppText variant="subtitle" style={{ color: '#111827' }}>Srirangam Logistics Terms & Conditions</AppText>
+    <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.bluePale, borderWidth: 1, borderColor: '#D5E0F0', gap: spacing.xxs }}>
+      <AppText variant="subtitle" style={{ color: colors.navy }}>Srirangam Logistics Terms & Conditions</AppText>
       <AppText variant="caption" muted>Version 1.0  ·  Last updated 11 December 2026</AppText>
     </View>
     <AppText muted>Please read these terms carefully. By accepting, you confirm that you understand the rules for applying to and using the Srirangam Logistics service.</AppText>
