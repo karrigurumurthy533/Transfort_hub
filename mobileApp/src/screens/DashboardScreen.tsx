@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, type Href } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AppScreen } from '@/shared/components/app-screen';
+import { AppScreen, ScreenEntry } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { DriverHeader } from '@/shared/components/driver-header';
 import { useAuth } from '@/core/auth/auth-provider';
@@ -248,9 +248,9 @@ export default function DashboardScreen() {
           { title: 'Leaves', icon: { ios: 'calendar.badge.clock', android: 'event_available', web: 'event_available' }, route: '/(driver)/(tabs)/leaves' },
           { title: 'Support', icon: { ios: 'lifepreserver', android: 'support_agent', web: 'support_agent' }, route: '/(driver)/(tabs)/support' },
           { title: 'More', icon: { ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' }, route: '/(driver)/(tabs)/others' },
-        ].map((action) => (
+        ].map((action, index) => (
+          <ScreenEntry key={action.title} index={index} style={{ flex: 1 }}>
           <Pressable
-            key={action.title}
             accessibilityRole="button"
             accessibilityLabel={action.title === 'New Orders' ? `New Orders, ${newAssignedCount} assigned` : action.title}
             onPress={() => router.push(action.route as Href)}
@@ -281,16 +281,17 @@ export default function DashboardScreen() {
               </>
             )}
           </Pressable>
+          </ScreenEntry>
         ))}
       </View></View>
 
       <View style={styles.sectionHeading}><AppText style={styles.sectionTitle}>Recent History</AppText><Pressable accessibilityRole="button" onPress={() => router.push('/(driver)/(tabs)/trips')} style={styles.viewAllButton}><AppText style={styles.viewAll}>View All →</AppText></Pressable></View>
       <View style={styles.recentList}>
-        {assignedOrders.slice(0, 3).map((order, index) => <Pressable key={order._id} accessibilityRole="button" onPress={() => openOrder(order)} style={[styles.recentRow, index < Math.min(assignedOrders.length, 3) - 1 && styles.recentRowBorder]}>
+        {assignedOrders.slice(0, 3).map((order, index) => <ScreenEntry key={order._id} index={index}><Pressable accessibilityRole="button" onPress={() => openOrder(order)} style={[styles.recentRow, index < Math.min(assignedOrders.length, 3) - 1 && styles.recentRowBorder]}>
           <View style={[styles.recentIcon, order.tracking_status === 'COMPLETED' && styles.recentIconComplete]}><SymbolView name={{ ios: order.tracking_status === 'COMPLETED' ? 'checkmark' : 'cube.box', android: order.tracking_status === 'COMPLETED' ? 'check' : 'view_in_ar', web: order.tracking_status === 'COMPLETED' ? 'check' : 'view_in_ar' }} tintColor={order.tracking_status === 'COMPLETED' ? colors.white : colors.primaryDark} size={19} /></View>
           <View style={styles.recentCopy}><AppText numberOfLines={1} style={styles.recentOrder}>Order {order.external_order_id || order.order_id}</AppText><AppText numberOfLines={1} style={styles.recentMeta}>{order.pickup_location || 'Pickup'} ? {order.drop_location || 'Destination'}</AppText></View>
           <AppText style={[styles.recentStatus, order.tracking_status === 'COMPLETED' && styles.recentStatusComplete]}>{order.tracking_status === 'COMPLETED' ? 'Completed' : order.tracking_status === 'ACTIVE' ? 'In progress' : 'Assigned'}</AppText>
-        </Pressable>)}
+        </Pressable></ScreenEntry>)}
         {!assignedOrders.length ? <View style={styles.emptyState}><AppText style={styles.emptyOrderText}>{ordersLoading ? 'Loading order history...' : 'No recent orders yet.'}</AppText></View> : null}
       </View>
 
