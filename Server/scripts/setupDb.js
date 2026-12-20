@@ -20,13 +20,6 @@ import {
 
 async function setupDatabase() {
   await connectDatabase();
-  await Driver.collection.updateMany({}, {
-    $unset: {
-      license_number: '',
-      license_expiry: '',
-      vehicle: '',
-    },
-  });
   const models = [
     Admin,
     Driver,
@@ -46,7 +39,7 @@ async function setupDatabase() {
     AuditLog,
   ];
   for (const model of models) {
-    await model.syncIndexes();
+    await model.createIndexes();
   }
   console.log('MongoDB collections and indexes are ready.');
 }

@@ -1,10 +1,11 @@
-﻿import { Activity, Bell, Bus, Check, Clock3, CreditCard, FileBarChart2, Gift, ChevronLeft, ChevronRight, PackagePlus, Search, Truck, Users } from "lucide-react";
+import { Activity, Bell, Bus, Check, Clock3, CreditCard, FileBarChart2, Gift, ChevronLeft, ChevronRight, PackagePlus, Search, Truck, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import type { RootState } from "../store/store";
 import toast from "react-hot-toast";
+import { API_BASE_URL } from "../config/api";
 
 type Metric = { label: string; value: string; icon: LucideIcon };
 type SectionData = { description: string; metrics: Metric[]; columns: string[]; rows: string[][] };
@@ -15,7 +16,7 @@ const sectionData: Record<string, SectionData> = {
 
     description: "Review and manage shipment orders across your network.",
     columns: ["Order ID", "Customer", "Driver", "Route", "Status"],
-    rows: [["ORD-1248", "Aarav Stores", "Ramesh Kumar", "Chennai → Salem", "Delivered"], ["ORD-1247", "Metro Supplies", "Suresh Babu", "Coimbatore → Erode", "On Route"], ["ORD-1246", "Green Mart", "Mahesh Naidu", "Madurai → Trichy", "Pending"], ["ORD-1245", "City Traders", "Raj Kumar", "Chennai → Vellore", "Delivered"], ["ORD-1244", "Fresh Basket", "Venkatesh", "Salem → Chennai", "Processing"]],
+    rows: [["ORD-1248", "Aarav Stores", "Ramesh Kumar", "Chennai ? Salem", "Delivered"], ["ORD-1247", "Metro Supplies", "Suresh Babu", "Coimbatore ? Erode", "On Route"], ["ORD-1246", "Green Mart", "Mahesh Naidu", "Madurai ? Trichy", "Pending"], ["ORD-1245", "City Traders", "Raj Kumar", "Chennai ? Vellore", "Delivered"], ["ORD-1244", "Fresh Basket", "Venkatesh", "Salem ? Chennai", "Processing"]],
   },
   Drivers: {
     metrics: [{ label: "Total Drivers", value: "500", icon: Users }, { label: "On Duty", value: "86", icon: Truck }, { label: "Available", value: "42", icon: Check }, { label: "On Leave", value: "12", icon: Clock3 }],
@@ -28,7 +29,7 @@ const sectionData: Record<string, SectionData> = {
     description: "Track daily attendance and working hours across your network.",
     metrics: [{ label: "Present Today", value: "462", icon: Check }, { label: "Absent", value: "12", icon: Users }, { label: "On Leave", value: "26", icon: Clock3 }, { label: "Late Check-ins", value: "8", icon: Activity }],
     columns: ["Driver ID", "Driver", "Check In", "Check Out", "Hours", "Status"],
-    rows: [["DRV-1001", "Ramesh Kumar", "08:42 AM", "05:18 PM", "8h 36m", "Present"], ["DRV-1002", "Suresh Babu", "09:12 AM", "05:30 PM", "8h 18m", "Late"], ["DRV-1003", "Mahesh Naidu", "08:55 AM", "05:10 PM", "8h 15m", "Present"], ["DRV-1004", "Raj Kumar", "—", "—", "—", "Absent"], ["DRV-1005", "Venkatesh", "—", "—", "—", "On Leave"]],
+    rows: [["DRV-1001", "Ramesh Kumar", "08:42 AM", "05:18 PM", "8h 36m", "Present"], ["DRV-1002", "Suresh Babu", "09:12 AM", "05:30 PM", "8h 18m", "Late"], ["DRV-1003", "Mahesh Naidu", "08:55 AM", "05:10 PM", "8h 15m", "Present"], ["DRV-1004", "Raj Kumar", "�", "�", "�", "Absent"], ["DRV-1005", "Venkatesh", "�", "�", "�", "On Leave"]],
   },  Leaves: {
     description: "Review leave requests and approvals across your network.",
     metrics: [{ label: "Leave Requests", value: "38", icon: Users }, { label: "Approved", value: "24", icon: Check }, { label: "Pending Review", value: "8", icon: Clock3 }, { label: "Declined", value: "6", icon: Activity }],
@@ -39,7 +40,7 @@ const sectionData: Record<string, SectionData> = {
     description: "Track payment processing and settlement status.",
     metrics: [{ label: "Total Payments", value: "128", icon: CreditCard }, { label: "Paid", value: "110", icon: Check }, { label: "Processing", value: "12", icon: Clock3 }, { label: "Needs Review", value: "6", icon: Activity }],
     columns: ["Payment ID", "Recipient", "Payment Date", "Method", "Amount", "Status"],
-    rows: [["PAY-2048", "Ramesh Kumar", "20 Dec 2026", "Bank Transfer", "₹25,000", "Paid"], ["PAY-2047", "Suresh Babu", "20 Dec 2026", "UPI", "₹22,000", "Paid"], ["PAY-2046", "Mahesh Naidu", "19 Dec 2026", "Bank Transfer", "₹20,000", "Processing"], ["PAY-2045", "Raj Kumar", "19 Dec 2026", "UPI", "₹18,000", "Pending"], ["PAY-2044", "Venkatesh", "18 Dec 2026", "Bank Transfer", "₹16,000", "Paid"]],
+    rows: [["PAY-2048", "Ramesh Kumar", "20 Dec 2026", "Bank Transfer", "?25,000", "Paid"], ["PAY-2047", "Suresh Babu", "20 Dec 2026", "UPI", "?22,000", "Paid"], ["PAY-2046", "Mahesh Naidu", "19 Dec 2026", "Bank Transfer", "?20,000", "Processing"], ["PAY-2045", "Raj Kumar", "19 Dec 2026", "UPI", "?18,000", "Pending"], ["PAY-2044", "Venkatesh", "18 Dec 2026", "Bank Transfer", "?16,000", "Paid"]],
   },  "Project Managers": {
     description: "Manage project managers and their operational teams.",
     metrics: [{ label: "Total Managers", value: "12", icon: Users }, { label: "Active Projects", value: "8", icon: Activity }, { label: "Units Managed", value: "18", icon: Bus }, { label: "Needs Review", value: "2", icon: Clock3 }],
@@ -116,20 +117,19 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
   useEffect(() => {
     if ((title !== "Orders" && title !== "Drivers") || !accessToken) { setLiveRows(null); setRecordIds({}); return; }
     let active = true;
-    const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
     const endpoint = title === "Orders" ? "/orders/getAllOrders" : "/driver/getDriverProfile";
-    fetch(`${apiBase}${endpoint}`, { headers: { Authorization: `Bearer ${accessToken}` } }).then(async (response) => {
+    fetch(`${API_BASE_URL}${endpoint}`, { headers: { Authorization: `Bearer ${accessToken}` } }).then(async (response) => {
       if (!response.ok) throw new Error("Unable to load records");
       return response.json();
     }).then((body: any) => {
       if (!active) return;
       if (title === "Orders") {
         const records = Array.isArray(body.orders) ? body.orders : [];
-        setLiveRows(records.map((item: any) => [String(item.external_order_id || item._id), String(item.recipient_name || "—"), String(item.driver_name || "Unassigned"), `${item.pickup_location || "—"} → ${item.drop_location || "—"}`, String(item.status || "Pending")]));
+        setLiveRows(records.map((item: any) => [String(item.external_order_id || item._id), String(item.recipient_name || "�"), String(item.driver_name || "Unassigned"), `${item.pickup_location || "�"} ? ${item.drop_location || "�"}`, String(item.status || "Pending")]));
         setRecordIds(Object.fromEntries(records.map((item: any) => [String(item.external_order_id || item._id), String(item._id)])));
       } else {
         const records = Array.isArray(body.drivers) ? body.drivers : [];
-        setLiveRows(records.map((item: any) => [String(item.user_code || item.id), String(item.full_name || "—"), String(item.mobile_number || "—"), String(item.vehicle?.vehicle_number || "—"), String(item.deliveries_count ?? "—"), String(item.status || "Active")]));
+        setLiveRows(records.map((item: any) => [String(item.user_code || item.id), String(item.full_name || "�"), String(item.mobile_number || "�"), String(item.vehicle?.vehicle_number || "�"), String(item.deliveries_count ?? "�"), String(item.status || "Active")]));
         setRecordIds(Object.fromEntries(records.map((item: any) => [String(item.user_code || item.id), String(item.id)])));
       }
     }).catch((reason) => { if (active) { setLiveRows(null); setRecordIds({}); toast.error(`${title} could not load from the API${reason instanceof Error ? `: ${reason.message}` : "."}`); } });
