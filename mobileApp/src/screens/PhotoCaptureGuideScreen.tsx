@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Platform, View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -25,7 +25,7 @@ const driverCaptureSteps = [
   'Do not use filters or beauty effects. Check the preview for blur, darkness or cropping.',
 ];
 
-const driverIncorrectExamples = [] as const;
+const driverIncorrectExamples: { title: string; icon: SymbolViewProps['name']; detail: string }[] = [];
 
 const documentCaptureSteps = [
   'Place the document flat on a plain, uncluttered background.',

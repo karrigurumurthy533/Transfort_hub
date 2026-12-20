@@ -64,9 +64,9 @@ export default function TripsScreen() {
       <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm, backgroundColor: '#F6F7FB', gap: spacing.md }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[
-            { title: 'Total Orders', value: orders.length, icon: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' }, color: '#B98B2F' },
-            { title: 'Completed', value: orders.filter((order) => order.status === 'Completed').length, icon: { ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' }, color: '#101F42' },
-            { title: 'Active', value: orders.filter((order) => order.status === 'Assigned' || order.status === 'In Transit').length, icon: { ios: 'truck.box', android: 'local_shipping', web: 'local_shipping' }, color: '#B98B2F' },
+            { title: 'Total Orders', value: orders.length, icon: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' } as const, color: '#B98B2F' },
+            { title: 'Completed', value: orders.filter((order) => order.status === 'Completed').length, icon: { ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' } as const, color: '#101F42' },
+            { title: 'Active', value: orders.filter((order) => order.status === 'Assigned' || order.status === 'In Transit').length, icon: { ios: 'truck.box', android: 'local_shipping', web: 'local_shipping' } as const, color: '#B98B2F' },
           ].map((metric) => <View key={metric.title} style={{ flex: 1, minWidth: 0, minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9', elevation: 1 }}>
             <SymbolView name={metric.icon} tintColor={metric.color} size={24} />
             <View style={{ flex: 1, minWidth: 0 }}><AppText numberOfLines={1} style={{ color: '#555D6B', fontSize: 10 }}>{metric.title}</AppText><AppText style={{ color: '#101F42', fontSize: 17, lineHeight: 22, fontWeight: '700' }}>{metric.value}</AppText></View>

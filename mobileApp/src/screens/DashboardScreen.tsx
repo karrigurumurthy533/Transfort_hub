@@ -254,10 +254,10 @@ export default function DashboardScreen() {
 
       <View style={styles.quickSection}><View style={styles.quickGrid}>
         {[
-          { title: 'New Orders', icon: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' }, route: '/(driver)/(tabs)/trips' },
-          { title: 'Leaves', icon: { ios: 'calendar.badge.clock', android: 'event_available', web: 'event_available' }, route: '/(driver)/(tabs)/leaves' },
-          { title: 'Support', icon: { ios: 'lifepreserver', android: 'support_agent', web: 'support_agent' }, route: '/(driver)/(tabs)/support' },
-          { title: 'More', icon: { ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' }, route: '/(driver)/(tabs)/others' },
+          { title: 'New Orders', icon: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' } as const, route: '/(driver)/(tabs)/trips' },
+          { title: 'Leaves', icon: { ios: 'calendar.badge.clock', android: 'event_available', web: 'event_available' } as const, route: '/(driver)/(tabs)/leaves' },
+          { title: 'Support', icon: { ios: 'lifepreserver', android: 'support_agent', web: 'support_agent' } as const, route: '/(driver)/(tabs)/support' },
+          { title: 'More', icon: { ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' } as const, route: '/(driver)/(tabs)/others' },
         ].map((action) => (
           <Pressable
             key={action.title}

@@ -1,6 +1,6 @@
 ﻿import React from 'react';
 import { useCallback, useRef, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
@@ -9,7 +9,7 @@ import { spacing } from '@/theme/spacing';
 type AppScreenProps = React.PropsWithChildren<{ contentStyle?: ViewStyle; scrollContentStyle?: ViewStyle; backgroundColor?: string; safeAreaColor?: string; edges?: Edge[]; fixedHeader?: ReactNode }>;
 
 export function AppScreen({ children, contentStyle, scrollContentStyle, backgroundColor, safeAreaColor, edges = ['top', 'left', 'right', 'bottom'], fixedHeader }: AppScreenProps) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   useFocusEffect(useCallback(() => {
     const frame = requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: false }));
     return () => cancelAnimationFrame(frame);
