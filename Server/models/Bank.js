@@ -11,6 +11,8 @@ const bankSchema = new Schema(
     bank_name: { type: String, required: true, trim: true },
     branch_name: { type: String, default: null, trim: true },
     upi_id: { type: String, default: null, trim: true },
+    razorpay_contact_id: { type: String, default: null, trim: true },
+    razorpay_fund_account_id: { type: String, default: null, trim: true },
   },
   {
     timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },

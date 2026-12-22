@@ -39,6 +39,8 @@ export function formatBankDetails(bank) {
     bank_name: bank.bank_name ?? null,
     branch_name: bank.branch_name ?? null,
     upi_id: bank.upi_id ?? null,
+    razorpay_contact_id: bank.razorpay_contact_id ?? null,
+    razorpay_fund_account_id: bank.razorpay_fund_account_id ?? null,
     created_at: bank.created_at ?? null,
     updated_at: bank.updated_at ?? null,
   };

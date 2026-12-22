@@ -13,6 +13,7 @@
     "dev": "node --watch server.js",
     "db:setup": "node scripts/setupDb.js",
     "migrate:vehicle-registry": "node scripts/migrateVehicleRegistry.js",
+    "migrate:salary-payouts-to-transactions": "node scripts/migrateSalaryPayoutsToTransactions.js",
     "migrate": "node scripts/setupDb.js",
     "smtp:check": "node scripts/checkSmtpConnectivity.js"
   },

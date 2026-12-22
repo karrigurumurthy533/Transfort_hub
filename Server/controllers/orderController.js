@@ -501,6 +501,8 @@ export const listAllOrders = asyncHandler(async (req, res) => {
       { 'orders.unit_id': { $regex: escapedSearch, $options: 'i' } },
     ];
   }
+  const summaryMatch = { ...orderMatch };
+  delete summaryMatch['orders.order_status'];
 
   const [result] = await Order.aggregate([
     { $match: { status: 'APPROVED' } },
@@ -574,6 +576,13 @@ export const listAllOrders = asyncHandler(async (req, res) => {
   ]);
   const total = result?.metadata?.[0]?.total ?? 0;
   const orders = result?.orders ?? [];
+  const statusCounts = await Order.aggregate([
+    { $match: { status: 'APPROVED' } },
+    { $unwind: '$orders' },
+    { $match: summaryMatch },
+    { $group: { _id: { order_status: '$orders.order_status', tracking_status: '$orders.tracking_status' }, count: { $sum: 1 } } },
+  ]);
+  const countsByStatus = Object.fromEntries(statusCounts.map(({ _id, count }) => [`${String(_id?.order_status || '').toUpperCase()}:${String(_id?.tracking_status || '').toUpperCase()}`, count]));
   const assignedDriverIds = [...new Set(orders.map((order) => String(order.assigned_driver_id ?? '')).filter((id) => mongoose.Types.ObjectId.isValid(id)))];
   const assignedDrivers = assignedDriverIds.length
     ? await Driver.find({ _id: { $in: assignedDriverIds } })
@@ -597,7 +606,18 @@ export const listAllOrders = asyncHandler(async (req, res) => {
       driver_phone: driver?.mobile_number ?? order.driver_phone ?? null,
     };
   });
-  res.json({ ...(hasPagination ? { page, limit, total } : {}), count: ordersWithDriver.length, orders: ordersWithDriver });
+  res.json({
+    ...(hasPagination ? { page, limit, total } : {}),
+    count: ordersWithDriver.length,
+    summary: {
+      total: statusCounts.reduce((sum, item) => sum + item.count, 0),
+      active: statusCounts.filter(({ _id }) => !['PENDING', 'DRAFT'].includes(String(_id?.order_status || '').toUpperCase()) && !['COMPLETED', 'CANCELLED'].includes(String(_id?.tracking_status || '').toUpperCase())).reduce((sum, item) => sum + item.count, 0),
+      completed: statusCounts.filter(({ _id }) => String(_id?.tracking_status || '').toUpperCase() === 'COMPLETED' || String(_id?.order_status || '').toUpperCase() === 'DELIVERED').reduce((sum, item) => sum + item.count, 0),
+      pending: statusCounts.filter(({ _id }) => ['PENDING', 'DRAFT'].includes(String(_id?.order_status || '').toUpperCase())).reduce((sum, item) => sum + item.count, 0),
+      by_status: countsByStatus,
+    },
+    orders: ordersWithDriver,
+  });
 });
 
 export const getOrderImport = asyncHandler(async (req, res) => {

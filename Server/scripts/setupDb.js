@@ -16,6 +16,7 @@ import {
   Session,
   Upload,
   Vehicle,
+  Transaction,
 } from '../models/index.js';
 
 async function setupDatabase() {
@@ -44,6 +45,7 @@ async function setupDatabase() {
     Leave,
     ErrorLog,
     AuditLog,
+    Transaction,
   ];
   for (const model of models) {
     await model.syncIndexes();

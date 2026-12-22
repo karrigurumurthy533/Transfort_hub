@@ -26,6 +26,7 @@ app.use(
     },
   }),
 );
+app.use('/api/v1/payouts/webhook', express.raw({ type: 'application/json', limit: '1mb' }));
 app.use(express.json({ limit: '4mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use((req, res, next) => {

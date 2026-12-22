@@ -21,10 +21,28 @@ export const registerVehicle = asyncHandler(async (req, res) => {
     const vehicleModel = String(req.body?.vehicle_model ?? '').trim();
     if (vehicleModel.length > 120) throw new ApiError(400, 'vehicle_model must be at most 120 characters');
     if (await Vehicle.exists({ vehicle_number: vehicleNumber })) throw new ApiError(409, 'vehicle_number is already registered');
+    const driverId = String(req.body?.driver_id ?? '').trim();
+    let driver = null;
+    if (driverId) {
+      if (!mongoose.Types.ObjectId.isValid(driverId)) throw new ApiError(400, 'driver_id must be a valid driver id');
+      driver = await Driver.findOne({ _id: driverId, status: 'active' });
+      if (!driver) throw new ApiError(404, 'Active driver not found');
+      if (driver.kyc_status !== 'APPROVED') throw new ApiError(409, 'Driver KYC must be approved before assignment');
+      if (await Vehicle.exists({ driver_id: driver._id })) throw new ApiError(409, 'Driver already has an assigned vehicle');
+      const verifiedDocuments = await Upload.find({
+        user_id: driver._id,
+        verification_status: 'APPROVED',
+        document_type: { $in: ['driving_license', 'aadhaar', 'pan'] },
+      }).distinct('document_type');
+      if (!verifiedDocuments.includes('driving_license') || !verifiedDocuments.some((type) => ['aadhaar', 'pan'].includes(type))) {
+        throw new ApiError(409, 'Driver must have an approved Driving License and ID proof before vehicle assignment');
+      }
+    }
     await validateUploadedFileSignature(file);
     const asset = await uploadBufferToCloudinary(file.buffer, file.mimetype, 'transforthub/vehicles/rc');
     uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
     const vehicle = await Vehicle.create({
+      driver_id: driver?._id ?? null,
       vehicle_number: vehicleNumber,
       vehicle_type: vehicleType || null,
       vehicle_model: vehicleModel || null,
@@ -34,18 +52,22 @@ export const registerVehicle = asyncHandler(async (req, res) => {
       rc_mime_type: file.mimetype,
       status: 'ACTIVE',
     });
+    if (driver) {
+      driver.registration_step = 'VEHICLE_REGISTERED';
+      await driver.save();
+    }
     void recordAuditLog({
       actorUserId: req.authUser.id,
       actorModel: 'Admin',
       action: 'ADMIN_VEHICLE_REGISTERED',
       entityType: 'Vehicle',
       entityId: vehicle._id,
-      metadata: { vehicle_number: vehicle.vehicle_number, vehicle_model: vehicle.vehicle_model },
+      metadata: { vehicle_number: vehicle.vehicle_number, vehicle_model: vehicle.vehicle_model, driver_id: driver ? String(driver._id) : null },
     }).catch((error) => console.error('Vehicle audit log failed:', error));
     res.status(201).json({
       message: 'Vehicle registered and ready for assignment',
       vehicle: {
-        id: String(vehicle._id), driver_id: null, driver_name: null,
+        id: String(vehicle._id), driver_id: driver ? String(driver._id) : null, driver_name: driver?.full_name ?? null,
         vehicle_number: vehicle.vehicle_number, vehicle_type: vehicle.vehicle_type, vehicle_model: vehicle.vehicle_model,
         rc_document_url: vehicle.rc_document_url, rc_file_name: vehicle.rc_file_name,
         status: vehicle.status, created_at: vehicle.created_at,
@@ -61,7 +83,13 @@ export const registerVehicle = asyncHandler(async (req, res) => {
 
 export const listVehicles = asyncHandler(async (_req, res) => {
   const vehicles = await Vehicle.find().populate('driver_id', 'full_name user_code kyc_status').sort({ created_at: -1 }).lean();
-  res.json({ vehicles: vehicles.map((vehicle) => ({
+  const summary = {
+    total: vehicles.length,
+    assigned: vehicles.filter((vehicle) => Boolean(vehicle.driver_id)).length,
+    available: vehicles.filter((vehicle) => !vehicle.driver_id && vehicle.status === 'ACTIVE').length,
+    maintenance: vehicles.filter((vehicle) => ['NEEDS_INSPECTION', 'OUT_OF_SERVICE'].includes(vehicle.status)).length,
+  };
+  res.json({ summary, vehicles: vehicles.map((vehicle) => ({
     id: String(vehicle._id), vehicle_number: vehicle.vehicle_number,
     vehicle_model: vehicle.vehicle_model ?? null, vehicle_type: vehicle.vehicle_type ?? null,
     rc_document_url: vehicle.rc_document_url, rc_file_name: vehicle.rc_file_name,

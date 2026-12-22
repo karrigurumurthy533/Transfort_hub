@@ -7,6 +7,8 @@ import orderRoutes from './routes/orderRoutes.js';
 import trackingRoutes from './routes/trackingRoutes.js';
 import attendanceRoutes from './routes/attendanceRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
+import payoutRoutes from './routes/payoutRoutes.js';
+import dashboardRoutes from './routes/dashboardRoutes.js';
 
 const router = Router();
 
@@ -18,5 +20,7 @@ router.use('/orders', orderRoutes);
 router.use('/tracking', trackingRoutes);
 router.use('/attendance', attendanceRoutes);
 router.use('/reports', reportRoutes);
+router.use('/payouts', payoutRoutes);
+router.use('/dashboard', dashboardRoutes);
 
 export default router;
