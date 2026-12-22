@@ -1,9 +1,9 @@
 import { useState, type ComponentProps } from 'react';
 import { Alert, Modal, Pressable, Switch, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { router } from 'expo-router';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
+import { DriverHeader } from '@/shared/components/driver-header';
 import { SurfaceCard } from '@/shared/components/surface-card';
 import { useRegistrationDraft } from '@/features/registration/registration-context';
 import { colors } from '@/theme/colors';
@@ -57,21 +57,8 @@ export default function DriverSettingsScreen() {
   );
 
   return (
-    <AppScreen backgroundColor={'#101F42'} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F6F7FB' }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0, backgroundColor: '#F6F7FB' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: '#101F42' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-          <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={colors.white} size={20} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <AppText variant="title" style={{ color: colors.white }}>Settings</AppText>
-          <AppText variant="caption" style={{ color: 'rgba(255,255,255,0.82)' }}>Manage your account preferences</AppText>
-        </View>
-        <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-          <SymbolView name={{ ios: 'gearshape.fill', android: 'settings', web: 'settings' }} tintColor={colors.white} size={23} />
-        </View>
-      </View>
-
-      <View style={{ flexGrow: 1, marginTop: -18, paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.xl, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#F6F7FB', gap: spacing.md }}>
+    <AppScreen backgroundColor={colors.white} safeAreaColor={colors.white} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F6F7FB' }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }} fixedHeader={<DriverHeader title="Settings" />}>
+      <View style={{ flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: '#F6F7FB', gap: spacing.md }}>
         <SurfaceCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundColor: colors.white, borderColor: '#DDE2E9' }}>
           <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#FFF3DF' }}>
             <SymbolView name={{ ios: 'slider.horizontal.3', android: 'tune', web: 'tune' }} tintColor={'#F2A51A'} size={23} />

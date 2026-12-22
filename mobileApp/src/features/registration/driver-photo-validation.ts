@@ -156,3 +156,21 @@ export async function validateDriverPhotoOnDevice(uri: string, model: TfliteMode
 
   return validateFaceAttributes(uri, face, detection.image.width, detection.image.height, model);
 }
+
+export async function validateHumanPresenceOnDevice(uri: string): Promise<string | null> {
+  let faceVision: typeof import('@rbayuokt/expo-face-vision');
+  try {
+    faceVision = await import('@rbayuokt/expo-face-vision');
+  } catch {
+    return 'Human photo validation needs the Srirangam Logistics development app. Install that app and try again.';
+  }
+
+  const detection = await faceVision.detectFaces(uri, { performanceMode: 'accurate' });
+  if (detection.faces.length === 0) return 'No person detected. Take a clear photo that includes your face.';
+  if (detection.faces.length > 1) return 'More than one person detected. Take a photo with only you in it.';
+  const face = detection.faces[0];
+  if (face.bounds.width / detection.image.width < 0.15 || face.bounds.height / detection.image.height < 0.15) {
+    return 'Move closer so your face is clearly visible in the photo.';
+  }
+  return null;
+}

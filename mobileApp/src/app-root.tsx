@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   logo: { width: 38, height: 38 },
   brandCopy: { gap: 3 },
   brandName: { color: '#111827', fontSize: 18, fontWeight: '700', letterSpacing: 0.2 },
-  brandSubtitle: { color: '#B7192B', fontSize: 9, fontWeight: '700', letterSpacing: 2.1 },
+  brandSubtitle: { color: '#343947', fontSize: 9, fontWeight: '700', letterSpacing: 2.1 },
   riderWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingTop: 25 },
   footer: { position: 'absolute', bottom: 48, alignItems: 'center', gap: 14 },
   footerRule: { width: 38, height: 2, borderRadius: 1, backgroundColor: '#B7192B' },

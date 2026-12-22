@@ -19,6 +19,8 @@
       }
     },
     "production": {
+      "environment": "production",
+      "env": {"EXPO_PUBLIC_APP_ENV":"production","EXPO_PUBLIC_API_URL":"https://transfort-server.onrender.com"},
       "autoIncrement": true
     }
   }

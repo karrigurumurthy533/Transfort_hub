@@ -12,4 +12,5 @@ export const API_ENDPOINTS = {
   driverUpdateProfile: "/api/v1/driver/updateDriverProfile",
   driverApplyForLeave: "/api/v1/driver/applyForLeave",
   driverListLeaves: "/api/v1/driver/listLeaves",
+  driverCreateRequest: "/api/v1/driver/createDriverRequest",
 } as const;
