@@ -9,6 +9,9 @@ export default function App() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const { accessToken, user } = useSelector((state: RootState) => state.auth);
   if (path === "/login") return <Login />;
-  if (path === "/dashboard") return accessToken && user ? <DashboardLayout role={user.role}><Dashboard /></DashboardLayout> : <Login />;
+  if (path === "/dashboard") {
+    const page = new URLSearchParams(window.location.search).get("page") || "Dashboard";
+    return accessToken && user ? <DashboardLayout role={user.role} initialPage={page}><Dashboard /></DashboardLayout> : <Login />;
+  }
   return <Home />;
 }
