@@ -7,7 +7,7 @@ import env from '../config/env.js';
 import { Upload } from '../models/index.js';
 import ApiError from './ApiError.js';
 
-const acceptedMimeTypes = new Set(['image/jpeg', 'image/png', 'application/pdf', 'audio/mp4']);
+const acceptedMimeTypes = new Set(['image/jpeg', 'image/png', 'application/pdf']);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -43,9 +43,6 @@ export function hasValidFileSignature(buffer, mimeType) {
   }
   if (mimeType === 'application/pdf') {
     return header.subarray(0, 5).toString('ascii') === '%PDF-';
-  }
-  if (mimeType === 'audio/mp4') {
-    return header.length >= 8 && header.subarray(4, 8).toString('ascii') === 'ftyp';
   }
   return false;
 }
@@ -196,7 +193,7 @@ function configureCloudinary() {
 
 export async function uploadBufferToCloudinary(buffer, mimeType, folder, publicId) {
   configureCloudinary();
-  const resourceType = mimeType === 'application/pdf' ? 'raw' : mimeType.startsWith('audio/') ? 'video' : 'image';
+  const resourceType = mimeType === 'application/pdf' ? 'raw' : 'image';
 
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(

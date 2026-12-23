@@ -1,43 +1,35 @@
-﻿import { ArrowRight, Building2, CheckCircle2, CircleUserRound, PackageCheck, Truck, Zap } from "lucide-react";
+import { Building2, CheckCircle2, CircleUserRound, PackageCheck, Truck, UserPlus, Zap } from "lucide-react";
 
-const drivers = [
-  ["Ramesh Kumar", "142", "₹25,000"],
-  ["Suresh Babu", "128", "₹22,000"],
-  ["Mahesh Naidu", "121", "₹20,000"],
-  ["Raj Kumar", "118", "₹18,000"],
-  ["Venkatesh", "110", "₹16,000"],
-];
-const units = [["Chennai Unit", "420", 96.5], ["Coimbatore Unit", "380", 94], ["Madurai Unit", "320", 92.8], ["Trichy Unit", "290", 91.2]];
-const activities = [
-  { icon: CheckCircle2, tone: "text-emerald-600 bg-emerald-50", text: "Order #ORD-1248 delivered successfully", time: "2 min ago" },
-  { icon: Truck, tone: "text-orange-600 bg-orange-50", text: "Order #ORD-1247 assigned to Driver Ramesh", time: "5 min ago" },
-  { icon: CircleUserRound, tone: "text-blue-600 bg-blue-50", text: "New Driver registered: Suresh Babu", time: "12 min ago" },
-  { icon: Zap, tone: "text-violet-600 bg-violet-50", text: "Salary processed for 120 drivers", time: "1 hour ago" },
-  { icon: PackageCheck, tone: "text-indigo-600 bg-indigo-50", text: "New Order #ORD-1246 received", time: "1 hour ago" },
-];
+type TopDriver = { driver_id: string; driver_name: string; driver_code: string; deliveries: number };
+type UnitMetric = { unit_name: string; orders: number; success_rate: number };
+type Activity = { kind: string; text: string; date: string };
 
 function PanelHeader({ icon: Icon, title, tone = "text-blue-600" }: { icon: typeof Building2; title: string; tone?: string }) {
-  return <header className="flex items-center justify-between gap-2 border-b border-[#edf1fa] px-4 py-3 sm:px-5"><h2 className="flex items-center gap-2.5 text-[13px] font-extrabold text-[#102957]"><Icon size={18} className={tone} fill="currentColor" />{title}</h2><button type="button" className="flex items-center gap-1 whitespace-nowrap text-[11px] font-semibold text-[#102957]">View All <ArrowRight size={12} /></button></header>;
+  return <header className="flex items-center justify-between gap-2 border-b border-[#edf1fa] px-4 py-3 sm:px-5"><h2 className="flex items-center gap-2.5 text-[13px] font-extrabold text-[#102957]"><Icon size={18} className={tone} />{title}</h2><span className="text-[10px] text-[#7d8ba6]">Live data</span></header>;
 }
 
-export function DashboardBottomPanels() {
+function relativeTime(value: string) {
+  const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
+  if (!Number.isFinite(seconds)) return "";
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
+  return `${Math.floor(seconds / 86400)}d ago`;
+}
+
+export function DashboardBottomPanels({ topDrivers, unitPerformance, activities }: { topDrivers: TopDriver[]; unitPerformance: UnitMetric[]; activities: Activity[] }) {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-[1.2fr_1.15fr_1.3fr]">
       <section className="dash-panel min-w-0 overflow-hidden"><PanelHeader icon={Truck} title="Top Performing Drivers" tone="text-orange-500" />
-        <table className="w-full table-fixed text-left text-[11px]"><thead className="bg-[#f6f8fd] text-[#283b61]"><tr><th className="w-[48%] px-3 py-2.5">Driver Name</th><th className="w-[22%] px-2 py-2.5 text-right">Deliveries</th><th className="w-[30%] px-3 py-2.5 text-right">Incentive</th></tr></thead><tbody>{drivers.map(([name, count, pay]) => <tr key={name} className="border-t border-[#eef1f7]"><td className="px-3 py-2"><span className="inline-flex max-w-full items-center gap-2 font-semibold text-[#16294d]"><i className="grid size-6 shrink-0 place-items-center rounded-full bg-[#e6edf9] text-[8px] not-italic text-[#38537d]"><CircleUserRound size={15}/></i><span className="truncate">{name}</span></span></td><td className="px-2 py-2 text-right font-semibold text-[#26395f]">{count}</td><td className="px-3 py-2 text-right font-bold text-emerald-700">{pay}</td></tr>)}</tbody></table>      </section>
+        <table className="w-full table-fixed text-left text-[11px]"><thead className="bg-[#f6f8fd] text-[#283b61]"><tr><th className="w-[65%] px-3 py-2.5">Driver</th><th className="w-[35%] px-3 py-2.5 text-right">Delivered orders</th></tr></thead><tbody>{topDrivers.map((driver) => <tr key={driver.driver_id} className="border-t border-[#eef1f7]"><td className="px-3 py-2"><span className="inline-flex max-w-full items-center gap-2 font-semibold text-[#16294d]"><i className="grid size-6 shrink-0 place-items-center rounded-full bg-[#e6edf9] text-[8px] not-italic text-[#38537d]"><CircleUserRound size={15}/></i><span className="truncate">{driver.driver_name}<small className="ml-1 text-[#71819d]">{driver.driver_code}</small></span></span></td><td className="px-3 py-2 text-right font-semibold text-[#26395f]">{driver.deliveries}</td></tr>)}{topDrivers.length === 0 && <tr><td colSpan={2} className="px-3 py-6 text-center text-[#71819d]">No completed orders yet.</td></tr>}</tbody></table>
+      </section>
       <section className="dash-panel min-w-0 overflow-hidden"><PanelHeader icon={Building2} title="Unit Performance" />
-        <div className="grid grid-cols-[1.3fr_.55fr_1fr_.6fr] bg-[#f6f8fd] px-3 py-2.5 text-[9px] font-semibold text-[#283b61]"><span>Unit Name</span><span className="text-right">Orders</span><span></span><span className="text-right">Success</span></div>
-        <div className="px-3">{units.map(([name, orders, rate]) => <div key={name} className="grid grid-cols-[1.3fr_.55fr_1fr_.6fr] items-center gap-2 border-t border-[#eef1f7] py-3 text-[9px]"><b className="truncate text-[11px] text-[#16294d]">{name}</b><span className="text-right font-semibold text-[#26395f]">{orders}</span><span className="h-2 overflow-hidden rounded-full bg-[#e7ebf3]"><i className="block h-full rounded-full bg-emerald-500" style={{ width: `${rate}%` }}/></span><b className="text-right text-emerald-700">{rate}%</b></div>)}</div>
+        <div className="grid grid-cols-[1.3fr_.55fr_1fr_.6fr] bg-[#f6f8fd] px-3 py-2.5 text-[9px] font-semibold text-[#283b61]"><span>Unit</span><span className="text-right">Orders</span><span></span><span className="text-right">Delivered</span></div>
+        <div className="px-3">{unitPerformance.map((unit) => <div key={unit.unit_name} className="grid grid-cols-[1.3fr_.55fr_1fr_.6fr] items-center gap-2 border-t border-[#eef1f7] py-3 text-[9px]"><b className="truncate text-[11px] text-[#16294d]">{unit.unit_name}</b><span className="text-right font-semibold text-[#26395f]">{unit.orders}</span><span className="h-2 overflow-hidden rounded-full bg-[#e7ebf3]"><i className="block h-full rounded-full bg-emerald-500" style={{ width: `${unit.success_rate}%` }}/></span><b className="text-right text-emerald-700">{unit.success_rate}%</b></div>)}{unitPerformance.length === 0 && <p className="py-6 text-center text-[11px] text-[#71819d]">No unit order data yet.</p>}</div>
       </section>
       <section className="dash-panel min-w-0 overflow-hidden"><PanelHeader icon={Zap} title="Recent Activities" tone="text-amber-500" />
-        <div className="px-4">{activities.map(({ icon: Icon, tone, text, time }) => <div key={text} className="flex items-center gap-2.5 border-b border-[#eef1f7] py-3 last:border-0"><span className={`grid size-7 shrink-0 place-items-center rounded-full ${tone}`}><Icon size={15}/></span><p className="min-w-0 flex-1 truncate text-[11px] font-medium text-[#16294d]">{text}</p><time className="shrink-0 text-[9px] text-[#75839b]">{time}</time></div>)}</div>
+        <div className="px-4">{activities.map((activity, index) => { const Icon = activity.kind === "payment" ? CheckCircle2 : activity.kind === "driver" ? UserPlus : PackageCheck; const tone = activity.kind === "payment" ? "text-emerald-600 bg-emerald-50" : activity.kind === "driver" ? "text-blue-600 bg-blue-50" : "text-indigo-600 bg-indigo-50"; return <div key={`${activity.kind}-${activity.date}-${index}`} className="flex items-center gap-2.5 border-b border-[#eef1f7] py-3 last:border-0"><span className={`grid size-7 shrink-0 place-items-center rounded-full ${tone}`}><Icon size={15}/></span><p className="min-w-0 flex-1 truncate text-[11px] font-medium text-[#16294d]">{activity.text}</p><time className="shrink-0 text-[9px] text-[#75839b]">{relativeTime(activity.date)}</time></div>; })}{activities.length === 0 && <p className="py-6 text-center text-[11px] text-[#71819d]">No recent activity.</p>}</div>
       </section>
     </div>
   );
 }
-
-
-
-
-
-

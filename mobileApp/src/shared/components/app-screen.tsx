@@ -1,15 +1,12 @@
-import { Children, useCallback, useRef, type PropsWithChildren, type ReactNode } from 'react';
+import React from 'react';
+import { useCallback, useRef, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
-type AppScreenProps = PropsWithChildren<{ contentStyle?: ViewStyle; scrollContentStyle?: ViewStyle; backgroundColor?: string; safeAreaColor?: string; edges?: Edge[]; fixedHeader?: ReactNode }>;
-
-export function ScreenEntry({ children, style }: React.PropsWithChildren<{ index: number; style?: ViewStyle }>) {
-  return <View style={[{ width: '100%' }, style]}>{children}</View>;
-}
+type AppScreenProps = React.PropsWithChildren<{ contentStyle?: ViewStyle; scrollContentStyle?: ViewStyle; backgroundColor?: string; safeAreaColor?: string; edges?: Edge[]; fixedHeader?: ReactNode }>;
 
 export function AppScreen({ children, contentStyle, scrollContentStyle, backgroundColor, safeAreaColor, edges = ['top', 'left', 'right', 'bottom'], fixedHeader }: AppScreenProps) {
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -22,9 +19,7 @@ export function AppScreen({ children, contentStyle, scrollContentStyle, backgrou
     <SafeAreaView style={[styles.safeArea, (safeAreaColor || backgroundColor) ? { backgroundColor: safeAreaColor || backgroundColor } : null]} edges={edges}>
       {fixedHeader}
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.scrollContent, scrollContentStyle]}>
-        <View style={[styles.content, contentStyle]}>
-          {Children.toArray(children).map((child, index) => <ScreenEntry key={index} index={index}>{child}</ScreenEntry>)}
-        </View>
+        <View style={[styles.content, contentStyle]}>{children}</View>
       </ScrollView>
     </SafeAreaView>
   );

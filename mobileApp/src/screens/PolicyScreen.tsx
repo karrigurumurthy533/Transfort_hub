@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
-import { LegalPage, LegalSection } from '@/features/legal-agreements/legal-page';
+import { View } from 'react-native';
+import { RegistrationPage } from '@/features/registration/registration-page';
 import { AppText } from '@/shared/components/app-text';
 import { PrimaryButton } from '@/shared/components/primary-button';
 import { useRegistrationDraft } from '@/features/registration/registration-context';
 import { colors } from '@/theme/colors';
+import { spacing } from '@/theme/spacing';
 
 const topics = [
   {
@@ -43,10 +45,18 @@ export default function PolicyScreen() {
     router.push('/(auth)/personal-details');
   };
 
-  return <LegalPage title="Privacy Policy" subtitle="This policy explains how Srirangam Logistics handles information when you apply for or use the driver service." eyebrow="YOUR INFORMATION" footer={<PrimaryButton title="Agree" onPress={agree} style={{ backgroundColor: colors.navy }} />}>
-    {topics.map(({ title, body }) => <LegalSection key={title} title={title}><AppText muted>{body}</AppText></LegalSection>)}
-    <LegalSection title="Contact and updates">
-      <AppText variant="caption" muted>For questions or privacy requests, contact Srirangam Logistics through the support channel provided in the app or your onboarding materials. We may update this policy when our services or legal requirements change. The latest version will be made available in the app.</AppText>
-    </LegalSection>
-  </LegalPage>;
+  return <RegistrationPage step={2} title="Privacy Policy" footer={<PrimaryButton brand title="Agree" onPress={agree} />}>
+    <View style={{ gap: spacing.md, paddingVertical: spacing.sm }}>
+      <AppText variant="eyebrow" style={{ color: colors.brandRed }}>YOUR INFORMATION</AppText>
+      <AppText muted>This policy explains how Srirangam Logistics handles information when you apply for or use the driver service.</AppText>
+      {topics.map(({ title, body }) => <View key={title} style={{ gap: spacing.xs }}>
+        <AppText variant="subtitle" style={{ color: '#111827' }}>{title}</AppText>
+        <AppText muted>{body}</AppText>
+      </View>)}
+      <View style={{ gap: spacing.xs, padding: spacing.md, borderRadius: 14, backgroundColor: colors.brandRedPale }}>
+        <AppText variant="subtitle" style={{ color: '#111827' }}>Contact and updates</AppText>
+        <AppText variant="caption" muted>For questions or privacy requests, contact Srirangam Logistics through the support channel provided in the app or your onboarding materials. We may update this policy when our services or legal requirements change. The latest version will be made available in the app.</AppText>
+      </View>
+    </View>
+  </RegistrationPage>;
 }

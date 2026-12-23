@@ -10,6 +10,7 @@ import { recordAuditLog } from '../utils/auditLogger.js';
 import {
   attendanceView,
   currentIndiaDate,
+  buildDriverFilter,
   driverUserView,
   fetchBasicDriversList,
   fetchSingleDriverDetails,
@@ -371,21 +372,108 @@ export const getDriverProfile = asyncHandler(async (req, res) => {
   }
 
   if (req.authUser.role === 'unit_manager') {
-    const drivers = await fetchBasicDriversList({ ...req.query, assigned_unit_manager_id: req.authUser.id });
-    res.json({ drivers });
+    const query = { ...req.query, assigned_unit_manager_id: req.authUser.id };
+    const drivers = await fetchBasicDriversList(query);
+    res.json({ drivers, summary: await summarizeDriverRoster(query) });
     return;
   }
 
   if (req.authUser.role === 'project_manager') {
     const unitManagerIds = await Admin.find({ role: 'unit_manager', created_by: req.authUser.id }).distinct('_id');
-    const drivers = await fetchBasicDriversList({ ...req.query, assigned_unit_manager_ids: unitManagerIds.map(String) });
-    res.json({ drivers });
+    const query = { ...req.query, assigned_unit_manager_ids: unitManagerIds.map(String) };
+    const drivers = await fetchBasicDriversList(query);
+    res.json({ drivers, summary: await summarizeDriverRoster(query) });
     return;
   }
 
   const drivers = await fetchBasicDriversList(req.query);
-  res.json({ drivers });
+  res.json({ drivers, summary: await summarizeDriverRoster(req.query) });
 });
+
+export const listTeamAttendance = asyncHandler(async (req, res) => {
+  const { from, to } = req.query;
+  if ((from !== undefined && !isIsoDate(String(from))) || (to !== undefined && !isIsoDate(String(to)))) {
+    throw new ApiError(400, 'from and to must be valid dates in YYYY-MM-DD format');
+  }
+  if (from && to && from > to) throw new ApiError(400, 'from must be on or before to');
+
+  const driverFilter = {};
+  if (req.authUser.role === 'unit_manager') {
+    driverFilter.$or = [{ assigned_unit_manager_id: req.authUser.id }, { assigned_unit_id: req.authUser.id }];
+  } else if (req.authUser.role === 'project_manager') {
+    const unitManagerIds = await Admin.find({ role: 'unit_manager', created_by: req.authUser.id }).distinct('_id');
+    if (!unitManagerIds.length) return res.json({ attendance: [], total: 0, page: 1, limit: 50, summary: { present: 0, absent: 0, on_leave: 0, late_check_ins: 0 } });
+    driverFilter.$or = [{ assigned_unit_manager_id: { $in: unitManagerIds } }, { assigned_unit_id: { $in: unitManagerIds } }];
+  }
+
+  const driverIds = req.authUser.role === 'admin' ? await Driver.find({}).distinct('_id') : await Driver.find(driverFilter).distinct('_id');
+  const attendanceFilter = { driver_id: { $in: driverIds } };
+  if (from || to) attendanceFilter.attendance_date = { ...(from ? { $gte: String(from) } : {}), ...(to ? { $lte: String(to) } : {}) };
+  const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+  const parsedLimit = Number.parseInt(req.query.limit, 10);
+  const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 200) : 50;
+  const [records, total, activeDriverCount, leaveRows] = await Promise.all([
+    Attendance.find(attendanceFilter).populate({
+      path: 'driver_id', select: 'full_name user_code assigned_unit_manager_id assigned_unit_id',
+      populate: [{ path: 'assigned_unit_manager_id', select: 'full_name user_code' }, { path: 'assigned_unit_id', select: 'full_name user_code' }],
+    }).sort({ attendance_date: -1, check_in_at: -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Attendance.countDocuments(attendanceFilter),
+    Driver.countDocuments({ ...(req.authUser.role === 'admin' ? {} : driverFilter), status: 'active' }),
+    from && to && from === to ? Leave.find({
+      status: 'approved', start_date: { $lte: String(from) }, end_date: { $gte: String(from) },
+      $or: [{ applicant_model: 'Driver', applicant_id: { $in: driverIds } }, { driver_id: { $in: driverIds } }],
+    }).select('applicant_id driver_id').lean() : Promise.resolve([]),
+  ]);
+
+  const today = currentIndiaDate();
+  const isToday = from === today && to === today;
+  const checkedInToday = isToday ? await Attendance.find({ driver_id: { $in: driverIds }, attendance_date: today }).select('driver_id check_in_at').lean() : [];
+  const leaveIds = new Set(leaveRows.map((leave) => String(leave.applicant_id ?? leave.driver_id)));
+  const checkedInIds = new Set(checkedInToday.map((record) => String(record.driver_id)));
+  const onLeave = [...leaveIds].filter((id) => !checkedInIds.has(id)).length;
+  const lateThreshold = new Date(`${today}T09:00:00+05:30`).getTime();
+  const summary = isToday ? {
+    present: checkedInIds.size,
+    absent: Math.max(0, activeDriverCount - checkedInIds.size - onLeave),
+    on_leave: onLeave,
+    late_check_ins: checkedInToday.filter((record) => new Date(record.check_in_at).getTime() > lateThreshold).length,
+  } : null;
+
+  res.json({
+    attendance: records.map((record) => {
+      const driver = record.driver_id;
+      const manager = driver?.assigned_unit_manager_id || driver?.assigned_unit_id || null;
+      return {
+        id: String(record._id), attendance_date: record.attendance_date, check_in_at: record.check_in_at,
+        check_out_at: record.check_out_at ?? null, duration_seconds: record.duration_seconds ?? null,
+        driver: driver ? { id: String(driver._id), full_name: driver.full_name, user_code: driver.user_code, unit_manager_name: manager?.full_name ?? null, unit_manager_code: manager?.user_code ?? null } : null,
+      };
+    }),
+    total, page, limit, summary,
+  });
+});
+
+async function summarizeDriverRoster(query) {
+  const filter = buildDriverFilter(query);
+  const [total, active, inactive, matchingDrivers] = await Promise.all([
+    Driver.countDocuments(filter),
+    Driver.countDocuments({ ...filter, status: 'active' }),
+    Driver.countDocuments({ ...filter, status: 'inactive' }),
+    Driver.find(filter).select('_id').lean(),
+  ]);
+  const driverIds = matchingDrivers.map((driver) => driver._id);
+  const today = currentIndiaDate();
+  const onLeave = driverIds.length ? await Leave.countDocuments({
+    $or: [
+      { driver_id: { $in: driverIds } },
+      { applicant_id: { $in: driverIds }, applicant_model: 'Driver' },
+    ],
+    status: 'approved',
+    start_date: { $lte: today },
+    end_date: { $gte: today },
+  }) : 0;
+  return { total, active, inactive, on_leave: onLeave };
+}
 
 export const assignDriverToUnitManager = asyncHandler(async (req, res) => {
   const { driverId } = req.params;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -16,8 +16,8 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 function BrandedSplash({ onRiderLoaded, onLogoLoaded, active }: { onRiderLoaded: () => void; onLogoLoaded: () => void; active: boolean }) {
   const { width, height } = useWindowDimensions();
-  const fadeIn = useRef(new Animated.Value(0)).current;
-  const scaleIn = useRef(new Animated.Value(0.94)).current;
+  const [fadeIn] = useState(() => new Animated.Value(0));
+  const [scaleIn] = useState(() => new Animated.Value(0.94));
   useEffect(() => {
     if (!active) return;
     Animated.parallel([
@@ -42,7 +42,7 @@ export function AppRoot() {
   const [logoLoaded, setLogoLoaded] = useState(false);
   const [splashVisible, setSplashVisible] = useState(true);
   const [splashAnimationStarted, setSplashAnimationStarted] = useState(false);
-  const splashOpacity = useRef(new Animated.Value(1)).current;
+  const [splashOpacity] = useState(() => new Animated.Value(1));
   const assetsReady = riderLoaded && logoLoaded;
   useEffect(() => {
     if (!assetsReady || !isReady || !splashVisible) return;
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   logo: { width: 38, height: 38 },
   brandCopy: { gap: 3 },
   brandName: { color: '#111827', fontSize: 18, fontWeight: '700', letterSpacing: 0.2 },
-  brandSubtitle: { color: '#343947', fontSize: 9, fontWeight: '700', letterSpacing: 2.1 },
+  brandSubtitle: { color: '#B7192B', fontSize: 9, fontWeight: '700', letterSpacing: 2.1 },
   riderWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingTop: 25 },
   footer: { position: 'absolute', bottom: 48, alignItems: 'center', gap: 14 },
   footerRule: { width: 38, height: 2, borderRadius: 1, backgroundColor: '#B7192B' },

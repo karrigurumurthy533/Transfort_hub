@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, BadgeCheck, Box, CalendarDays, MapPin, Package, Phone, Truck, UserRound } from "lucide-react";
 import { useSelector } from "react-redux";
 import type { RootState } from "../store/store";
-import { API_BASE_URL } from "../config/api";
 
 type AnyRecord = Record<string, any>;
 
@@ -14,7 +13,8 @@ export function OrderDetailsPage({ orderId, onBack, onDriverClick }: { orderId: 
   useEffect(() => {
     if (!accessToken) return;
     let active = true;
-    fetch(`${API_BASE_URL}/orders/getOrder/${encodeURIComponent(orderId)}`, { headers: { Authorization: `Bearer ${accessToken}` } })
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
+    fetch(`${apiBase}/orders/getOrder/${encodeURIComponent(orderId)}`, { headers: { Authorization: `Bearer ${accessToken}` } })
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body?.message || body?.error?.message || "Could not load this order.");

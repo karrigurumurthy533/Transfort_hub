@@ -1,5 +1,4 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { API_BASE_URL } from "../config/api";
+﻿import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 
 export interface AuthUser {
   id: string;
@@ -41,8 +40,9 @@ export const signIn = createAsyncThunk<
   Credentials,
   { rejectValue: string }
 >("auth/signIn", async (credentials, { rejectWithValue }) => {
+  const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
   try {
-    const response = await fetch(`${API_BASE_URL}/user/signin`, {
+    const response = await fetch(`${apiBase}/user/signin`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(credentials),

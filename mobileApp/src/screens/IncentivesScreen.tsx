@@ -1,4 +1,4 @@
-﻿import { Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';

@@ -71,6 +71,7 @@ export default function OtpScreen() {
       <View style={styles.brandHeader}>
         <Image source={require('../../assets/images/AppIcon.png')} accessibilityLabel="Srirangam app icon" resizeMode="contain" style={styles.appIcon} />
         <View style={styles.brandCopy}><AppText style={styles.brand}>Srirangam</AppText><AppText style={styles.brandTag}>Travels | Logistics | Transport</AppText></View>
+        <View style={styles.toolsPill}><SymbolView name={{ ios: 'gearshape', android: 'settings', web: 'settings' }} tintColor="#777777" size={19} /><AppText style={styles.toolsLabel}>Tools</AppText></View>
       </View>
 
       <View style={styles.content}>
@@ -106,15 +107,14 @@ export default function OtpScreen() {
           </Pressable>
         </View>
 
+        {error ? <AppText style={styles.errorText}>{error}</AppText> : null}
+
         <View style={styles.actions}>
           <PrimaryButton title={busy ? 'Please wait...' : 'Verify & Continue'} disabled={code.length !== 6 || busy} onPress={() => void verify()} style={styles.verifyButton} labelStyle={styles.verifyLabel} />
-        </View>
-        <Pressable accessibilityRole="button" onPress={() => router.replace('/(auth)/login')} style={styles.backToLogin}>
-          <SymbolView name={{ ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={NAVY} size={21} />
-          <AppText style={styles.backLabel}>Back to Login</AppText>
-        </Pressable>
-        <View style={styles.errorSlot}>
-          {error ? <AppText style={styles.errorText}>{error}</AppText> : null}
+          <Pressable accessibilityRole="button" onPress={() => router.replace('/(auth)/login')} style={styles.backToLogin}>
+            <SymbolView name={{ ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={NAVY} size={21} />
+            <AppText style={styles.backLabel}>Back to Login</AppText>
+          </Pressable>
         </View>
       </View>
 
@@ -131,6 +131,8 @@ const styles = StyleSheet.create({
   brandCopy: { flex: 1 },
   brand: { color: NAVY, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5 },
   brandTag: { color: '#343947', fontSize: 11, lineHeight: 16, fontWeight: '500' },
+  toolsPill: { minHeight: 40, minWidth: 86, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 12, borderRadius: 24, borderWidth: 1, borderColor: '#E7E7EA', backgroundColor: colors.white, elevation: 1 },
+  toolsLabel: { color: '#686868', fontSize: 13, fontWeight: '600' },
   content: { flex: 1, paddingTop: 0, marginTop: 43 },
   heading: { alignItems: 'flex-start', gap: 7 },
   otpTitle: { color: NAVY, fontSize: 31, lineHeight: 39, fontWeight: '600', letterSpacing: -0.6 },
@@ -149,12 +151,11 @@ const styles = StyleSheet.create({
   resendTimer: { color: '#D8AA22', fontSize: 14, fontWeight: '700' },
   resendAction: { color: '#D9A91E', fontSize: 15, fontWeight: '700' },
   resendDisabled: { color: '#A7A9AF' },
-  errorSlot: { minHeight: 42, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
-  errorText: { color: colors.danger, fontSize: 13, lineHeight: 18, fontWeight: '600', textAlign: 'center' },
-  actions: { marginTop: 20, alignItems: 'stretch' },
+  errorText: { color: colors.danger, fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 12 },
+  actions: { marginTop: 'auto', marginBottom: 180, paddingTop: 28, alignItems: 'stretch' },
   verifyButton: { minHeight: 58, borderRadius: 32, backgroundColor: NAVY, elevation: 3 },
   verifyLabel: { fontSize: 17, fontWeight: '700' },
-  backToLogin: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: spacing.sm, borderRadius: 30, backgroundColor: '#F3A638' },
+  backToLogin: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 22 },
   backLabel: { color: NAVY, fontSize: 16, fontWeight: '700' },
   dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9, paddingTop: 15 },
   activeDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: NAVY },

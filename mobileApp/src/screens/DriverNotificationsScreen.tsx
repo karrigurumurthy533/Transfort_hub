@@ -5,7 +5,6 @@ import { SymbolView } from 'expo-symbols';
 import { AppText } from '@/shared/components/app-text';
 import { DriverHeader } from '@/shared/components/driver-header';
 import { colors } from '@/theme/colors';
-import { spacing } from '@/theme/spacing';
 
 const notifications = [
   { id: 'order-assigned', category: 'orders', icon: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' }, color: '#101F42', background: '#E9EDF4', title: 'New order assigned', message: 'Order #ZP78456339 is ready for pickup.', time: '10 min ago', unread: true },

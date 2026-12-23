@@ -1,6 +1,4 @@
-import { Alert, Pressable, ScrollView, Share, View, useWindowDimensions } from 'react-native';
-import { useEffect, useRef, useState } from 'react';
-import { Image } from 'expo-image';
+import { Alert, Pressable, Share, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
@@ -21,28 +19,7 @@ const referrals = [
   { name: 'Meena Silva', initials: 'MS', detail: 'Driver joined', amount: '2,000', status: 'Qualified' },
 ] as const;
 
-const referralBanners = [
-  { source: require('../../assets/images/banner1.png'), label: 'Banner 1' },
-  { source: require('../../assets/images/banner2.png'), label: 'Banner 2' },
-  { source: require('../../assets/images/banner3.png'), label: 'Banner 3' },
-] as const;
-
 export default function ReferralEarningsScreen() {
-  const { width } = useWindowDimensions();
-  const bannerWidth = Math.min(width, 600) - spacing.md * 2;
-  const bannerRef = useRef<ScrollView>(null);
-  const [bannerIndex, setBannerIndex] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setBannerIndex((current) => {
-        const next = (current + 1) % referralBanners.length;
-        bannerRef.current?.scrollTo({ x: next * bannerWidth, animated: true });
-        return next;
-      });
-    }, 4500);
-    return () => clearInterval(timer);
-  }, [bannerWidth]);
-
   const shareReferralLink = async () => {
     const code = 'TFH-4829';
     const link = `mobileapp://invite/${code}`;
@@ -67,21 +44,6 @@ export default function ReferralEarningsScreen() {
       contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }} fixedHeader={<DriverHeader title="Referral & Earnings" />}
     >
       <View style={{ flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: '#F6F7FB', gap: spacing.md }}>
-        <View style={{ alignItems: 'center', gap: spacing.xs }}>
-          <ScrollView
-            ref={bannerRef}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onMomentumScrollEnd={(event) => setBannerIndex(Math.round(event.nativeEvent.contentOffset.x / bannerWidth))}
-            style={{ width: bannerWidth, borderRadius: 18 }}
-          >
-            {referralBanners.map((banner) => <Image key={banner.label} source={banner.source} contentFit="cover" accessibilityLabel={banner.label} style={{ width: bannerWidth, height: 190, borderRadius: 18, backgroundColor: '#EAF0F7' }} />)}
-          </ScrollView>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-            {referralBanners.map((banner, index) => <View key={banner.label} style={{ width: index === bannerIndex ? 17 : 6, height: 6, borderRadius: 3, backgroundColor: index === bannerIndex ? '#101F42' : '#CBD2DE' }} />)}
-          </View>
-        </View>
         <SurfaceCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderColor: '#DDE2E9', backgroundColor: colors.white }}>
           <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#FFF3DF' }}>
             <SymbolView name={{ ios: 'person.2.fill', android: 'group', web: 'group' }} tintColor={'#101F42'} size={24} />

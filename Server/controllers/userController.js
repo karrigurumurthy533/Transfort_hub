@@ -179,7 +179,7 @@ export const signUp = asyncHandler(async (req, res) => {
   const multipartFiles = getUploadedFiles(req);
 
   try {
-    if (role === 'unit_manager' || role === 'project_manager') {
+    if (role === 'unit_manager') {
       if (multipartFiles.length > 2) throw new ApiError(400, 'Upload at most one Aadhaar and one PAN document');
       for (const file of multipartFiles) {
         if (!['aadhaar', 'pan'].includes(file.fieldname)) throw new ApiError(400, 'Supported document fields are aadhaar and pan');

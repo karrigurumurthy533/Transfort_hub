@@ -1,10 +1,9 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+﻿import { useState, type ChangeEvent, type FormEvent } from "react";
 import { BadgeCheck, Camera, Fingerprint, KeyRound, Mail, MapPin, Phone, ShieldCheck, UserRound, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../store/store";
 import { updateProfile } from "../store/authSlice";
-import { API_BASE_URL } from "../config/api";
 
 export function ProfilePage() {
   const dispatch = useDispatch<AppDispatch>();
@@ -48,7 +47,8 @@ export function ProfilePage() {
     if (!accessToken) return void toast.error("Please sign in again and retry.");
     setSavingPassword(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/user/changePassword`, {
+      const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
+      const response = await fetch(`${apiBase}/user/changePassword`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),

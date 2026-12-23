@@ -1,18 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, type Href } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AppScreen, ScreenEntry } from '@/shared/components/app-screen';
+import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { DriverHeader } from '@/shared/components/driver-header';
 import { useAuth } from '@/core/auth/auth-provider';
 import { getDriverProfile } from '@/features/driver-profile/driver-profile-api';
 import { listAssignedDriverOrders, type AssignedDriverOrder } from '@/features/tracking/driver-orders-api';
 import { checkInDriver, checkOutDriver, getDriverAttendanceHistory } from '@/features/attendance/driver-attendance-api';
-import { validateHumanPresenceOnDevice } from '@/features/registration/driver-photo-validation';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
@@ -25,21 +24,6 @@ const menuItems = [
   { title: 'Support', route: '/(driver)/(tabs)/support', icon: { ios: 'questionmark.circle.fill', android: 'support_agent', web: 'support_agent' } },
   { title: 'More', route: '/(driver)/(tabs)/others', icon: { ios: 'ellipsis.circle.fill', android: 'more_horiz', web: 'more_horiz' } },
   { title: 'Profile', route: '/(driver)/(tabs)/profile', icon: { ios: 'person.crop.circle.fill', android: 'account_circle', web: 'account_circle' } },
-] as const;
-
-const dashboardBanners = [
-  { source: require('../../assets/images/banner1.png'), label: 'Banner 1' },
-  { source: require('../../assets/images/banner2.png'), label: 'Banner 2' },
-  { source: require('../../assets/images/banner3.png'), label: 'Banner 3' },
-] as const;
-
-const checkInConfetti = [
-  { left: 25, top: 43, color: '#F3B746', rotate: '-35deg' },
-  { left: 62, top: 20, color: '#101F42', rotate: '25deg' },
-  { left: 101, top: 36, color: '#F2A51A', rotate: '45deg' },
-  { left: 192, top: 25, color: '#101F42', rotate: '-25deg' },
-  { left: 235, top: 47, color: '#F3B746', rotate: '35deg' },
-  { left: 157, top: 12, color: '#F2A51A', rotate: '-45deg' },
 ] as const;
 
 function getIndiaDate(date = new Date()) {
@@ -59,10 +43,7 @@ function formatAttendanceDuration(seconds: number) {
 }
 
 export default function DashboardScreen() {
-  const newOrderBadgePulse = useRef(new Animated.Value(0)).current;
-  const checkInSuccessOpacity = useRef(new Animated.Value(0)).current;
-  const checkInSuccessScale = useRef(new Animated.Value(0.82)).current;
-  const checkInConfettiProgress = useRef(checkInConfetti.map(() => new Animated.Value(0))).current;
+  const [newOrderBadgePulse] = useState(() => new Animated.Value(0));
   const { demoDriverName, clearToken, accessToken } = useAuth();
   const queryClient = useQueryClient();
   const { data: driverProfile } = useQuery({ queryKey: ['driver-profile'], queryFn: getDriverProfile });
@@ -74,34 +55,16 @@ export default function DashboardScreen() {
     refetchInterval: 60_000,
   });
   const [checkInSheetVisible, setCheckInSheetVisible] = useState(false);
-  const [checkInSuccessVisible, setCheckInSuccessVisible] = useState(false);
   const [officePickupPhoto, setOfficePickupPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [photoPickerBusy, setPhotoPickerBusy] = useState(false);
   const [photoPickerError, setPhotoPickerError] = useState('');
-  useEffect(() => {
-    if (!checkInSuccessVisible) return;
-    checkInSuccessOpacity.setValue(0);
-    checkInSuccessScale.setValue(0.82);
-    checkInConfettiProgress.forEach((progress) => progress.setValue(0));
-    const animations = [
-      Animated.timing(checkInSuccessOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
-      Animated.spring(checkInSuccessScale, { toValue: 1, damping: 12, stiffness: 190, useNativeDriver: true }),
-      ...checkInConfettiProgress.map((progress, index) => Animated.timing(progress, { toValue: 1, duration: 700 + (index % 3) * 90, delay: index * 35, useNativeDriver: true })),
-    ];
-    Animated.parallel(animations).start();
-    const timer = setTimeout(() => setCheckInSuccessVisible(false), 2400);
-    return () => {
-      clearTimeout(timer);
-      animations.forEach((animation) => animation.stop());
-    };
-  }, [checkInSuccessVisible, checkInConfettiProgress, checkInSuccessOpacity, checkInSuccessScale]);
   const todayAttendance = attendanceRecords?.[0] ?? null;
   const [attendanceNow, setAttendanceNow] = useState(() => Date.now());
   useEffect(() => {
     if (!todayAttendance || todayAttendance.check_out_at) return;
     const timer = setInterval(() => setAttendanceNow(Date.now()), 60_000);
     return () => clearInterval(timer);
-  }, [todayAttendance?.check_in_at, todayAttendance?.check_out_at]);
+  }, [todayAttendance]);
   const workedSeconds = todayAttendance
     ? todayAttendance.duration_seconds ?? Math.max(0, Math.floor(((todayAttendance.check_out_at ? new Date(todayAttendance.check_out_at).getTime() : attendanceNow) - new Date(todayAttendance.check_in_at).getTime()) / 1000))
     : null;
@@ -110,7 +73,6 @@ export default function DashboardScreen() {
     onSuccess: async () => {
       setCheckInSheetVisible(false);
       setOfficePickupPhoto(null);
-      setCheckInSuccessVisible(true);
       await queryClient.invalidateQueries({ queryKey: ['driver-attendance', attendanceDay] });
     },
   });
@@ -122,28 +84,29 @@ export default function DashboardScreen() {
   });
   const attendanceActionError = checkInMutation.error ?? checkOutMutation.error;
   const attendanceBusy = checkInMutation.isPending || checkOutMutation.isPending;
-  const takeOfficePickupPhoto = async () => {
+  const chooseOfficePickupPhoto = async (source: 'camera' | 'library') => {
     setPhotoPickerBusy(true);
     setPhotoPickerError('');
     try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        setPhotoPickerError('Allow camera access to take the office pickup photo.');
-        return;
-      }
-      const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 });
-      if (!result.canceled) {
-        const photo = result.assets[0];
-        const validationError = await validateHumanPresenceOnDevice(photo.uri);
-        if (validationError) {
-          setOfficePickupPhoto(null);
-          setPhotoPickerError(validationError);
-        } else {
-          setOfficePickupPhoto(photo);
+      if (source === 'camera') {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setPhotoPickerError('Allow camera access to take the office pickup photo.');
+          return;
+        }
+      } else {
+        const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          setPhotoPickerError('Allow photo access to choose the office pickup photo.');
+          return;
         }
       }
+      const result = source === 'camera'
+        ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.85 })
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible });
+      if (!result.canceled) setOfficePickupPhoto(result.assets[0]);
     } catch {
-      setPhotoPickerError('Could not validate the photo. Please retake a clear photo with your face visible.');
+      setPhotoPickerError('Could not open the photo picker. Please try again.');
     } finally {
       setPhotoPickerBusy(false);
     }
@@ -185,21 +148,8 @@ export default function DashboardScreen() {
   const remainingWeeklyOrders = Math.max(weeklyTarget - tripsThisWeek, 0);
   const [menuOpen, setMenuOpen] = useState(false);
   const { width } = useWindowDimensions();
-  const dashboardBannerWidth = Math.min(width, 600) - 30;
-  const dashboardBannerRef = useRef<ScrollView>(null);
-  const [dashboardBannerIndex, setDashboardBannerIndex] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setDashboardBannerIndex((current) => {
-        const next = (current + 1) % dashboardBanners.length;
-        dashboardBannerRef.current?.scrollTo({ x: next * dashboardBannerWidth, animated: true });
-        return next;
-      });
-    }, 4500);
-    return () => clearInterval(timer);
-  }, [dashboardBannerWidth]);
   const drawerWidth = Math.min(width * 0.7, 260);
-  const drawerTranslateX = useRef(new Animated.Value(-320)).current;
+  const [drawerTranslateX] = useState(() => new Animated.Value(-320));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -255,22 +205,6 @@ export default function DashboardScreen() {
         </View>
       </View>
 
-      <View style={styles.dashboardBannerWrap}>
-        <ScrollView
-          ref={dashboardBannerRef}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          onMomentumScrollEnd={(event) => setDashboardBannerIndex(Math.round(event.nativeEvent.contentOffset.x / dashboardBannerWidth))}
-          style={{ width: dashboardBannerWidth, borderRadius: 18 }}
-        >
-          {dashboardBanners.map((banner) => <Image key={banner.label} source={banner.source} contentFit="cover" accessibilityLabel={banner.label} style={{ width: dashboardBannerWidth, height: 190, borderRadius: 18, backgroundColor: '#EAF0F7' }} />)}
-        </ScrollView>
-        <View style={styles.dashboardBannerDots}>
-          {dashboardBanners.map((banner, index) => <View key={banner.label} style={[styles.dashboardBannerDot, index === dashboardBannerIndex && styles.dashboardBannerDotActive]} />)}
-        </View>
-      </View>
-
       <View style={styles.attendancePromoRow}>
         <View style={styles.attendanceCard}>
           <View style={styles.attendanceTopRow}>
@@ -308,7 +242,6 @@ export default function DashboardScreen() {
         <View style={styles.milestoneTimeline}>
           <View style={styles.milestoneTrack}><View style={[styles.milestoneFill, { width: `${weeklyProgress}%` }]} /></View>
           {[0, 28, 56, weeklyProgress, 100].map((position, index) => <View key={`${position}-${index}`} style={[styles.milestoneDot, { left: `${position}%` }, index < 3 || (index === 3 && weeklyProgress > 0) ? styles.milestoneDotComplete : null, index === 3 ? styles.milestoneDotCurrent : null]} />)}
-          <SymbolView name={{ ios: 'truck.box.fill', android: 'local_shipping', web: 'local_shipping' }} tintColor="#F3B746" size={21} style={[styles.milestoneTruck, { left: `${weeklyProgress}%` }]} />
         </View>
         <View style={styles.milestoneLabels}>
           <AppText style={[styles.milestoneStepLabel, { left: '23%' }]}>5</AppText>
@@ -321,13 +254,13 @@ export default function DashboardScreen() {
 
       <View style={styles.quickSection}><View style={styles.quickGrid}>
         {[
-          { title: 'New Orders', icon: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' }, route: '/(driver)/(tabs)/trips' },
-          { title: 'Leaves', icon: { ios: 'calendar.badge.clock', android: 'event_available', web: 'event_available' }, route: '/(driver)/(tabs)/leaves' },
-          { title: 'Support', icon: { ios: 'lifepreserver', android: 'support_agent', web: 'support_agent' }, route: '/(driver)/(tabs)/support' },
-          { title: 'More', icon: { ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' }, route: '/(driver)/(tabs)/others' },
-        ].map((action, index) => (
-          <ScreenEntry key={action.title} index={index} style={{ flex: 1 }}>
+          { title: 'New Orders', icon: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' } as const, route: '/(driver)/(tabs)/trips' },
+          { title: 'Leaves', icon: { ios: 'calendar.badge.clock', android: 'event_available', web: 'event_available' } as const, route: '/(driver)/(tabs)/leaves' },
+          { title: 'Support', icon: { ios: 'lifepreserver', android: 'support_agent', web: 'support_agent' } as const, route: '/(driver)/(tabs)/support' },
+          { title: 'More', icon: { ios: 'ellipsis.circle', android: 'more_horiz', web: 'more_horiz' } as const, route: '/(driver)/(tabs)/others' },
+        ].map((action) => (
           <Pressable
+            key={action.title}
             accessibilityRole="button"
             accessibilityLabel={action.title === 'New Orders' ? `New Orders, ${newAssignedCount} assigned` : action.title}
             onPress={() => router.push(action.route as Href)}
@@ -358,17 +291,16 @@ export default function DashboardScreen() {
               </>
             )}
           </Pressable>
-          </ScreenEntry>
         ))}
       </View></View>
 
       <View style={styles.sectionHeading}><AppText style={styles.sectionTitle}>Recent History</AppText><Pressable accessibilityRole="button" onPress={() => router.push('/(driver)/(tabs)/trips')} style={styles.viewAllButton}><AppText style={styles.viewAll}>View All →</AppText></Pressable></View>
       <View style={styles.recentList}>
-        {assignedOrders.slice(0, 4).map((order, index) => <ScreenEntry key={order._id} index={index}><Pressable accessibilityRole="button" onPress={() => openOrder(order)} style={[styles.recentRow, index < Math.min(assignedOrders.length, 4) - 1 && styles.recentRowBorder]}>
+        {assignedOrders.slice(0, 3).map((order, index) => <Pressable key={order._id} accessibilityRole="button" onPress={() => openOrder(order)} style={[styles.recentRow, index < Math.min(assignedOrders.length, 3) - 1 && styles.recentRowBorder]}>
           <View style={[styles.recentIcon, order.tracking_status === 'COMPLETED' && styles.recentIconComplete]}><SymbolView name={{ ios: order.tracking_status === 'COMPLETED' ? 'checkmark' : 'cube.box', android: order.tracking_status === 'COMPLETED' ? 'check' : 'view_in_ar', web: order.tracking_status === 'COMPLETED' ? 'check' : 'view_in_ar' }} tintColor={order.tracking_status === 'COMPLETED' ? colors.white : colors.primaryDark} size={19} /></View>
           <View style={styles.recentCopy}><AppText numberOfLines={1} style={styles.recentOrder}>Order {order.external_order_id || order.order_id}</AppText><AppText numberOfLines={1} style={styles.recentMeta}>{order.pickup_location || 'Pickup'} ? {order.drop_location || 'Destination'}</AppText></View>
           <AppText style={[styles.recentStatus, order.tracking_status === 'COMPLETED' && styles.recentStatusComplete]}>{order.tracking_status === 'COMPLETED' ? 'Completed' : order.tracking_status === 'ACTIVE' ? 'In progress' : 'Assigned'}</AppText>
-        </Pressable></ScreenEntry>)}
+        </Pressable>)}
         {!assignedOrders.length ? <View style={styles.emptyState}><AppText style={styles.emptyOrderText}>{ordersLoading ? 'Loading order history...' : 'No recent orders yet.'}</AppText></View> : null}
       </View>
 
@@ -422,7 +354,7 @@ export default function DashboardScreen() {
             <View style={{ width: 42, height: 4, alignSelf: 'center', borderRadius: 2, backgroundColor: '#D7D9E0' }} />
             <View style={{ gap: spacing.xxs }}>
               <AppText variant="heading" style={{ color: '#20243A', fontSize: 19 }}>Upload your office pickup photo</AppText>
-              <AppText variant="caption" muted>Take a photo with your face visible before checking in.</AppText>
+              <AppText variant="caption" muted>Take a photo or choose one from your gallery before checking in.</AppText>
             </View>
             {officePickupPhoto ? (
               <View style={{ height: 170, overflow: 'hidden', borderRadius: 16, backgroundColor: '#F3F6FC' }}>
@@ -437,15 +369,21 @@ export default function DashboardScreen() {
                 <AppText variant="caption" muted>No photo selected</AppText>
               </View>
             )}
-            <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void takeOfficePickupPhoto()} style={{ width: '82%', minHeight: 46, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 24, borderWidth: 1.5, borderColor: colors.yellow, backgroundColor: colors.white }}>
-              <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.orange} size={17} />
-              <AppText style={{ color: colors.orange, fontSize: 12, fontWeight: '700' }}>Take photo</AppText>
-            </Pressable>
-            {photoPickerBusy ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Taking and checking photo...</AppText> : null}
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('camera')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.brandRedSoft, backgroundColor: colors.white }}>
+                <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.brandRed} size={17} />
+                <AppText style={{ color: colors.brandRedDark, fontSize: 12, fontWeight: '700' }}>Take photo</AppText>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('library')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.brandRedSoft, backgroundColor: colors.white }}>
+                <SymbolView name={{ ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' }} tintColor={colors.brandRed} size={17} />
+                <AppText style={{ color: colors.brandRedDark, fontSize: 12, fontWeight: '700' }}>Choose photo</AppText>
+              </Pressable>
+            </View>
+            {photoPickerBusy ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Opening photos�</AppText> : null}
             {photoPickerError ? <AppText style={{ color: colors.danger, fontSize: 12 }}>{photoPickerError}</AppText> : null}
             {checkInMutation.error ? <AppText style={{ color: colors.danger, fontSize: 12 }}>{checkInMutation.error.message}</AppText> : null}
-            {!officePickupPhoto ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Take a photo to enable check-in.</AppText> : null}
-            <Pressable accessibilityRole="button" disabled={!officePickupPhoto || attendanceBusy} onPress={() => officePickupPhoto && checkInMutation.mutate({ uri: officePickupPhoto.uri, name: officePickupPhoto.fileName || 'office-pickup-photo.jpg' })} style={({ pressed }) => ({ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: !officePickupPhoto || attendanceBusy ? '#D7D9E0' : colors.navy, opacity: pressed ? 0.88 : 1 })}>
+            {!officePickupPhoto ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Choose a photo to enable check-in.</AppText> : null}
+            <Pressable accessibilityRole="button" disabled={!officePickupPhoto || attendanceBusy} onPress={() => officePickupPhoto && checkInMutation.mutate({ uri: officePickupPhoto.uri, name: officePickupPhoto.fileName || 'office-pickup-photo.jpg' })} style={({ pressed }) => ({ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: !officePickupPhoto || attendanceBusy ? '#D7D9E0' : colors.brandRed, opacity: pressed ? 0.88 : 1 })}>
               {attendanceBusy ? <ActivityIndicator color={colors.white} /> : <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>Check In</AppText>}
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => setCheckInSheetVisible(false)} style={{ alignItems: 'center', paddingVertical: spacing.xs }}>
@@ -453,21 +391,6 @@ export default function DashboardScreen() {
             </Pressable>
           </View>
         </View>
-      </Modal>
-      <Modal visible={checkInSuccessVisible} transparent animationType="none" onRequestClose={() => setCheckInSuccessVisible(false)}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss check-in success message" onPress={() => setCheckInSuccessVisible(false)} style={styles.checkInSuccessBackdrop}>
-          <View style={styles.checkInSuccessStage} pointerEvents="none">
-            {checkInConfetti.map((piece, index) => {
-              const progress = checkInConfettiProgress[index];
-              return <Animated.View key={`checkin-confetti-${index}`} style={[styles.checkInConfettiPiece, { left: piece.left, top: piece.top, backgroundColor: piece.color, opacity: progress.interpolate({ inputRange: [0, 0.15, 0.75, 1], outputRange: [0, 1, 1, 0] }), transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, -54] }) }, { rotate: piece.rotate }] }]} />;
-            })}
-            <Animated.View style={[styles.checkInSuccessCard, { opacity: checkInSuccessOpacity, transform: [{ scale: checkInSuccessScale }] }]}>
-              <View style={styles.checkInSuccessIcon}><SymbolView name={{ ios: 'checkmark', android: 'check', web: 'check' }} tintColor="#101F42" size={22} /></View>
-              <AppText style={styles.checkInSuccessTitle}>Today&apos;s Check-in</AppText>
-              <AppText style={styles.checkInSuccessSubtitle}>Successful!</AppText>
-            </Animated.View>
-          </View>
-        </Pressable>
       </Modal>
     </>
   );
@@ -532,22 +455,17 @@ const styles = {
   milestoneProgressMeta: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 8, marginTop: 13 },
   milestoneSupporting: { flex: 1, color: '#D6DCE8', fontSize: 11, lineHeight: 16 },
   milestonePercent: { color: '#F3B746', fontSize: 12, lineHeight: 17, fontWeight: '700' as const },
-  milestoneTimeline: { height: 22, justifyContent: 'center' as const, marginTop: 3 },
+  milestoneTimeline: { height: 15, justifyContent: 'center' as const, marginTop: 3 },
   milestoneTrack: { height: 8, overflow: 'hidden' as const, borderRadius: 5, backgroundColor: '#39445D' },
   milestoneFill: { height: '100%' as const, borderRadius: 5, backgroundColor: '#F3A51B' },
   milestoneDot: { position: 'absolute' as const, top: 0, width: 15, height: 15, marginLeft: -7, borderRadius: 8, borderWidth: 2, borderColor: '#101F42', backgroundColor: '#39445D' },
   milestoneDotComplete: { backgroundColor: '#F3A51B' },
   milestoneDotCurrent: { borderColor: '#FFFFFF', backgroundColor: '#F3A51B' },
-  milestoneTruck: { position: 'absolute' as const, top: -3, marginLeft: 7, zIndex: 2, elevation: 2 },
   milestoneLabels: { position: 'relative' as const, height: 23 },
   milestoneStepLabel: { position: 'absolute' as const, top: 1, color: '#D6DCE8', fontSize: 10, lineHeight: 14, transform: [{ translateX: -3 }] },
   milestoneCurrentLabel: { position: 'absolute' as const, top: 1, marginLeft: -28, color: '#F3B746', fontSize: 10, lineHeight: 14, fontWeight: '700' as const },
   milestoneGoalLabel: { position: 'absolute' as const, top: 1, right: 0, color: '#D6DCE8', fontSize: 10, lineHeight: 14 },
   milestoneFooter: { marginTop: 5, color: '#D6DCE8', fontSize: 10, lineHeight: 15 },
-  dashboardBannerWrap: { alignItems: 'center' as const, gap: 8, marginHorizontal: 15, marginBottom: 16 },
-  dashboardBannerDots: { flexDirection: 'row' as const, justifyContent: 'center' as const, gap: 6 },
-  dashboardBannerDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#CBD2DE' },
-  dashboardBannerDotActive: { width: 17, backgroundColor: '#101F42' },
   attendanceCard: { flex: 1.4, minWidth: 0, minHeight: 86, justifyContent: 'space-between' as const, gap: 7, paddingHorizontal: 10, paddingVertical: 9, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9' },
   attendanceTopRow: { minWidth: 0, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7 },
   attendanceBottomRow: { minHeight: 26, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 5 },
@@ -617,13 +535,6 @@ const styles = {
   recentStatusComplete: { color: '#21834D' },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 12 },
   emptyState: { minHeight: 60, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, padding: 14 },
-  checkInSuccessBackdrop: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: 'rgba(10,18,36,0.38)' },
-  checkInSuccessStage: { width: 280, height: 190, alignItems: 'center' as const, justifyContent: 'center' as const },
-  checkInConfettiPiece: { position: 'absolute' as const, width: 7, height: 12, borderRadius: 2, zIndex: 2 },
-  checkInSuccessCard: { width: 238, minHeight: 144, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, paddingHorizontal: 18, paddingVertical: 16, borderRadius: 20, borderWidth: 1.5, borderColor: '#F3B746', backgroundColor: '#101F42', elevation: 8, shadowColor: '#101F42', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } },
-  checkInSuccessIcon: { width: 42, height: 42, alignItems: 'center' as const, justifyContent: 'center' as const, marginBottom: 4, borderRadius: 21, backgroundColor: '#F3B746' },
-  checkInSuccessTitle: { color: '#F3B746', fontSize: 15, lineHeight: 20, fontWeight: '800' as const },
-  checkInSuccessSubtitle: { color: colors.white, fontSize: 13, lineHeight: 18, fontWeight: '600' as const },
   drawerRoot: { flex: 1, flexDirection: 'row' as const },
   drawerBackdrop: { position: 'absolute' as const, top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20,24,34,0.48)' },
   drawer: { height: '100%' as const, backgroundColor: colors.white, borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden' as const },

@@ -15,7 +15,7 @@ export type AssignedDriverOrder = {
   drop_longitude?: number | null;
   recipient_name: string;
   recipient_phone: string;
-  items?: Array<{ item_code?: string | null; item_name?: string | null; quantity?: number | null }>;
+  items?: { item_code?: string | null; item_name?: string | null; quantity?: number | null }[];
   status: string;
   driver_response_status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
   scheduled_window?: string;

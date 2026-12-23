@@ -15,12 +15,14 @@ The API listens on port `8000` by default. Health check: `GET http://localhost:8
 
 - `server.js`, `app.js`, `router.js`: HTTP lifecycle, Express middleware, and `/api/v1` API mounting
 - `config/env.js`, `config/db.js`: Environment configuration and MongoDB connection helpers
-- `models/`: Mongoose schemas and models (`Admin`, `Driver`, `Order`, `Session`, `PasswordResetToken`, `Service`, `Upload`, `Attendance`, `Leave`, `ErrorLog`)
+- `models/`: Mongoose schemas and models (`Admin`, `Driver`, `Order`, `Session`, `PasswordResetToken`, `Service`, `Upload`, `Attendance`, `Leave`, `ErrorLog`, `Transaction`)
 - `controllers/`: Request handlers for users, services, and drivers
 - `routes/`: Express route definitions (`userRoutes.js`, `serviceRoutes.js`, `driverRoutes.js`, `orderRoutes.js`)
 - `middlewares/`: Authentication/RBAC, request logging, 404 handler, and centralized error handler
 - `utils/`: Shared error class, async handler, email service, and Cloudinary upload worker
 - `scripts/`: MongoDB index setup (`setupDb.js`) and SMTP connectivity diagnostic (`checkSmtpConnectivity.js`)
+
+Run `npm run migrate:salary-payouts-to-transactions` once after upgrading to copy existing salary payout records into the `transactions` collection.
 
 ## API Overview
 

@@ -1,27 +1,14 @@
 ﻿import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3 } from "lucide-react";
 
-const data = [
-  { month: "Jan", total: 720, completed: 235, pending: 108 },
-  { month: "Feb", total: 780, completed: 285, pending: 198 },
-  { month: "Mar", total: 850, completed: 370, pending: 260 },
-  { month: "Apr", total: 890, completed: 420, pending: 300 },
-  { month: "May", total: 1010, completed: 480, pending: 345 },
-  { month: "Jun", total: 1248, completed: 550, pending: 410 },
-  { month: "Jul", total: 1040, completed: 635, pending: 400 },
-  { month: "Aug", total: 1180, completed: 710, pending: 480 },
-  { month: "Sep", total: 1120, completed: 790, pending: 495 },
-  { month: "Oct", total: 1360, completed: 870, pending: 570 },
-  { month: "Nov", total: 1290, completed: 920, pending: 595 },
-  { month: "Dec", total: 1500, completed: 1030, pending: 670 },
-];
+export type MonthlyOrderMetric = { month: string; total: number; completed: number; pending: number };
 
-export function OrderAnalytics() {
+export function OrderAnalytics({ data, year }: { data: MonthlyOrderMetric[]; year: number }) {
   return (
     <section className="dash-panel min-w-0 overflow-hidden">
       <header className="flex items-center justify-between gap-3 border-b border-[#edf1fa] px-4 py-3 sm:px-5">
         <div className="flex items-center gap-3"><BarChart3 size={21} className="text-blue-600" strokeWidth={2.6} /><div><h2 className="dash-panel-title">Order Analytics</h2><p className="dash-panel-subtitle">Order overview · Jan–Dec</p></div></div>
-        <span className="rounded-lg border border-[#e8ecf5] bg-[#f8f9fe] px-3 py-2 text-[10px] font-semibold text-[#25365e]">This Year</span>
+        <span className="rounded-lg border border-[#e8ecf5] bg-[#f8f9fe] px-3 py-2 text-[10px] font-semibold text-[#25365e]">{year}</span>
       </header>
       <div className="h-[272px] px-2 pb-2 pt-3 sm:px-3">
         <ResponsiveContainer width="100%" height="100%">

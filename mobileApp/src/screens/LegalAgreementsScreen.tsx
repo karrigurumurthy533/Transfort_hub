@@ -1,4 +1,4 @@
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useLegalAgreements } from '@/features/legal-agreements/legal-agreement-context';
@@ -26,43 +26,37 @@ export default function LegalAgreementsScreen() {
     else router.push('/(auth)/personal-details');
   };
 
-  return <LegalPage title="Legal & Agreements" subtitle="Please review the following documents before completing your registration." eyebrow={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginLeft: -spacing.xs }}>
-    <Image source={require('../../assets/images/AppIcon.png')} accessibilityLabel="Srirangam app icon" resizeMode="contain" style={{ width: 58, height: 58, borderRadius: 13 }} />
-    <View style={{ flex: 1 }}>
-      <AppText style={{ color: colors.navy, fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.5 }}>Srirangam</AppText>
-      <AppText style={{ color: '#000000', fontSize: 11, lineHeight: 16, fontWeight: '500' }}>Travels | Logistics | Transport</AppText>
-    </View>
-  </View>} footer={<PrimaryButton brand title={returnTo === 'confirmation' ? 'Return to Review' : 'Continue'} disabled={!allAccepted} onPress={continueRegistration} style={{ backgroundColor: colors.navy }} />}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 16, backgroundColor: colors.bluePale, borderWidth: 1, borderColor: '#D5E0F0' }}>
+  return <LegalPage title="Legal & Agreements" subtitle="Please review the following documents before completing your registration." eyebrow="SRIRANGAM LOGISTICS" footer={<PrimaryButton brand title={returnTo === 'confirmation' ? 'Return to Review' : 'Continue'} disabled={!allAccepted} onPress={continueRegistration} />}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 16, backgroundColor: colors.brandRedPale }}>
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <AppText variant="label" style={{ color: colors.blue }}>Document progress</AppText>
-        <AppText variant="heading" style={{ color: colors.navy }}>{completed} of 4 documents completed</AppText>
+        <AppText variant="label" style={{ color: colors.brandRedDark }}>Document progress</AppText>
+        <AppText variant="heading" style={{ color: '#111827' }}>{completed} of 4 documents completed</AppText>
       </View>
       <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
-        <SymbolView name={{ ios: 'checklist', android: 'fact_check', web: 'fact_check' }} tintColor={colors.orange} size={24} />
+        <SymbolView name={{ ios: 'checklist', android: 'fact_check', web: 'fact_check' }} tintColor={colors.brandRed} size={24} />
       </View>
     </View>
 
     {documents.map((document) => {
       const isAccepted = accepted[document.id];
-      return <Pressable key={document.id} accessibilityRole="button" onPress={() => router.push(document.route)} style={({ pressed }) => ({ padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: pressed ? colors.orange : '#D5E0F0', backgroundColor: pressed ? colors.bluePale : colors.surface, gap: spacing.md })}>
+      return <Pressable key={document.id} accessibilityRole="button" onPress={() => router.push(document.route)} style={({ pressed }) => ({ padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: pressed ? colors.brandRedPale : colors.surface, gap: spacing.md })}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
-          <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' }}>
-            <SymbolView name={document.icon} tintColor={colors.orange} size={22} />
+          <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandRedPale }}>
+            <SymbolView name={document.icon} tintColor={colors.brandRed} size={22} />
           </View>
           <View style={{ flex: 1, gap: spacing.xxs }}>
-            <AppText variant="subtitle" style={{ color: colors.navy }}>{document.title}</AppText>
+            <AppText variant="subtitle" style={{ color: '#111827' }}>{document.title}</AppText>
             <AppText variant="caption" muted>{document.description}</AppText>
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: isAccepted ? colors.bluePale : 'transparent' }}>
-            <SymbolView name={{ ios: isAccepted ? 'checkmark.circle.fill' : 'clock', android: isAccepted ? 'check_circle' : 'schedule', web: isAccepted ? 'check_circle' : 'schedule' }} tintColor={isAccepted ? colors.navy : colors.textMuted} size={15} />
-            <AppText variant="caption" style={{ color: isAccepted ? colors.navy : colors.textMuted, fontWeight: '700' }}>{isAccepted ? 'Accepted' : 'Pending'}</AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: isAccepted ? '#E7F3EA' : colors.brandRedPale }}>
+            <SymbolView name={{ ios: isAccepted ? 'checkmark.circle.fill' : 'clock', android: isAccepted ? 'check_circle' : 'schedule', web: isAccepted ? 'check_circle' : 'schedule' }} tintColor={isAccepted ? colors.success : colors.textMuted} size={15} />
+            <AppText variant="caption" style={{ color: isAccepted ? colors.success : colors.textMuted, fontWeight: '700' }}>{isAccepted ? 'Accepted' : 'Pending'}</AppText>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <AppText variant="label" style={{ color: colors.orange }}>{document.action}</AppText>
-            <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.orange} size={15} />
+            <AppText variant="label" style={{ color: colors.brandRed }}>{document.action}</AppText>
+            <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.brandRed} size={15} />
           </View>
         </View>
       </Pressable>;

@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { AppScreen, ScreenEntry } from '@/shared/components/app-screen';
+import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { DriverHeader } from '@/shared/components/driver-header';
 import { useAuth } from '@/core/auth/auth-provider';
@@ -64,10 +64,10 @@ export default function TripsScreen() {
       <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm, backgroundColor: '#F6F7FB', gap: spacing.md }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[
-            { title: 'Total Orders', value: orders.length, icon: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' }, color: '#B98B2F' },
-            { title: 'Completed', value: orders.filter((order) => order.status === 'Completed').length, icon: { ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' }, color: '#101F42' },
-            { title: 'Active', value: orders.filter((order) => order.status === 'Assigned' || order.status === 'In Transit').length, icon: { ios: 'truck.box', android: 'local_shipping', web: 'local_shipping' }, color: '#B98B2F' },
-          ].map((metric) => <View key={metric.title} style={{ flex: 1, minWidth: 0, minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9' }}>
+            { title: 'Total Orders', value: orders.length, icon: { ios: 'cube', android: 'deployed_code', web: 'deployed_code' } as const, color: '#B98B2F' },
+            { title: 'Completed', value: orders.filter((order) => order.status === 'Completed').length, icon: { ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' } as const, color: '#101F42' },
+            { title: 'Active', value: orders.filter((order) => order.status === 'Assigned' || order.status === 'In Transit').length, icon: { ios: 'truck.box', android: 'local_shipping', web: 'local_shipping' } as const, color: '#B98B2F' },
+          ].map((metric) => <View key={metric.title} style={{ flex: 1, minWidth: 0, minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 9, paddingVertical: 8, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9', elevation: 1 }}>
             <SymbolView name={metric.icon} tintColor={metric.color} size={24} />
             <View style={{ flex: 1, minWidth: 0 }}><AppText numberOfLines={1} style={{ color: '#555D6B', fontSize: 10 }}>{metric.title}</AppText><AppText style={{ color: '#101F42', fontSize: 17, lineHeight: 22, fontWeight: '700' }}>{metric.value}</AppText></View>
           </View>)}
@@ -85,9 +85,8 @@ export default function TripsScreen() {
 
         {ordersError ? <Pressable accessibilityRole="button" onPress={() => void refetch()} style={{ padding: spacing.md, alignItems: 'center' }}><AppText style={{ color: '#C62836', fontSize: 12 }}>Could not load orders. Tap to retry.</AppText></Pressable> : null}
         {ordersLoading && orders.length === 0 ? <View style={{ paddingVertical: spacing.xl, alignItems: 'center' }}><AppText style={{ color: '#687084', fontSize: 12 }}>Loading your orders…</AppText></View> : null}
-        {visibleOrders.map((order, index) => (
-          <ScreenEntry key={order.key} index={index}>
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/(driver)/(tabs)/live-tracking', params: { tripId: order.key } })} style={{ padding: spacing.md, gap: spacing.xs, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9' }}>
+        {visibleOrders.map((order) => (
+          <Pressable key={order.key} accessibilityRole="button" onPress={() => router.push({ pathname: '/(driver)/(tabs)/live-tracking', params: { tripId: order.key } })} style={{ padding: spacing.md, gap: spacing.xs, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9', elevation: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs }}>
               <AppText numberOfLines={1} style={{ flex: 1, color: '#101F42', fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{order.id}</AppText>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 18, backgroundColor: statusTone(order.status) === 'success' ? '#DDF5E7' : statusTone(order.status) === 'danger' ? '#FCE6E8' : '#E7EDFF' }}>
@@ -109,7 +108,6 @@ export default function TripsScreen() {
               <SymbolView name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} tintColor="#A77724" size={14} />
             </View>
           </Pressable>
-          </ScreenEntry>
         ))}
 
         {visibleOrders.length === 0 ? <View style={{ alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.xs }}><AppText style={{ color: '#252A40', fontWeight: '700' }}>No orders in this filter</AppText><AppText style={{ color: '#687084', fontSize: 12 }}>Try a different order status.</AppText></View> : null}

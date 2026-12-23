@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useQuery } from '@tanstack/react-query';
 import { useRegistrationDraft } from '@/features/registration/registration-context';
 import { getDriverProfile } from '@/features/driver-profile/driver-profile-api';
@@ -40,7 +40,7 @@ function DashboardCard({ title, icon, badge, badgeStatus = 'success', children }
   );
 }
 
-function DetailRow({ icon, label, value }: { icon: { ios: string; android: string; web: string }; label: string; value: string }) {
+function DetailRow({ icon, label, value }: { icon: SymbolViewProps['name']; label: string; value: string }) {
   return (
     <View style={styles.detailRow}>
       <SymbolView name={icon} tintColor="#6E7788" size={17} />

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,7 +22,7 @@ export function NewOrderAssignmentDrawer({ enabled }: { enabled: boolean }) {
   const knownOrderIds = useRef(new Set<string>());
   const handledOrderIds = useRef(new Set<string>());
   const hasInitialOrderList = useRef(false);
-  const sparkleValues = useRef(Array.from({ length: 4 }, () => new Animated.Value(0))).current;
+  const [sparkleValues] = useState(() => Array.from({ length: 4 }, () => new Animated.Value(0)));
 
   useEffect(() => {
     if (!enabled || isLoading || activeOrderId) return;

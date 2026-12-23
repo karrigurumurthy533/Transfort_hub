@@ -28,22 +28,22 @@ export default function DriverPoliciesScreen() {
 
   return <LegalPage title="Driver Policies" eyebrow="DOCUMENT 3 OF 4" onBack={() => router.back()} footer={<>
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: isAccepted }} onPress={() => setAccepted('policies', !isAccepted)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.orange : colors.border, backgroundColor: isAccepted ? colors.orange : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
+      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.brandRed : colors.border, backgroundColor: isAccepted ? colors.brandRed : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
       <AppText style={{ flex: 1 }}>I agree to follow the Driver Policies.</AppText>
     </Pressable>
-    <PrimaryButton brand title="Accept Policies" disabled={!isAccepted} onPress={() => isAccepted && router.back()} style={{ backgroundColor: colors.navy }} />
+    <PrimaryButton brand title="Accept Policies" disabled={!isAccepted} onPress={() => isAccepted && router.back()} />
   </>}>
     <AppText muted>Review the guidance for safe, respectful and reliable delivery work. Tap a policy to view its details.</AppText>
     {policies.map((policy) => {
       const isExpanded = Boolean(expanded[policy.id]);
-      return <Pressable key={policy.id} accessibilityRole="button" accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded((current) => ({ ...current, [policy.id]: !current[policy.id] }))} style={({ pressed }) => ({ padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: pressed ? colors.orange : '#D5E0F0', backgroundColor: pressed ? colors.bluePale : colors.surface, gap: spacing.sm })}>
+      return <Pressable key={policy.id} accessibilityRole="button" accessibilityState={{ expanded: isExpanded }} onPress={() => setExpanded((current) => ({ ...current, [policy.id]: !current[policy.id] }))} style={({ pressed }) => ({ padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: pressed ? colors.brandRedPale : colors.surface, gap: spacing.sm })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bluePale }}><SymbolView name={policy.icon} tintColor={colors.blue} size={22} /></View>
+          <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandRedPale }}><SymbolView name={policy.icon} tintColor={colors.brandRed} size={22} /></View>
           <View style={{ flex: 1, gap: 2 }}>
-            <AppText variant="subtitle" style={{ color: colors.navy }}>{policy.title}</AppText>
+            <AppText variant="subtitle" style={{ color: '#111827' }}>{policy.title}</AppText>
             <AppText variant="caption" muted>{policy.description}</AppText>
           </View>
-          <SymbolView name={{ ios: isExpanded ? 'chevron.up' : 'chevron.down', android: isExpanded ? 'expand_less' : 'expand_more', web: isExpanded ? 'expand_less' : 'expand_more' }} tintColor={colors.orange} size={19} />
+          <SymbolView name={{ ios: isExpanded ? 'chevron.up' : 'chevron.down', android: isExpanded ? 'expand_less' : 'expand_more', web: isExpanded ? 'expand_less' : 'expand_more' }} tintColor={colors.brandRed} size={19} />
         </View>
         {isExpanded ? <View style={{ marginLeft: 56, paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border }}><AppText muted>{policy.detail}</AppText></View> : null}
       </Pressable>;

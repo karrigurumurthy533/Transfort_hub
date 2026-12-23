@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppScreen } from '@/shared/components/app-screen';
@@ -10,15 +10,15 @@ export default function RegistrationSuccessScreen() {
   const router = useRouter();
   const { resetDraft } = useRegistrationDraft();
   const { width, height } = useWindowDimensions();
-  const imageOpacity = useRef(new Animated.Value(0)).current;
-  const imageOffset = useRef(new Animated.Value(28)).current;
-  const titleOpacity = useRef(new Animated.Value(0)).current;
-  const titleOffset = useRef(new Animated.Value(12)).current;
-  const buttonOpacity = useRef(new Animated.Value(0)).current;
-  const buttonOffset = useRef(new Animated.Value(10)).current;
-  const starSpinOne = useRef(new Animated.Value(0)).current;
-  const starSpinTwo = useRef(new Animated.Value(0)).current;
-  const starSpinThree = useRef(new Animated.Value(0)).current;
+  const [imageOpacity] = useState(() => new Animated.Value(0));
+  const [imageOffset] = useState(() => new Animated.Value(28));
+  const [titleOpacity] = useState(() => new Animated.Value(0));
+  const [titleOffset] = useState(() => new Animated.Value(12));
+  const [buttonOpacity] = useState(() => new Animated.Value(0));
+  const [buttonOffset] = useState(() => new Animated.Value(10));
+  const [starSpinOne] = useState(() => new Animated.Value(0));
+  const [starSpinTwo] = useState(() => new Animated.Value(0));
+  const [starSpinThree] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     Animated.stagger(130, [

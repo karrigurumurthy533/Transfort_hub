@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { listTeamAttendance } from '../controllers/attendanceController.js';
+import { listTeamAttendance } from '../controllers/driverController.js';
 import { authenticate, authorizeRoles } from '../middlewares/authMiddleware.js';
 
 const attendanceRoutes = Router();

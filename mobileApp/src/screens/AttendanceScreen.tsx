@@ -59,9 +59,9 @@ export default function AttendanceScreen() {
       <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.md }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[
-            { label: 'Present', value: presentDays + ' Days', icon: { ios: 'calendar.badge.checkmark', android: 'event_available', web: 'event_available' }, tint: '#2A9A69' },
-            { label: 'Total Hours', value: formatHours(totalSeconds), icon: { ios: 'clock', android: 'schedule', web: 'schedule' }, tint: '#D59B2E' },
-            { label: 'On-Time', value: onTimePercent + '%', icon: { ios: 'checkmark.seal', android: 'verified', web: 'verified' }, tint: '#101F42' },
+            { label: 'Present', value: presentDays + ' Days', icon: { ios: 'calendar.badge.checkmark', android: 'event_available', web: 'event_available' } as const, tint: '#2A9A69' },
+            { label: 'Total Hours', value: formatHours(totalSeconds), icon: { ios: 'clock', android: 'schedule', web: 'schedule' } as const, tint: '#D59B2E' },
+            { label: 'On-Time', value: onTimePercent + '%', icon: { ios: 'checkmark.seal', android: 'verified', web: 'verified' } as const, tint: '#101F42' },
           ].map((item) => <View key={item.label} style={{ flex: 1, minWidth: 0, minHeight: 82, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 8, paddingVertical: 9, borderRadius: 14, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9' }}>
             <SymbolView name={item.icon} tintColor={item.tint} size={23} />
             <View style={{ flex: 1, minWidth: 0 }}><AppText numberOfLines={1} style={{ color: '#555D6B', fontSize: 10 }}>{item.label}</AppText><AppText numberOfLines={1} style={{ color: '#101F42', fontSize: 14, fontWeight: '700' }}>{item.value}</AppText></View>

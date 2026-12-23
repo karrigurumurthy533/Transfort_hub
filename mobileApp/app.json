@@ -83,7 +83,8 @@
       "expo-status-bar",
       "expo-asset",
       "./plugins/with-vivo-location-notification-channel",
-      "expo-sharing"
+      "expo-sharing",
+      "./plugins/with-local-http-development"
     ],
     "experiments": {
       "typedRoutes": true,

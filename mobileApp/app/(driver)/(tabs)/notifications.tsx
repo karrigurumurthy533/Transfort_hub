@@ -1,1 +1,1 @@
-﻿export { default } from '@/screens/DriverNotificationsScreen';
+export { default } from '@/screens/DriverNotificationsScreen';

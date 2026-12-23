@@ -1,2 +1,2 @@
-﻿export { default } from '@/screens/PauseOrderScreen';
+export { default } from '@/screens/PauseOrderScreen';
 

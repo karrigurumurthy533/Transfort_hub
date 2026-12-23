@@ -1,4 +1,4 @@
-﻿import { View } from 'react-native';
+import { View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';

@@ -6,6 +6,12 @@
   },
   "build": {
     "development": {
+      "environment": "development",
+      "env": {
+        "APP_ENV": "development",
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "EXPO_PUBLIC_API_URL": "http://10.0.2.2:8000"
+      },
       "developmentClient": true,
       "distribution": "internal",
       "android": {
@@ -13,6 +19,12 @@
       }
     },
     "preview": {
+      "environment": "preview",
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://transfort-server.onrender.com"
+      },
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -20,7 +32,11 @@
     },
     "production": {
       "environment": "production",
-      "env": {"EXPO_PUBLIC_APP_ENV":"production","EXPO_PUBLIC_API_URL":"https://transfort-server.onrender.com"},
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://transfort-server.onrender.com"
+      },
       "autoIncrement": true
     }
   }

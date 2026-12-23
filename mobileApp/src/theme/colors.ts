@@ -1,9 +1,4 @@
 export const colors = {
-  navy: '#101F42',
-  blue: '#315B9A',
-  bluePale: '#EAF0FA',
-  orange: '#EF9413',
-  yellow: '#F2B818',
   primary: '#4A5D2C',
   brandRed: '#D91F32',
   brandRedDark: '#B7192B',

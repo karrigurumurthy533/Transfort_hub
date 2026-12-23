@@ -18,7 +18,6 @@ import {
 } from "lucide-react";
 import { useSelector } from "react-redux";
 import type { RootState } from "../store/store";
-import { API_BASE_URL } from "../config/api";
 
 // Update these paths if your assets folder is elsewhere.
 import ADHAR from "../Assets/ADHAR.png";
@@ -58,8 +57,13 @@ export function DriverDetailsPage({
 
     let active = true;
 
+    const base = (
+      import.meta.env.VITE_API_BASE_URL ||
+      "http://localhost:8000/api/v1"
+    ).replace(/\/$/, "");
+
     fetch(
-      `${API_BASE_URL}/driver/getDriverProfile/${encodeURIComponent(driverId)}`,
+      `${base}/driver/getDriverProfile/${encodeURIComponent(driverId)}`,
       {
         headers: {
           Authorization: `Bearer ${accessToken}`,

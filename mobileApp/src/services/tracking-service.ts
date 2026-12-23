@@ -1,6 +1,7 @@
 import { AppState, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import * as Location from 'expo-location';
+import * as TaskManagerModule from 'expo-task-manager';
 import * as SecureStore from 'expo-secure-store';
 import { io, type Socket } from 'socket.io-client';
 import { ACTIVE_TRACKING_RIDE_KEY, LATEST_TRACKING_LOCATION_KEY, PENDING_TRACKING_STOP_KEY } from '@/core/constants/storage';
@@ -9,14 +10,9 @@ import { readAccessToken } from '@/infrastructure/storage/secure-token-storage';
 
 export const LOCATION_TASK_NAME = 'transporthub-active-ride-location';
 type TaskManagerApi = typeof import('expo-task-manager');
-const TaskManager: TaskManagerApi | null = (() => {
-  if (Platform.OS === 'web' || !requireOptionalNativeModule('ExpoTaskManager')) return null;
-  try {
-    return require('expo-task-manager') as TaskManagerApi;
-  } catch {
-    return null;
-  }
-})();
+const TaskManager: TaskManagerApi | null = Platform.OS === 'web' || !requireOptionalNativeModule('ExpoTaskManager')
+  ? null
+  : TaskManagerModule;
 const LOCATION_TIMEOUT_MS = 12_000;
 const socketListeners = new Set<(connected: boolean) => void>();
 const locationListeners = new Set<(location: TrackingLocation) => void>();

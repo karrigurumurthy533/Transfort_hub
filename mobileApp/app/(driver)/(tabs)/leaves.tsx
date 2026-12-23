@@ -1,1 +1,1 @@
-﻿export { default } from '@/screens/LeavesScreen';
+export { default } from '@/screens/LeavesScreen';

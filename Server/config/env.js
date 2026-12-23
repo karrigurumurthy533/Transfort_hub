@@ -38,6 +38,12 @@ const env = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.EMAIL_FROM?.trim() || '',
   },
+  razorpay: {
+    keyId: process.env.RAZORPAY_KEY_ID?.trim() || '',
+    keySecret: process.env.RAZORPAY_KEY_SECRET || '',
+    accountNumber: process.env.RAZORPAY_ACCOUNT_NUMBER?.trim() || '',
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
+  },
 };
 
 export default env;

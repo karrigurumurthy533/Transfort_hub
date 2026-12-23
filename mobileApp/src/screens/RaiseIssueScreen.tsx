@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Alert, Pressable, TextInput, View } from 'react-native';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useDispatch } from 'react-redux';
 import { SymbolView } from 'expo-symbols';
-import { createDriverIssue } from '@/features/trips/driver-issue-api';
+import type { AppDispatch } from '@/store';
+import { raiseOrderIssue } from '@/store/slices/order-flow-slice';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { DriverHeader } from '@/shared/components/driver-header';
@@ -12,22 +14,18 @@ import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 
 const NAVY = '#101F42';
-const ORANGE = '#F2A51A';
 const PALE_ORANGE = '#FFF3DF';
 const BORDER = '#DDE2E9';
 
-const issueTypes = ['Orders & delivery', 'Earnings & payouts', 'Account & documents', 'App support', 'Delivery delay', 'Customer issue', 'Vehicle issue', 'App issue', 'Other'] as const;
+const issueTypes = ['Delivery delay', 'Customer issue', 'Vehicle issue', 'App issue', 'Other'] as const;
 
 export default function RaiseIssueScreen() {
-  const { tripId, issueType } = useLocalSearchParams<{ tripId?: string; issueType?: string }>();
+  const { tripId } = useLocalSearchParams<{ tripId?: string }>();
   const orderId = tripId || 'General';
-  const isSupportComplaint = Boolean(issueType);
-  const initialIssue = issueTypes.find((issue) => issue === issueType) ?? null;
-  const [selectedIssue, setSelectedIssue] = useState<(typeof issueTypes)[number] | null>(initialIssue);
+  const dispatch = useDispatch<AppDispatch>();
+  const [selectedIssue, setSelectedIssue] = useState<(typeof issueTypes)[number] | null>(null);
   const [note, setNote] = useState('');
   const [audioUri, setAudioUri] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
   const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recordingStatus = useAudioRecorderState(audioRecorder, 250);
   const audioPlayer = useAudioPlayer(audioUri ?? undefined);
@@ -54,29 +52,16 @@ export default function RaiseIssueScreen() {
     }
   };
 
-  const submitIssue = async () => {
-    if (!selectedIssue || (!note.trim() && !audioUri) || recordingStatus.isRecording || isSubmitting) return;
-    setIsSubmitting(true);
-    setSubmitError('');
-    try {
-      await createDriverIssue({
-        issueType: selectedIssue,
-        note: note.trim(),
-        orderId: tripId ? orderId : undefined,
-        audio: audioUri ? { uri: audioUri, name: 'issue-voice-note.m4a', mimeType: 'audio/mp4' } : undefined,
-      });
-      Alert.alert(isSupportComplaint ? 'Complaint submitted' : 'Issue submitted', tripId ? 'Your issue for order ' + orderId + ' has been submitted.' : isSupportComplaint ? 'Your complaint has been submitted.' : 'Your issue has been submitted.', [{ text: 'Done', onPress: () => router.back() }]);
-    } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : 'Could not submit your issue. Please try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
+  const submitIssue = () => {
+    if (!selectedIssue || (!note.trim() && !audioUri) || recordingStatus.isRecording) return;
+    dispatch(raiseOrderIssue({ orderId, issue: selectedIssue, note: note.trim(), audioUri: audioUri ?? undefined }));
+    Alert.alert('Issue submitted', tripId ? 'Your issue for order ' + orderId + ' has been saved.' : 'Your issue has been saved.', [{ text: 'Done', onPress: () => router.back() }]);
   };
 
-  const submitDisabled = !selectedIssue || (!note.trim() && !audioUri) || recordingStatus.isRecording || isSubmitting;
+  const submitDisabled = !selectedIssue || (!note.trim() && !audioUri) || recordingStatus.isRecording;
 
   return (
-    <AppScreen backgroundColor={colors.white} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F6F7FB' }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }} fixedHeader={<DriverHeader title={isSupportComplaint ? 'Submit Complaint' : 'Add an Issue'} />}>
+    <AppScreen backgroundColor={colors.white} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F6F7FB' }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }} fixedHeader={<DriverHeader title="Add an Issue" />}>
       <View style={{ flexGrow: 1, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: '#F6F7FB', gap: spacing.md }}>
 {tripId ? (
         <SurfaceCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, backgroundColor: PALE_ORANGE, borderColor: BORDER }}>
@@ -127,10 +112,9 @@ export default function RaiseIssueScreen() {
           {recordingStatus.isRecording ? <AppText variant="caption" style={{ color: colors.danger, fontWeight: '700' }}>Recording {Math.floor(recordingStatus.durationMillis / 1000)} sec</AppText> : audioUri ? <AppText variant="caption" style={{ color: colors.success }}>Voice note attached</AppText> : null}
         </SurfaceCard>
 
-        {submitError ? <AppText style={{ color: colors.danger, fontSize: 13 }}>{submitError}</AppText> : null}
-        <Pressable accessibilityRole="button" accessibilityState={{ disabled: submitDisabled }} disabled={submitDisabled} onPress={() => void submitIssue()} style={({ pressed }) => ({ minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 16, backgroundColor: submitDisabled ? BORDER : pressed ? NAVY : NAVY })}>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: submitDisabled }} disabled={submitDisabled} onPress={submitIssue} style={({ pressed }) => ({ minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 16, backgroundColor: submitDisabled ? BORDER : pressed ? NAVY : NAVY })}>
           <SymbolView name={{ ios: 'paperplane.fill', android: 'send', web: 'send' }} tintColor={submitDisabled ? colors.textMuted : colors.white} size={18} />
-          <AppText variant="label" style={{ color: submitDisabled ? colors.textMuted : colors.white, fontSize: 16, fontWeight: '700' }}>{isSubmitting ? 'Submitting...' : isSupportComplaint ? 'Submit complaint' : 'Submit issue'}</AppText>
+          <AppText variant="label" style={{ color: submitDisabled ? colors.textMuted : colors.white, fontSize: 16, fontWeight: '700' }}>Submit issue</AppText>
         </Pressable>
       </View>
     </AppScreen>

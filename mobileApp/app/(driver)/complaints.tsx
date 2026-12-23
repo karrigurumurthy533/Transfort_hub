@@ -1,2 +1,2 @@
-﻿export { default } from '@/screens/ComplaintsScreen';
+export { default } from '@/screens/ComplaintsScreen';
 
