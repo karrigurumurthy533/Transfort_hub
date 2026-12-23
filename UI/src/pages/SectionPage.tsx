@@ -1,5 +1,6 @@
 ﻿import { Activity, Bell, Bus, Check, Clock3, CreditCard, FileBarChart2, Gift, ChevronLeft, ChevronRight, PackagePlus, Search, Truck, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { UserPlus } from "lucide-react";
 
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
@@ -42,15 +43,15 @@ const sectionData: Record<string, SectionData> = {
     rows: [["PAY-2048", "Ramesh Kumar", "20 Dec 2026", "Bank Transfer", "₹25,000", "Paid"], ["PAY-2047", "Suresh Babu", "20 Dec 2026", "UPI", "₹22,000", "Paid"], ["PAY-2046", "Mahesh Naidu", "19 Dec 2026", "Bank Transfer", "₹20,000", "Processing"], ["PAY-2045", "Raj Kumar", "19 Dec 2026", "UPI", "₹18,000", "Pending"], ["PAY-2044", "Venkatesh", "18 Dec 2026", "Bank Transfer", "₹16,000", "Paid"]],
   },  "Project Managers": {
     description: "Manage project managers and their operational teams.",
-    metrics: [{ label: "Total Managers", value: "12", icon: Users }, { label: "Active Projects", value: "8", icon: Activity }, { label: "Units Managed", value: "18", icon: Bus }, { label: "Needs Review", value: "2", icon: Clock3 }],
-    columns: ["Manager", "Email", "Projects", "Units", "Status"],
-    rows: [["Deepak Kumar", "deepak@transforthub.com", "3", "5", "Active"], ["Priya Sharma", "priya@transforthub.com", "2", "4", "Active"], ["Arjun Reddy", "arjun@transforthub.com", "2", "3", "Review"], ["Meera Nair", "meera@transforthub.com", "1", "3", "Active"], ["Karthik Rao", "karthik@transforthub.com", "2", "3", "Active"]],
+    metrics: [{ label: "Total Managers", value: "0", icon: Users }, { label: "Active", value: "0", icon: Check }, { label: "Inactive", value: "0", icon: Clock3 }, { label: "Recently Added", value: "0", icon: Activity }],
+    columns: ["Manager", "User Code", "Email", "Joined", "Status"],
+    rows: [],
   },  "Unit Managers": {
-    metrics: [{ label: "Total Managers", value: "24", icon: Users }, { label: "Active Units", value: "18", icon: Bus }, { label: "Drivers Managed", value: "420", icon: Truck }, { label: "Needs Review", value: "3", icon: Clock3 }],
+    metrics: [{ label: "Total Managers", value: "0", icon: Users }, { label: "Active", value: "0", icon: Check }, { label: "Inactive", value: "0", icon: Clock3 }, { label: "Recently Added", value: "0", icon: Activity }],
 
     description: "View unit managers and the teams they coordinate.",
-    columns: ["Manager", "Unit", "Email", "Drivers", "Status"],
-    rows: [["Anitha Kumar", "Chennai Unit", "anitha@srirangam.com", "48", "Active"], ["Prakash R", "Coimbatore Unit", "prakash@srirangam.com", "36", "Active"], ["Sathish M", "Madurai Unit", "sathish@srirangam.com", "32", "Active"], ["Meena S", "Trichy Unit", "meena@srirangam.com", "28", "Review"], ["Karthik V", "Salem Unit", "karthik@srirangam.com", "24", "Active"]],
+    columns: ["Manager", "User Code", "Email", "Joined", "Status"],
+    rows: [],
   },
   Vehicles: {
     metrics: [{ label: "Total Vehicles", value: "0", icon: Bus }, { label: "Assigned", value: "0", icon: Truck }, { label: "Available", value: "0", icon: Check }, { label: "Maintenance", value: "0", icon: Clock3 }],
@@ -109,7 +110,7 @@ const sectionData: Record<string, SectionData> = {
 
 const metricColors = ["bg-[#1d4ed8]", "bg-[#13a45b]", "bg-[#ff971a]", "bg-[#be185d]"];
 
-export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAssignVehicle, onOrderClick, onDriverClick }: { title: string; search?: string; onSearch: (value: string) => void; onAssignOrder?: () => void; onAssignVehicle?: () => void; onOrderClick?: (id: string) => void; onDriverClick?: (id: string) => void }) {
+export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAssignVehicle, onOrderClick, onDriverClick, onAddUser, canAddUser = false, managerListVersion = 0 }: { title: string; search?: string; onSearch: (value: string) => void; onAssignOrder?: () => void; onAssignVehicle?: () => void; onOrderClick?: (id: string) => void; onDriverClick?: (id: string) => void; onAddUser?: () => void; canAddUser?: boolean; managerListVersion?: number }) {
   const { accessToken } = useSelector((state: RootState) => state.auth);
   const [liveRows, setLiveRows] = useState<string[][] | null>(null);
   const [recordIds, setRecordIds] = useState<Record<string, string>>({});
@@ -120,14 +121,17 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
   const [attendanceSummary, setAttendanceSummary] = useState<{ present: number; absent: number; on_leave: number; late_check_ins: number } | null>(null);
   const [vehiclesSummary, setVehiclesSummary] = useState<{ total: number; assigned: number; available: number; maintenance: number } | null>(null);
   const [paymentsSummary, setPaymentsSummary] = useState<{ total: number; paid: number; processing: number; needs_review: number } | null>(null);
+  const [managerSummary, setManagerSummary] = useState<{ total: number; active: number; inactive: number; recent: number } | null>(null);
   useEffect(() => {
-    if ((title !== "Orders" && title !== "Drivers" && title !== "Leaves" && title !== "Attendance" && title !== "Vehicles" && title !== "Payments") || !accessToken) { setLiveRows(null); setRecordIds({}); setLiveError(""); return; }
+    const isManagerPage = title === "Project Managers" || title === "Unit Managers";
+    if ((title !== "Orders" && title !== "Drivers" && title !== "Leaves" && title !== "Attendance" && title !== "Vehicles" && title !== "Payments" && !isManagerPage) || !accessToken) { setLiveRows(null); setRecordIds({}); setLiveError(""); setManagerSummary(null); return; }
     let active = true;
     setLiveLoading(true);
     setLiveError("");
+    if (isManagerPage) setLiveRows([]);
     const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1").replace(/\/$/, "");
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-    const endpoint = title === "Orders" ? "/orders/getAllOrders" : title === "Drivers" ? "/driver/getDriverProfile" : title === "Leaves" ? "/driver/listLeaves?limit=200&sortBy=start_date&sortOrder=desc" : title === "Attendance" ? `/attendance/list?from=${today}&to=${today}&limit=200` : title === "Vehicles" ? "/admin/listVehicles" : "/payouts/payments?limit=200";
+    const endpoint = title === "Orders" ? "/orders/getAllOrders" : title === "Drivers" ? "/driver/getDriverProfile" : title === "Leaves" ? "/driver/listLeaves?limit=200&sortBy=start_date&sortOrder=desc" : title === "Attendance" ? `/attendance/list?from=${today}&to=${today}&limit=200` : title === "Vehicles" ? "/admin/listVehicles" : title === "Payments" ? "/payouts/payments?limit=200" : title === "Project Managers" ? "/admin/listProjectManagers?limit=200" : "/admin/listUnitManagers?limit=200";
     fetch(`${apiBase}${endpoint}`, { headers: { Authorization: `Bearer ${accessToken}` } }).then(async (response) => {
       if (!response.ok) throw new Error("Unable to load records");
       return response.json();
@@ -164,15 +168,21 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
         setVehiclesSummary(body.summary ?? null);
         setLiveRows(records.map((item: any) => [String(item.vehicle_number || "—"), String(item.vehicle_type || "—"), String(item.driver?.full_name || "Unassigned"), String(item.vehicle_model || "—"), String(item.status || "ACTIVE").replaceAll("_", " ")]));
         setRecordIds({});
-      } else {
+      } else if (title === "Payments") {
         const records = Array.isArray(body.payments) ? body.payments : [];
         setPaymentsSummary(body.summary ?? null);
         setLiveRows(records.map((item: any) => [String(item.provider_payment_id || item.reference_id || item.id), String(item.recipient_name || "Unknown"), item.date ? new Date(item.date).toLocaleDateString("en-IN") : "—", String(item.method || "—"), new Intl.NumberFormat("en-IN", { style: "currency", currency: item.currency || "INR" }).format(Number(item.amount || 0)), String(item.status || "—")]));
         setRecordIds({});
+      } else {
+        const records = title === "Project Managers" ? body.project_managers : body.unit_managers;
+        const managers = Array.isArray(records) ? records : [];
+        setManagerSummary({ total: managers.length, active: managers.filter((item: any) => item.status === "active").length, inactive: managers.filter((item: any) => item.status !== "active").length, recent: managers.filter((item: any) => { const joinedAt = item.joined_at ? new Date(item.joined_at).getTime() : 0; return joinedAt > Date.now() - 30 * 24 * 60 * 60 * 1000; }).length });
+        setLiveRows(managers.map((item: any) => [String(item.full_name || "—"), String(item.user_code || "—"), String(item.email || "—"), item.joined_at ? new Date(item.joined_at).toLocaleDateString("en-IN") : "—", String(item.status || "inactive")]));
+        setRecordIds(Object.fromEntries(managers.map((item: any) => [String(item.full_name || "—"), String(item.id)])));
       }
     }).catch((reason) => { if (active) { setLiveRows([]); setRecordIds({}); setLiveError(reason instanceof Error ? reason.message : `${title} could not load from the API.`); } }).finally(() => { if (active) setLiveLoading(false); });
     return () => { active = false; };
-  }, [title, accessToken]);
+  }, [title, accessToken, managerListVersion]);
   const data = sectionData[title] ?? sectionData.Orders;
   const rows = liveRows ?? data.rows;
   const filteredRows = rows.filter((row) => !search || row.join(" ").toLowerCase().includes(search.toLowerCase()));
@@ -194,6 +204,8 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
         ? data.metrics.map((metric, index) => ({ ...metric, value: String([vehiclesSummary.total, vehiclesSummary.assigned, vehiclesSummary.available, vehiclesSummary.maintenance][index] ?? 0) }))
       : title === "Payments" && paymentsSummary
         ? data.metrics.map((metric, index) => ({ ...metric, value: String([paymentsSummary.total, paymentsSummary.paid, paymentsSummary.processing, paymentsSummary.needs_review][index] ?? 0) }))
+      : (title === "Project Managers" || title === "Unit Managers") && managerSummary
+        ? data.metrics.map((metric, index) => ({ ...metric, value: String([managerSummary.total, managerSummary.active, managerSummary.inactive, managerSummary.recent][index] ?? 0) }))
       : data.metrics;
 
   async function reviewLeave(leaveId: string, status: "approved" | "rejected") {
@@ -219,7 +231,7 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
         {displayMetrics.map(({ label, value, icon: MetricIcon }, index) => <article key={label} className={`flex min-h-[76px] items-center justify-between rounded-xl px-3 py-2.5 text-white shadow-[0_6px_18px_#132b4812] ${metricColors[index % metricColors.length]}`}><div><p className="text-xs font-extrabold text-white">{label}</p><strong className="mt-1.5 block text-xl font-extrabold leading-none">{value}</strong></div><MetricIcon size={21} className="text-white"/></article>)}
       </section>
       <section className="dash-panel overflow-hidden">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1fa] px-4 py-3 sm:px-5"><div><h3 className="text-[13px] font-extrabold text-[#102957]">{title} Overview</h3><p className="mt-1 text-[11px] text-[#7d8ba6]">{filteredRows.length} records</p></div><div className="flex items-center gap-2"><label className="flex h-9 items-center gap-2 rounded-lg border border-[#dfe6f1] bg-white px-3 text-[#536987]"><Search size={14}/><input className="w-36 bg-transparent text-[11px] outline-none placeholder:text-[#8a98af] sm:w-48" placeholder="Search table..." value={search} onChange={(event) => updateSearch(event.target.value)} aria-label={`Search ${title}`}/></label>{title === "Orders" && onAssignOrder && <button type="button" onClick={onAssignOrder} className="inline-flex items-center gap-1.5 rounded-lg bg-[#13a45b] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#08783e]"><PackagePlus size={14}/>Assign Order</button>}{title === "Vehicles" && onAssignVehicle && <button type="button" onClick={onAssignVehicle} className="inline-flex items-center gap-1.5 rounded-lg bg-[#13a45b] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#08783e]"><Truck size={14}/>Assign Vehicle</button>}<button type="button" onClick={() => window.print()} className="rounded-lg bg-[#102957] px-3 py-2 text-[11px] font-semibold text-white">Export</button></div></header>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1fa] px-4 py-3 sm:px-5"><div><h3 className="text-[13px] font-extrabold text-[#102957]">{title} Overview</h3><p className="mt-1 text-[11px] text-[#7d8ba6]">{filteredRows.length} records</p></div><div className="flex items-center gap-2"><label className="flex h-9 items-center gap-2 rounded-lg border border-[#dfe6f1] bg-white px-3 text-[#536987]"><Search size={14}/><input className="w-36 bg-transparent text-[11px] outline-none placeholder:text-[#8a98af] sm:w-48" placeholder="Search table..." value={search} onChange={(event) => updateSearch(event.target.value)} aria-label={`Search ${title}`}/></label>{canAddUser && onAddUser && (title === "Project Managers" || title === "Unit Managers") && <button type="button" onClick={onAddUser} className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-[11px] font-bold text-white hover:bg-blue-800"><UserPlus size={14}/>Add user</button>}{title === "Orders" && onAssignOrder && <button type="button" onClick={onAssignOrder} className="inline-flex items-center gap-1.5 rounded-lg bg-[#13a45b] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#08783e]"><PackagePlus size={14}/>Assign Order</button>}{title === "Vehicles" && onAssignVehicle && <button type="button" onClick={onAssignVehicle} className="inline-flex items-center gap-1.5 rounded-lg bg-[#13a45b] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#08783e]"><Truck size={14}/>Assign Vehicle</button>}<button type="button" onClick={() => window.print()} className="rounded-lg bg-[#102957] px-3 py-2 text-[11px] font-semibold text-white">Export</button></div></header>
         {liveError && <p role="alert" className="border-b border-rose-100 bg-rose-50 px-4 py-3 text-xs text-rose-700">{title} could not load: {liveError}</p>}
         <div className="overflow-x-auto"><table className={`w-full min-w-[680px] text-left ${title === "Orders" ? "text-[12px]" : "text-[11px]"}`}><thead className="bg-[#f5f7fc] text-[#35496e]"><tr>{data.columns.map((column) => <th key={column} className="px-4 py-3 font-bold">{column}</th>)}</tr></thead><tbody>{liveLoading ? <tr><td colSpan={data.columns.length} className="px-4 py-10 text-center text-[11px] text-[#71819d]">Loading {title.toLowerCase()}…</td></tr> : pageRows.map((row, rowIndex) => { const targetId = recordIds[row[0]]; const onRowClick = title === "Orders" && targetId ? () => onOrderClick?.(targetId) : title === "Drivers" && targetId ? () => onDriverClick?.(targetId) : undefined; const visibleCells = title === "Leaves" ? row.slice(0, data.columns.length) : row; return <tr key={`${row[0]}-${rowIndex}`} onClick={onRowClick} onKeyDown={(event) => { if (onRowClick && (event.key === "Enter" || event.key === " ")) onRowClick(); }} tabIndex={onRowClick ? 0 : undefined} className={`border-t border-[#edf1f7] hover:bg-[#fafbfe] ${onRowClick ? "cursor-pointer" : ""}`}>{visibleCells.map((cell, cellIndex) => <td key={`${cell}-${cellIndex}`} className={`px-4 py-3 ${cellIndex === 0 ? "font-bold text-[#172e53]" : "font-medium text-[#526481]"}`}>{title === "Leaves" && data.columns[cellIndex] === "Actions" ? <select aria-label={`Action for leave by ${row[0]}`} value={row[4] === "pending" ? "" : row[4]} disabled={row[4] !== "pending"} onChange={(event) => { if (event.target.value === "approved" || event.target.value === "rejected") void reviewLeave(row[6], event.target.value); }} className="rounded-md border border-[#dfe6f1] bg-white px-2 py-1.5 text-[10px] font-bold text-[#18365d] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"><option value="" disabled>Action</option><option value="approved">Approve</option><option value="rejected">Reject</option></select> : title === "Leaves" && data.columns[cellIndex] === "Status" ? <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${cell === "approved" ? "bg-emerald-50 text-emerald-700" : cell === "rejected" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"}`}>{cell}</span> : cellIndex === visibleCells.length - 1 ? <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold ${/active|paid|delivered|ready|processed|on duty/i.test(cell) ? "bg-emerald-50 text-emerald-700" : /pending|review|processing|route|maintenance|due|unread/i.test(cell) ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"}`}>{cell}</span> : cell}</td>)}</tr>; })}{!liveLoading && filteredRows.length === 0 && <tr><td colSpan={data.columns.length} className="px-4 py-10 text-center text-[11px] text-[#71819d]">{liveError ? "Leave requests unavailable." : "No matching records."}</td></tr>}</tbody></table></div>
         <footer className="flex items-center justify-end gap-2 border-t border-[#edf1fa] px-4 py-2.5"><span className="mr-2 text-[11px] text-[#71819d]">Page {activePage} of {pageCount}</span><button type="button" onClick={() => setCurrentPage(Math.max(1, activePage - 1))} disabled={activePage === 1} aria-label="Previous page" className="grid size-7 place-items-center rounded-md border border-[#dfe6f1] text-[#38537d] disabled:opacity-40"><ChevronLeft size={14}/></button><button type="button" onClick={() => setCurrentPage(Math.min(pageCount, activePage + 1))} disabled={activePage === pageCount} aria-label="Next page" className="grid size-7 place-items-center rounded-md border border-[#dfe6f1] text-[#38537d] disabled:opacity-40"><ChevronRight size={14}/></button></footer>      </section>
