@@ -11,6 +11,7 @@
 
 
   Settings,
+  ShieldAlert,
   Truck,
   Users,
 
@@ -36,6 +37,7 @@ export const navigationItems: NavigationItem[] = [
   { label: "Complaints", icon: MessageCircle },
   { label: "Support", icon: Headphones },
   { label: "Settings", icon: Settings },
+  { label: "System Logs", icon: ShieldAlert },
 ];
 
 

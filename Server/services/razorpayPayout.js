@@ -92,6 +92,19 @@ export function getPayout(payoutId) {
   return request(`/payouts/${encodeURIComponent(payoutId)}`);
 }
 
+export async function getPayoutByReference(referenceId) {
+  const query = new URLSearchParams({
+    account_number: env.razorpay.accountNumber,
+    reference_id: referenceId,
+    count: '100',
+  });
+  const result = await request(`/payouts?${query.toString()}`);
+  const matches = (Array.isArray(result.items) ? result.items : [])
+    .filter((item) => item.reference_id === referenceId);
+  if (matches.length > 1) throw new ApiError(502, 'Multiple Razorpay payouts match this transaction reference; manual reconciliation is required');
+  return matches[0] || null;
+}
+
 export function verifyWebhookSignature(rawBody, signature) {
   if (!env.razorpay.webhookSecret) throw new ApiError(500, 'Razorpay webhook secret is not configured');
   if (!signature) throw new ApiError(400, 'Razorpay webhook signature is missing');

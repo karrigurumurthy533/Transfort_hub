@@ -11,9 +11,11 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "test": "node --test",
     "db:setup": "node scripts/setupDb.js",
     "migrate:vehicle-registry": "node scripts/migrateVehicleRegistry.js",
     "migrate:salary-payouts-to-transactions": "node scripts/migrateSalaryPayoutsToTransactions.js",
+    "migrate:salary-period-index": "node scripts/migrateSalaryPeriodIndex.js",
     "migrate": "node scripts/setupDb.js",
     "smtp:check": "node scripts/checkSmtpConnectivity.js"
   },

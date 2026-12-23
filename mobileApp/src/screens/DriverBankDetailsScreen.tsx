@@ -22,7 +22,7 @@ export default function DriverBankDetailsScreen() {
   const [saveError, setSaveError] = useState('');
   const form = editedForm ?? {
     accountHolder: bank?.account_holder_name || profile.data?.user.full_name || '',
-    accountNumber: bank?.account_number || '',
+    accountNumber: '',
     ifsc: bank?.ifsc_code || '',
     bankName: bank?.bank_name || '',
     branch: bank?.branch_name || '',
@@ -45,14 +45,14 @@ export default function DriverBankDetailsScreen() {
       setIfscError(validationError);
       return;
     }
-    if (!form.accountHolder.trim() || !form.accountNumber.trim() || !form.bankName.trim()) {
-      setSaveError('Account holder, account number, and bank name are required.');
+    if (!form.accountHolder.trim() || (!form.accountNumber.trim() && !bank?.account_number) || !form.bankName.trim()) {
+      setSaveError('Account holder, account number, and bank name are required for a new bank account.');
       return;
     }
     setSaveError('');
     saveMutation.mutate({
       account_holder_name: form.accountHolder.trim(),
-      account_number: form.accountNumber.trim(),
+      ...(form.accountNumber.trim() ? { account_number: form.accountNumber.trim() } : {}),
       ifsc_code: normalizedIfsc,
       bank_name: form.bankName.trim(),
       branch_name: form.branch.trim(),
@@ -75,7 +75,7 @@ export default function DriverBankDetailsScreen() {
         {profile.isError ? <View style={{ gap: spacing.xs }}><AppText style={{ color: colors.danger }}>{profile.error instanceof Error ? profile.error.message : 'Could not load bank details.'}</AppText><Pressable accessibilityRole="button" onPress={() => void profile.refetch()}><AppText variant="label" style={{ color: '#E99413' }}>Retry</AppText></Pressable></View> : null}
         <View style={{ marginHorizontal: -spacing.xs, gap: spacing.md, padding: spacing.md, borderRadius: 22, borderWidth: 1, borderColor: '#EAEBF0', backgroundColor: colors.white, elevation: 1 }}>
           <TextField label="Account holder name" icon={{ ios: 'person.fill', android: 'person', web: 'person' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder="Name on bank account" autoComplete="name" value={form.accountHolder} onChangeText={(value) => updateField('accountHolder', value)} />
-          <TextField label="Account number" icon={{ ios: 'creditcard.fill', android: 'credit_card', web: 'credit_card' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder="Enter account number" keyboardType="number-pad" value={form.accountNumber} onChangeText={(value) => updateField('accountNumber', value)} />
+          <TextField label="Account number" icon={{ ios: 'creditcard.fill', android: 'credit_card', web: 'credit_card' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder={bank?.account_number_last4 ? `Current account ends in ${bank.account_number_last4}; enter to replace` : 'Enter account number'} keyboardType="number-pad" value={form.accountNumber} onChangeText={(value) => updateField('accountNumber', value)} />
           <TextField label="IFSC code *" icon={{ ios: 'barcode.viewfinder', android: 'qr_code_2', web: 'qr_code_2' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder="e.g. SBIN0001234" autoCapitalize="characters" autoCorrect={false} maxLength={11} value={form.ifsc} onChangeText={(value) => { updateField('ifsc', normalizeIfscInput(value)); setIfscError(''); }} />
           {ifscError ? <AppText variant="caption" style={{ color: colors.danger }}>{ifscError}</AppText> : <AppText variant="caption" muted>11 characters: first 4 letters, 0 in position 5, followed by 6 letters or numbers.</AppText>}
           <TextField label="Bank name" icon={{ ios: 'building.columns.fill', android: 'account_balance', web: 'account_balance' }} iconTintColor="#E99413" labelStyle={styles.fieldLabel} containerStyle={styles.fieldContainer} style={styles.fieldInput} placeholder="Enter bank name" value={form.bankName} onChangeText={(value) => updateField('bankName', value)} />

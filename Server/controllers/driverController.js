@@ -7,6 +7,7 @@ import { Admin, Attendance, Bank, Driver, DriverRequest, Leave, Session, Upload,
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAuditLog } from '../utils/auditLogger.js';
+import { logEvent } from '../utils/structuredLogger.js';
 import {
   attendanceView,
   currentIndiaDate,
@@ -305,6 +306,17 @@ export const registerDriver = asyncHandler(async (req, res) => {
         has_signature: Boolean(driver.signature_url),
       },
     });
+    await recordAuditLog({
+      actorUserId: driver._id,
+      actorModel: 'Driver',
+      actorRole: 'driver',
+      action: 'DRIVER_BANK_DETAILS_CREATED',
+      entityType: 'Bank',
+      entityId: bank._id,
+      severity: 'SECURITY',
+      metadata: { driver_id: String(driver._id), fields: ['account_holder_name', 'account_number', 'ifsc_code', 'bank_name'] },
+      throwOnFailure: true,
+    });
 
     res.status(201).json({
       message: 'Driver registered. Documents submitted for KYC verification.',
@@ -541,6 +553,7 @@ export const sendDriverLoginOtp = asyncHandler(async (req, res) => {
   }
 
   otpRequests.set(digits, Date.now() + DRIVER_OTP_TTL_MS);
+  await logEvent({ eventName: 'DRIVER_OTP_REQUESTED', severity: 'SECURITY', message: 'Driver requested a development OTP', module: 'driverController', functionName: 'sendDriverLoginOtp' });
   res.json({
     message: 'Enter the one-time code sent to your mobile number.',
     expires_in_seconds: DRIVER_OTP_TTL_MS / 1000,
@@ -595,6 +608,8 @@ export const verifyDriverOtp = asyncHandler(async (req, res) => {
     token_hash: createHash('sha256').update(token).digest('hex'),
     expires_at: expiresAt,
   });
+
+  await logEvent({ eventName: 'DRIVER_AUTHENTICATION_SUCCEEDED', severity: 'SUCCESS', message: 'Driver OTP sign-in succeeded', module: 'driverController', functionName: 'verifyDriverOtp', context: { user_id: String(user._id), user_role: 'driver' } });
 
   res.json({
     message: 'Signed in successfully',
@@ -721,6 +736,20 @@ export const updateDriverProfile = asyncHandler(async (req, res) => {
         { upsert: true, returnDocument: 'after', runValidators: true, setDefaultsOnInsert: true },
       )
       : null;
+
+    if (bank) {
+      await recordAuditLog({
+        actorUserId: req.authUser.id,
+        actorModel: 'Driver',
+        actorRole: 'driver',
+        action: 'DRIVER_BANK_DETAILS_CHANGED',
+        entityType: 'Bank',
+        entityId: bank._id,
+        severity: 'SECURITY',
+        metadata: { driver_id: String(user._id), fields: Object.keys(bankUpdates), account_number_updated: Object.hasOwn(bankUpdates, 'account_number') },
+        throwOnFailure: true,
+      });
+    }
 
     if (signaturePayload) {
       // Signature data and its Cloudinary reference are stored only on Driver.

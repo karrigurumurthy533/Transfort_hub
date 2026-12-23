@@ -2,12 +2,15 @@ import { closeDatabaseConnection, connectDatabase } from '../config/db.js';
 import {
   Admin,
   Attendance,
+  AccessLog,
+  ApplicationLog,
   AuditLog,
   Bank,
   Driver,
   DriverLocation,
   DriverLocationHistory,
   Order,
+  PayoutWebhookEvent,
   DriverRequest,
   ErrorLog,
   Leave,
@@ -45,7 +48,10 @@ async function setupDatabase() {
     Leave,
     ErrorLog,
     AuditLog,
+    ApplicationLog,
+    AccessLog,
     Transaction,
+    PayoutWebhookEvent,
   ];
   for (const model of models) {
     await model.syncIndexes();

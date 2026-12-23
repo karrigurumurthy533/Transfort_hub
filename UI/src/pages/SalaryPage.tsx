@@ -70,7 +70,7 @@ export function SalaryPage() {
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json", ...(options.headers || {}) },
     });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.message || "Request failed");
+    if (!response.ok) throw new Error(body.error?.message || body.message || "Request failed");
     return body;
   }
 
@@ -151,6 +151,7 @@ export function SalaryPage() {
       await load();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not process payout");
+      await load();
     } finally {
       setLoading(false);
     }
@@ -163,6 +164,19 @@ export function SalaryPage() {
       await load();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not refresh payout");
+    }
+  }
+
+  async function confirmPayoutBeneficiary(id: string) {
+    setLoading(true);
+    try {
+      await request(`/payouts/${encodeURIComponent(id)}/beneficiary/confirm`, { method: "POST" });
+      toast.success("Current bank details reviewed for this payout");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not review beneficiary details");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -224,7 +238,7 @@ export function SalaryPage() {
     setBulkLoading(true);
     try {
       const body = await request("/payouts/bulk/process", { method: "POST", body: JSON.stringify({ month: bulkMonth, mode, payouts: rows }) });
-      toast.success(`Bulk run complete: ${body.submitted} submitted, ${body.failed} failed, ${body.skipped} skipped`);
+      toast.success(`Bulk run complete: ${body.submitted} submitted, ${body.failed} failed, ${body.skipped} skipped, ${body.uncertain || 0} need reconciliation`);
       await Promise.all([load(), loadBulkPreview(bulkMonth)]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not process bulk payouts");
@@ -235,7 +249,7 @@ export function SalaryPage() {
 
   const statusClass = (status: string) =>
     status === "PROCESSED" ? "bg-emerald-100 text-emerald-700" :
-    status === "FAILED" || status === "REVERSED" ? "bg-red-100 text-red-700" :
+    status === "FAILED" || status === "REVERSED" || status === "CANCELLED" || status === "REJECTED" ? "bg-red-100 text-red-700" :
     "bg-amber-100 text-amber-700";
   const selectedBulkTotal = selectedBulkRows.reduce((sum, row) => sum + (Number.isFinite(row.amount) ? row.amount : 0), 0);
 
@@ -311,7 +325,7 @@ export function SalaryPage() {
                   <td className="font-bold">{rupees(payout.amount)}</td><td>{payout.mode}</td>
                   <td><span className={`rounded-full px-2 py-1 text-[10px] font-bold ${statusClass(payout.status)}`}>{payout.status}</span>{payout.failure_reason && <small className="mt-1 block max-w-48 text-red-600">{payout.failure_reason}</small>}</td>
                   <td><span className="block">{payout.utr || "—"}</span><small className="text-[10px] text-[#71819d]">{payout.razorpay_payout_id || "Not submitted"}</small></td>
-                  <td className="px-4"><div className="flex gap-2">{["DRAFT", "FAILED"].includes(payout.status) && <button type="button" onClick={() => void processPayout(payout.id)} className="rounded-md bg-blue-600 px-2.5 py-1.5 text-[10px] font-bold text-white">Process</button>}{payout.razorpay_payout_id && <button type="button" onClick={() => void refreshPayout(payout.id)} className="rounded-md border border-[#dfe6f1] px-2.5 py-1.5 text-[10px] font-bold">Refresh</button>}</div></td>
+                  <td className="px-4"><div className="flex gap-2">{(payout.status === "DRAFT" || (["FAILED", "REJECTED", "CANCELLED"].includes(payout.status) && Boolean(payout.razorpay_payout_id))) && <button type="button" onClick={() => void processPayout(payout.id)} className="rounded-md bg-blue-600 px-2.5 py-1.5 text-[10px] font-bold text-white">{payout.status === "DRAFT" ? "Process" : "Retry failed payout"}</button>}{payout.status === "DRAFT" && payout.failure_reason?.includes("bank details changed") && <button type="button" onClick={() => void confirmPayoutBeneficiary(payout.id)} className="rounded-md border border-amber-300 px-2.5 py-1.5 text-[10px] font-bold">Review bank change</button>}{(Boolean(payout.razorpay_payout_id) || ["SUBMITTING", "FAILED"].includes(payout.status)) && <button type="button" onClick={() => void refreshPayout(payout.id)} className="rounded-md border border-[#dfe6f1] px-2.5 py-1.5 text-[10px] font-bold">Reconcile</button>}</div></td>
                 </tr>
               ))}
               {!loading && payouts.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-[#71819d]">No salary payouts yet.</td></tr>}

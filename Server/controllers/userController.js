@@ -4,6 +4,7 @@ import env from '../config/env.js';
 import { Admin, Driver, PasswordResetToken, Session } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { logEvent } from '../utils/structuredLogger.js';
 import { sendPasswordResetLink, sendUserCredentials } from '../utils/emailService.js';
 import {
   deleteCloudinaryAssets,
@@ -360,6 +361,8 @@ export const signIn = asyncHandler(async (req, res) => {
     expires_at: expiresAt,
   });
 
+  await logEvent({ eventName: 'ADMIN_AUTHENTICATION_SUCCEEDED', severity: 'SUCCESS', message: 'Administrator sign-in succeeded', module: 'userController', functionName: 'signIn', context: { user_id: String(user._id), user_role: user.role } });
+
   res.json({
     message: 'Signed in successfully',
     token_type: 'Bearer',
@@ -388,6 +391,8 @@ export const signOut = asyncHandler(async (req, res) => {
   if (!session) {
     throw new ApiError(401, 'Session is invalid, expired, or already signed out');
   }
+
+  await logEvent({ eventName: 'AUTHENTICATION_SESSION_REVOKED', severity: 'INFO', message: 'User signed out', module: 'userController', functionName: 'signOut', context: { user_id: String(session.user_id), user_role: session.role } });
 
   res.json({ message: 'Signed out successfully' });
 });

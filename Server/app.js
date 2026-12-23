@@ -30,9 +30,15 @@ app.use('/api/v1/payouts/webhook', express.raw({ type: 'application/json', limit
 app.use(express.json({ limit: '4mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use((req, res, next) => {
-  const requestId = req.get('x-request-id') || crypto.randomUUID();
+  const incomingRequestId = req.get('x-request-id');
+  const incomingCorrelationId = req.get('x-correlation-id');
+  const validId = (value) => typeof value === 'string' && /^[a-zA-Z0-9._:-]{8,128}$/.test(value);
+  const requestId = validId(incomingRequestId) ? incomingRequestId : crypto.randomUUID();
+  const correlationId = validId(incomingCorrelationId) ? incomingCorrelationId : requestId;
   req.requestId = requestId;
+  req.correlationId = correlationId;
   res.set('x-request-id', requestId);
+  res.set('x-correlation-id', correlationId);
   next();
 });
 app.use(requestLogger);

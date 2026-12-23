@@ -1,6 +1,4 @@
-import mongoose from 'mongoose';
-import env from '../config/env.js';
-import { ErrorLog } from '../models/index.js';
+import { recordError } from '../utils/structuredLogger.js';
 import ApiError from '../utils/ApiError.js';
 
 const errorHandler = (error, req, res, _next) => {
@@ -33,23 +31,21 @@ const errorHandler = (error, req, res, _next) => {
       ? 'Internal server error'
       : candidate.message || 'Internal server error';
 
-  const isRegistrationOrLogin = /^\/api\/v1\/(?:driver\/(?:register|sendDriverLoginOtp|verifyDriverOtp)|user\/signin)\/?$/.test(req.path || '');
-  if (status >= 500 || isRegistrationOrLogin) {
-    console.error(`[${req.requestId || 'no-request-id'}]`, candidate);
-    if (mongoose.connection.readyState === 1) {
-      void ErrorLog.create({
-        request_id: req.requestId || null,
-        user_id: req.authUser?.id || null,
-        user_model: req.authUser?.role === 'driver' ? 'Driver' : 'Admin',
-        method: req.method,
-        request_path: req.path,
-        status_code: status,
-        message: candidate.message || 'Internal server error',
-        stack_trace: candidate.stack || null,
-      }).catch((logError) => {
-        console.error(`[${req.requestId || 'no-request-id'}] Failed to store API error log:`, logError);
-      });
-    }
+  if (status >= 400) {
+    const security = status === 401 || status === 403 || status === 429;
+    void recordError(candidate, {
+      eventName: security ? 'SECURITY_REQUEST_DENIED' : status >= 500 ? 'API_REQUEST_FAILED' : 'API_REQUEST_REJECTED',
+      severity: security ? 'SECURITY' : status >= 500 ? 'ERROR' : 'WARNING',
+      request_id: req.requestId || null,
+      correlation_id: req.correlationId || null,
+      user_id: req.authUser?.id || null,
+      user_role: req.authUser?.role || null,
+      http_method: req.method,
+      http_status: status,
+      request_path: req.path,
+      module: 'errorHandler',
+      functionName: 'errorHandler',
+    });
   }
 
   res.status(status).json({

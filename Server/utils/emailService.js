@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import env from '../config/env.js';
 import ApiError from './ApiError.js';
+import { logEvent } from './structuredLogger.js';
 
 function escapeHtml(value) {
   const entities = {
@@ -60,6 +61,7 @@ async function sendEmail({ to, subject, text, html, failureMessage }) {
       text,
       html,
     });
+    await logEvent({ eventName: 'EMAIL_DELIVERY_SUCCEEDED', severity: 'SUCCESS', message: 'Email notification delivered', module: 'emailService', functionName: 'sendEmail', metadata: { notification_type: String(subject).slice(0, 80) } });
   } catch (error) {
     console.error('SMTP email delivery failed:', {
       code: error?.code,

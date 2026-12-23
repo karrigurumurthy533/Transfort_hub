@@ -22,6 +22,7 @@ export type DriverProfile = {
   bank_details: {
     account_holder_name: string | null;
     account_number: string | null;
+    account_number_last4?: string | null;
     ifsc_code: string | null;
     bank_name: string | null;
     branch_name: string | null;
@@ -59,7 +60,7 @@ export type DriverProfileDocument = {
 
 export type DriverBankDetailsInput = {
   account_holder_name: string;
-  account_number: string;
+  account_number?: string;
   ifsc_code: string;
   bank_name: string;
   branch_name?: string;

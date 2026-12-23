@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Admin, Attendance, Bank, Driver, Leave, Upload, Vehicle } from '../models/index.js';
 import ApiError from './ApiError.js';
+import { maskBankAccountNumber } from '../services/payoutInvariants.js';
 
 export const KYC_STATUSES = ['PENDING', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'NEEDS_CORRECTION'];
 
@@ -30,11 +31,13 @@ export function currentIndiaDate() {
 
 export function formatBankDetails(bank) {
   if (!bank) return null;
+  const accountNumber = String(bank.account_number ?? '');
   return {
     ...(bank._id ? { id: String(bank._id) } : {}),
     ...(bank.driver_id ? { driver_id: String(bank.driver_id) } : {}),
     account_holder_name: bank.account_holder_name ?? null,
-    account_number: bank.account_number ?? null,
+    account_number: maskBankAccountNumber(accountNumber),
+    account_number_last4: accountNumber ? accountNumber.slice(-4) : null,
     ifsc_code: bank.ifsc_code ?? null,
     bank_name: bank.bank_name ?? null,
     branch_name: bank.branch_name ?? null,

@@ -14,6 +14,7 @@ import { DriverDetailsPage } from "../pages/DriverDetailsPage";
 import { SettingsPage } from "../pages/SettingsPage";
 import { SalaryPage } from "../pages/SalaryPage";
 import { ReportsPage } from "../pages/ReportsPage";
+import { SystemLogsPage } from "../pages/SystemLogsPage";
 import { navigationItems } from "../data/navigation";
 
 type DashboardRole = "admin" | "project_manager" | "unit_manager" | "driver";
@@ -31,6 +32,7 @@ export function DashboardLayout({ children, role }: { children: ReactNode; role:
   const visibleNavigationItems = navigationItems.filter(({ label }) => {
     if (label === "Project Managers" && (role === "project_manager" || role === "unit_manager")) return false;
     if (label === "Unit Managers" && role === "unit_manager") return false;
+    if (label === "System Logs" && role !== "admin") return false;
     return true;
   });
 
@@ -41,7 +43,7 @@ export function DashboardLayout({ children, role }: { children: ReactNode; role:
       <div className="min-h-screen lg:pl-[224px]">
         <Header title={title} onMenu={() => setMobileOpen(true)} onSearch={setSearch} onNotifications={() => navigate("Notifications")} onProfile={() => navigate("Profile")} />
         <main className="mx-auto min-h-[calc(100vh-76px)] max-w-[1700px] px-3 py-3 sm:px-4 lg:px-5">
-          {activePage === "Dashboard" ? children : activePage === "Profile" ? <ProfilePage /> : activePage === "Assign Order" ? <AssignOrderPage onBack={() => navigate("Orders")} /> : activePage === "Assign Vehicle" ? <AssignVehiclePage onBack={() => navigate("Vehicles")} /> : activePage === "Order Details" ? <OrderDetailsPage orderId={selectedOrderId} onBack={() => navigate("Orders")} onDriverClick={(id) => { setSelectedDriverId(id); navigate("Driver Details"); }} /> : activePage === "Driver Details" ? <DriverDetailsPage driverId={selectedDriverId} onBack={() => navigate("Drivers")} /> : activePage === "Salary" ? <SalaryPage /> : activePage === "Reports" ? <ReportsPage /> : activePage === "Notifications" ? <NotificationsPage search={search} /> : activePage === "Settings" ? <SettingsPage /> : <SectionPage title={activePage} search={search} onSearch={setSearch} onAssignOrder={() => navigate("Assign Order")} onAssignVehicle={() => navigate("Assign Vehicle")} onOrderClick={(id) => { setSelectedOrderId(id); navigate("Order Details"); }} onDriverClick={(id) => { setSelectedDriverId(id); navigate("Driver Details"); }} />}
+          {activePage === "Dashboard" ? children : activePage === "Profile" ? <ProfilePage /> : activePage === "Assign Order" ? <AssignOrderPage onBack={() => navigate("Orders")} /> : activePage === "Assign Vehicle" ? <AssignVehiclePage onBack={() => navigate("Vehicles")} /> : activePage === "Order Details" ? <OrderDetailsPage orderId={selectedOrderId} onBack={() => navigate("Orders")} onDriverClick={(id) => { setSelectedDriverId(id); navigate("Driver Details"); }} /> : activePage === "Driver Details" ? <DriverDetailsPage driverId={selectedDriverId} onBack={() => navigate("Drivers")} /> : activePage === "Salary" ? <SalaryPage /> : activePage === "Reports" ? <ReportsPage /> : activePage === "System Logs" && role === "admin" ? <SystemLogsPage /> : activePage === "Notifications" ? <NotificationsPage search={search} /> : activePage === "Settings" ? <SettingsPage /> : <SectionPage title={activePage} search={search} onSearch={setSearch} onAssignOrder={() => navigate("Assign Order")} onAssignVehicle={() => navigate("Assign Vehicle")} onOrderClick={(id) => { setSelectedOrderId(id); navigate("Order Details"); }} onDriverClick={(id) => { setSelectedDriverId(id); navigate("Driver Details"); }} />}
         </main>
       </div>
       <Toaster position="top-right" />
