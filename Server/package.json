@@ -6,12 +6,13 @@
   "description": "TransfortHub Express API with Node.js, JavaScript, and MongoDB",
   "main": "server.js",
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test",
+    "build": "node scripts/checkSyntax.js",
     "db:setup": "node scripts/setupDb.js",
     "migrate:vehicle-registry": "node scripts/migrateVehicleRegistry.js",
     "migrate:salary-payouts-to-transactions": "node scripts/migrateSalaryPayoutsToTransactions.js",
