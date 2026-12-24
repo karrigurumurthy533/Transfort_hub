@@ -28,6 +28,8 @@ async function setupDatabase() {
       vehicle: '',
     },
   });
+  // Existing fleet records are company / D-Mart vehicles unless explicitly marked otherwise.
+  await Vehicle.collection.updateMany({ owner_type: { $exists: false } }, { $set: { owner_type: 'COMPANY' } });
   const models = [
     Admin,
     Driver,

@@ -9,6 +9,7 @@ const orderItemSchema = new Schema({
 }, { _id: false });
 
 const orderSchema = new Schema({
+  provider: { type: String, enum: ['DMART', 'CEMENT_FACTORY'], default: 'DMART', index: true },
   external_order_id: { type: String, default: '', trim: true, maxlength: 120 },
   unit_id: { type: String, default: '', trim: true, maxlength: 120 },
   recipient_name: { type: String, default: '', trim: true, maxlength: 160 },
@@ -32,6 +33,7 @@ const orderSchema = new Schema({
 }, { _id: true });
 
 const dmartOrderImportSchema = new Schema({
+  provider: { type: String, enum: ['DMART', 'CEMENT_FACTORY'], default: 'DMART', index: true },
   uploaded_by: { type: Schema.Types.ObjectId, ref: 'Admin', required: true, index: true },
   uploaded_by_name: { type: String, required: true },
   source_file_name: { type: String, required: true },

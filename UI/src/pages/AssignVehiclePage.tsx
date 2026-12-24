@@ -15,10 +15,11 @@ export function AssignVehiclePage({ onBack }: { onBack: () => void }) {
   const [driversError, setDriversError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [ownerType, setOwnerType] = useState<"COMPANY" | "CEMENT_FACTORY">("COMPANY");
 
   useEffect(() => {
     let active = true;
-    fetch(`${apiBase}/admin/listVehicleDrivers`, { headers: { Authorization: `Bearer ${accessToken}` } })
+    fetch(`${apiBase}/admin/listVehicleDrivers?owner_type=${ownerType}`, { headers: { Authorization: `Bearer ${accessToken}` } })
       .then(async (response) => {
         const body = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(body.message || "Could not load drivers");
@@ -28,7 +29,7 @@ export function AssignVehiclePage({ onBack }: { onBack: () => void }) {
       .catch((error) => { if (active) setDriversError(error instanceof Error ? error.message : "Could not load drivers"); })
       .finally(() => { if (active) setDriversLoading(false); });
     return () => { active = false; };
-  }, [accessToken, apiBase]);
+  }, [accessToken, apiBase, ownerType]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -73,12 +74,13 @@ export function AssignVehiclePage({ onBack }: { onBack: () => void }) {
         </aside>
         <div className="p-5 sm:p-7 lg:p-9">
           <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Vehicle supplied by<select name="owner_type" value={ownerType} onChange={(event) => setOwnerType(event.target.value as "COMPANY" | "CEMENT_FACTORY")} className="w-full rounded-xl border border-[#dfe6f1] bg-white px-3 py-3 text-sm text-[#102957] outline-none focus:border-blue-500"><option value="COMPANY">Company / D-Mart</option><option value="CEMENT_FACTORY">Cement factory</option></select></label>
             <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Vehicle number<input name="vehicle_number" required placeholder="Enter registration number" className="w-full rounded-xl border border-[#dfe6f1] px-3 py-3 text-sm text-[#102957] outline-none focus:border-blue-500"/></label>
             <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Vehicle type<select name="vehicle_type" required defaultValue="" className="w-full rounded-xl border border-[#dfe6f1] bg-white px-3 py-3 text-sm text-[#102957] outline-none focus:border-blue-500"><option value="" disabled>Select vehicle type</option><option>Heavy Truck</option><option>Medium Truck</option><option>Cargo Van</option><option>Mini Truck</option></select></label>
             <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Vehicle model<input name="vehicle_model" placeholder="Optional model" className="w-full rounded-xl border border-[#dfe6f1] px-3 py-3 text-sm text-[#102957] outline-none focus:border-blue-500"/></label>
             <label className="grid gap-1.5 text-xs font-semibold text-[#536987]">Assign driver<select name="driver_id" required defaultValue="" disabled={driversLoading || Boolean(driversError)} className="w-full rounded-xl border border-[#dfe6f1] bg-white px-3 py-3 text-sm text-[#102957] outline-none focus:border-blue-500 disabled:bg-slate-100"><option value="">{driversLoading ? "Loading drivers…" : driversError ? "Drivers unavailable" : "Select an eligible driver"}</option>{availableDrivers.map((driver) => <option key={driver.id} value={driver.id}>{driver.full_name} ({driver.user_code})</option>)}</select>{driversError && <span role="alert" className="text-[11px] text-rose-600">{driversError}</span>}{!driversLoading && !driversError && availableDrivers.length === 0 && <span className="text-[11px] text-amber-700">No unassigned drivers with approved KYC are available.</span>}</label>
           </div>
-          <p className="mt-4 text-[11px] leading-5 text-[#71819d]">Driver assignment also requires approved driving license and identity documents.</p>
+          <p className="mt-4 text-[11px] leading-5 text-[#71819d]">The admin registers the supplied vehicle and assigns it to an eligible driver. Drivers may have one company vehicle and one cement factory vehicle. Assignment requires approved driving license and identity documents.</p>
           <div className="mt-6 flex justify-end"><button type="submit" disabled={submitting || driversLoading || Boolean(driversError) || availableDrivers.length === 0} className="rounded-xl bg-[#13a45b] px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-emerald-900/15 transition hover:bg-[#08783e] disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "Submitting…" : "Register and assign vehicle"}</button></div>
         </div>
       </form>

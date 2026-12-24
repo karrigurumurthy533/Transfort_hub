@@ -16,6 +16,7 @@ type HistoryFilter = (typeof filters)[number];
 type TripOrder = {
   key: string;
   id: string;
+  provider: string;
   date: string;
   time: string;
   items: number;
@@ -50,6 +51,7 @@ export default function TripsScreen() {
       return {
         key: String(order._id || (String(order.external_order_id || order.order_id) + '-' + index)),
         id: String(order.external_order_id || order.order_id || order._id),
+        provider: order.provider === 'CEMENT_FACTORY' ? 'Cement factory' : 'D-Mart',
         date: validDate && assignedAt ? assignedAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recently assigned',
         time: validDate && assignedAt ? assignedAt.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '',
         items: Array.isArray(order.items) ? order.items.length : 0,
@@ -95,6 +97,7 @@ export default function TripsScreen() {
               </View>
             </View>
             <AppText style={{ color: '#555D6B', fontSize: 12 }}>{order.date}{order.time ? ' \u00b7 ' + order.time : ''}</AppText>
+            <AppText style={{ color: '#365FB5', fontSize: 11, fontWeight: '700' }}>{order.provider} vehicle</AppText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 3 }}>
               <SymbolView name={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }} tintColor="#101F42" size={19} />
               <AppText numberOfLines={2} style={{ flex: 1, color: '#101F42', fontSize: 14, lineHeight: 19, fontWeight: '600' }}>{order.pickup} &rarr; {order.drop}</AppText>

@@ -6,6 +6,7 @@ export type AssignedDriverOrder = {
   _id: string;
   order_id: string;
   external_order_id: string;
+  provider?: 'DMART' | 'CEMENT_FACTORY';
   unit_id: string;
   pickup_location: string;
   drop_location: string;

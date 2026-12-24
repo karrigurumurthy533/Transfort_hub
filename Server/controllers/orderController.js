@@ -235,6 +235,7 @@ function canViewImport(importRecord, user) {
 function importView(record) {
   return {
     id: String(record._id),
+    provider: record.provider ?? 'DMART',
     source_file_name: record.source_file_name,
     source_mime_type: record.source_mime_type,
     status: record.status,
@@ -269,7 +270,10 @@ export const extractOrderDocument = asyncHandler(async (req, res) => {
       : await extractSpreadsheet(file.buffer, isCsv);
   if (!orders.length) throw new ApiError(422, 'No order rows were found in the uploaded document');
   if (orders.length > 500) throw new ApiError(413, 'An import can contain at most 500 orders');
+  const provider = String(req.body?.provider ?? 'DMART').trim().toUpperCase();
+  if (!['DMART', 'CEMENT_FACTORY'].includes(provider)) throw new ApiError(400, 'provider must be DMART or CEMENT_FACTORY');
   const record = await Order.create({
+    provider,
     uploaded_by: req.authUser.id,
     uploaded_by_name: req.authUser.full_name ?? 'Unit Manager',
     source_file_name: file.originalname.slice(0, 255),
@@ -304,6 +308,12 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
     kyc_status: 'APPROVED',
   }).select('_id').lean();
   if (!assignableDriver) throw new ApiError(400, 'Assigned driver must be active and have approved KYC');
+  const provider = String(req.body?.provider ?? record.provider ?? 'DMART').trim().toUpperCase();
+  if (!['DMART', 'CEMENT_FACTORY'].includes(provider)) throw new ApiError(400, 'provider must be DMART or CEMENT_FACTORY');
+  const requiredOwner = provider === 'CEMENT_FACTORY' ? 'CEMENT_FACTORY' : 'COMPANY';
+  if (!await Vehicle.exists({ driver_id: assignedDriverId, owner_type: requiredOwner === 'COMPANY' ? { $in: ['COMPANY', null] } : requiredOwner, status: 'ACTIVE' })) {
+    throw new ApiError(409, `Assign an active ${provider === 'CEMENT_FACTORY' ? 'cement factory supplied' : 'company'} vehicle to this driver before approving the order`);
+  }
 
   const normalizedOrders = orders.map((order, index) => {
     if (!order || typeof order !== 'object' || Array.isArray(order)) throw new ApiError(400, `orders[${index}] must be an object`);
@@ -332,6 +342,7 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
       result[field] = value;
     }
     result.assigned_driver_id = String(assignedDriverId);
+    result.provider = provider;
     result.driver_response_status = 'PENDING';
     if (order.items !== undefined && !Array.isArray(order.items)) throw new ApiError(400, `orders[${index}].items must be an array`);
     result.items = (order.items || []).map((item, itemIndex) => {
@@ -351,6 +362,7 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
   });
 
   record.orders = normalizedOrders;
+  record.provider = provider;
   record.extraction_warnings = [];
   record.status = 'APPROVED';
   record.submitted_at = new Date();
@@ -360,7 +372,7 @@ export const approveOrderImport = asyncHandler(async (req, res) => {
   void recordAuditLog({
     actorUserId: req.authUser.id,
     actorModel: 'Admin',
-    action: 'DMART_ORDER_IMPORT_APPROVED',
+    action: provider === 'CEMENT_FACTORY' ? 'CEMENT_FACTORY_ORDER_IMPORT_APPROVED' : 'DMART_ORDER_IMPORT_APPROVED',
     entityType: 'Order',
     entityId: record._id,
     metadata: { order_count: normalizedOrders.length, source_file_name: record.source_file_name },
@@ -394,6 +406,8 @@ export const createManualOrder = asyncHandler(async (req, res) => {
     }
   }
   let assignedDriverId = null;
+  const provider = String(body.provider ?? 'DMART').trim().toUpperCase();
+  if (!['DMART', 'CEMENT_FACTORY'].includes(provider)) throw new ApiError(400, 'provider must be DMART or CEMENT_FACTORY');
   if (body.assigned_driver_id) {
     if (!mongoose.Types.ObjectId.isValid(body.assigned_driver_id)) throw new ApiError(400, 'assigned_driver_id is invalid');
     const driverFilter = { _id: body.assigned_driver_id, status: 'active', kyc_status: 'APPROVED' };
@@ -401,11 +415,16 @@ export const createManualOrder = asyncHandler(async (req, res) => {
     const driver = await Driver.findOne(driverFilter).select('_id').lean();
     if (!driver) throw new ApiError(400, 'Assigned driver must be active, approved and assigned to your unit');
     assignedDriverId = driver._id;
+    const ownerType = provider === 'CEMENT_FACTORY' ? 'CEMENT_FACTORY' : 'COMPANY';
+    if (!await Vehicle.exists({ driver_id: assignedDriverId, owner_type: ownerType === 'DMART' ? { $in: ['COMPANY', null] } : 'CEMENT_FACTORY', status: 'ACTIVE' })) {
+      throw new ApiError(409, `Assign an active ${provider === 'CEMENT_FACTORY' ? 'cement factory supplied' : 'company'} vehicle to this driver before creating the order`);
+    }
   }
   const externalOrderId = body.external_order_id.trim();
   const collision = await Order.exists({ 'orders.external_order_id': externalOrderId });
   if (collision) throw new ApiError(409, 'That order ID already exists. Enter a unique order ID.');
   const order = {
+    provider,
     external_order_id: externalOrderId,
     unit_id: typeof body.unit_id === 'string' ? body.unit_id.trim().slice(0, 120) : '',
     recipient_name: body.recipient_name.trim(),
@@ -425,6 +444,7 @@ export const createManualOrder = asyncHandler(async (req, res) => {
   };
   const now = new Date();
   const record = await Order.create({
+    provider,
     uploaded_by: req.authUser.id,
     uploaded_by_name: req.authUser.full_name ?? 'Unit Manager',
     source_file_name: 'Manual order entry',
@@ -539,6 +559,7 @@ export const listAllOrders = asyncHandler(async (req, res) => {
             $project: {
               _id: '$orders._id',
               import_id: '$_id',
+              provider: { $ifNull: ['$orders.provider', { $ifNull: ['$provider', 'DMART'] }] },
               external_order_id: '$orders.external_order_id',
               unit_id: '$orders.unit_id',
               recipient_name: '$orders.recipient_name',
@@ -638,7 +659,8 @@ export const getOrderDetails = asyncHandler(async (req, res) => {
   const driver = order.assigned_driver_id
     ? await Driver.findById(order.assigned_driver_id).select('user_code full_name email mobile_number gender status kyc_status joined_at').lean()
     : null;
-  const vehicle = driver ? await Vehicle.findOne({ driver_id: driver._id }).lean() : null;
+  const provider = order.provider ?? importRecord.provider ?? 'DMART';
+  const vehicle = driver ? await Vehicle.findOne({ driver_id: driver._id, owner_type: provider === 'CEMENT_FACTORY' ? 'CEMENT_FACTORY' : { $in: ['COMPANY', null] } }).lean() : null;
   const driverPhoto = driver
     ? await Upload.findOne({ user_id: driver._id, document_type: 'profile_photo' }).select('storage_path').lean()
     : null;
@@ -657,6 +679,7 @@ export const getOrderDetails = asyncHandler(async (req, res) => {
       id: String(order._id),
       import_id: String(importRecord._id),
       external_order_id: order.external_order_id,
+      provider,
       unit_id: order.unit_id,
       items: order.items,
       pickup_location: order.pickup_location,
@@ -703,6 +726,7 @@ export const getOrderDetails = asyncHandler(async (req, res) => {
       id: String(vehicle._id),
       vehicle_number: vehicle.vehicle_number,
       vehicle_type: vehicle.vehicle_type,
+      owner_type: vehicle.owner_type,
       rc_document_url: vehicle.rc_document_url,
       status: vehicle.status,
     } : null,
@@ -735,6 +759,7 @@ export const listDriverOrders = asyncHandler(async (req, res) => {
     {
       $project: {
         _id: '$orders._id',
+        provider: { $ifNull: ['$orders.provider', { $ifNull: ['$provider', 'DMART'] }] },
         order_id: '$orders.external_order_id',
         import_id: '$_id',
         external_order_id: '$orders.external_order_id',

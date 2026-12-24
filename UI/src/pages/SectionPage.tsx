@@ -14,8 +14,8 @@ const sectionData: Record<string, SectionData> = {
     metrics: [{ label: "Total Orders", value: "1,248", icon: Truck }, { label: "Active Orders", value: "86", icon: Activity }, { label: "Completed", value: "942", icon: Check }, { label: "Pending", value: "48", icon: Clock3 }],
 
     description: "Review and manage shipment orders across your network.",
-    columns: ["Order ID", "Customer", "Driver", "Route", "Status"],
-    rows: [["ORD-1248", "Aarav Stores", "Ramesh Kumar", "Chennai → Salem", "Delivered"], ["ORD-1247", "Metro Supplies", "Suresh Babu", "Coimbatore → Erode", "On Route"], ["ORD-1246", "Green Mart", "Mahesh Naidu", "Madurai → Trichy", "Pending"], ["ORD-1245", "City Traders", "Raj Kumar", "Chennai → Vellore", "Delivered"], ["ORD-1244", "Fresh Basket", "Venkatesh", "Salem → Chennai", "Processing"]],
+    columns: ["Order ID", "Provider", "Customer", "Driver", "Route", "Status"],
+    rows: [["ORD-1248", "D-Mart", "Aarav Stores", "Ramesh Kumar", "Chennai → Salem", "Delivered"], ["ORD-1247", "Cement factory", "Metro Supplies", "Suresh Babu", "Coimbatore → Erode", "On Route"], ["ORD-1246", "D-Mart", "Green Mart", "Mahesh Naidu", "Madurai → Trichy", "Pending"], ["ORD-1245", "Cement factory", "City Traders", "Raj Kumar", "Chennai → Vellore", "Delivered"], ["ORD-1244", "D-Mart", "Fresh Basket", "Venkatesh", "Salem → Chennai", "Processing"]],
   },
   Drivers: {
     metrics: [{ label: "Total Drivers", value: "0", icon: Users }, { label: "Active", value: "0", icon: Truck }, { label: "Inactive", value: "0", icon: Check }, { label: "On Leave Today", value: "0", icon: Clock3 }],
@@ -56,8 +56,8 @@ const sectionData: Record<string, SectionData> = {
     metrics: [{ label: "Total Vehicles", value: "0", icon: Bus }, { label: "Assigned", value: "0", icon: Truck }, { label: "Available", value: "0", icon: Check }, { label: "Maintenance", value: "0", icon: Clock3 }],
 
     description: "Track fleet status, vehicle assignments, and maintenance schedules.",
-    columns: ["Vehicle ID", "Type", "Assigned Driver", "Model", "Status"],
-    rows: [["TN 38 AB 1248", "Heavy Truck", "Ramesh Kumar", "12 Dec 2026", "On Route"], ["TN 66 CD 2841", "Cargo Van", "Suresh Babu", "10 Dec 2026", "Available"], ["TN 59 EF 1920", "Medium Truck", "Mahesh Naidu", "08 Dec 2026", "On Route"], ["TN 22 GH 3360", "Mini Truck", "Raj Kumar", "02 Dec 2026", "Service Due"], ["TN 45 JK 4591", "Heavy Truck", "Venkatesh", "28 Nov 2026", "Maintenance"]],
+    columns: ["Vehicle ID", "Owner", "Type", "Assigned Driver", "Model", "Status"],
+    rows: [["TN 38 AB 1248", "Company / D-Mart", "Heavy Truck", "Ramesh Kumar", "Model A", "ACTIVE"], ["TN 66 CD 2841", "Cement factory", "Cargo Van", "Suresh Babu", "Model B", "ACTIVE"], ["TN 59 EF 1920", "Company / D-Mart", "Medium Truck", "Mahesh Naidu", "Model C", "ACTIVE"], ["TN 22 GH 3360", "Cement factory", "Mini Truck", "Raj Kumar", "Model D", "NEEDS INSPECTION"], ["TN 45 JK 4591", "Company / D-Mart", "Heavy Truck", "Venkatesh", "Model E", "OUT OF SERVICE"]],
   },
   Salary: {
     metrics: [{ label: "Total This Month", value: "4,82,500", icon: CreditCard }, { label: "Drivers Paid", value: "120", icon: Check }, { label: "Processing", value: "8", icon: Clock3 }, { label: "Statements", value: "128", icon: FileBarChart2 }],
@@ -136,7 +136,7 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
       if (title === "Orders") {
         const records = Array.isArray(body.orders) ? body.orders : [];
         setOrdersSummary(body.summary ?? null);
-        setLiveRows(records.map((item: any) => [String(item.external_order_id || item._id), String(item.recipient_name || "—"), String(item.driver_name || "Unassigned"), `${item.pickup_location || "—"} → ${item.drop_location || "—"}`, String(item.status || "Pending")]));
+        setLiveRows(records.map((item: any) => [String(item.external_order_id || item._id), String(item.provider === "CEMENT_FACTORY" ? "Cement factory" : "D-Mart"), String(item.recipient_name || "—"), String(item.driver_name || "Unassigned"), `${item.pickup_location || "—"} → ${item.drop_location || "—"}`, String(item.status || "Pending")]));
         setRecordIds(Object.fromEntries(records.map((item: any) => [String(item.external_order_id || item._id), String(item._id)])));
       } else if (title === "Drivers") {
         const records = Array.isArray(body.drivers) ? body.drivers : [];
@@ -162,7 +162,7 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
       } else if (title === "Vehicles") {
         const records = Array.isArray(body.vehicles) ? body.vehicles : [];
         setVehiclesSummary(body.summary ?? null);
-        setLiveRows(records.map((item: any) => [String(item.vehicle_number || "—"), String(item.vehicle_type || "—"), String(item.driver?.full_name || "Unassigned"), String(item.vehicle_model || "—"), String(item.status || "ACTIVE").replaceAll("_", " ")]));
+        setLiveRows(records.map((item: any) => [String(item.vehicle_number || "—"), String(item.owner_type === "CEMENT_FACTORY" ? "Cement factory" : "Company / D-Mart"), String(item.vehicle_type || "—"), String(item.driver?.full_name || "Unassigned"), String(item.vehicle_model || "—"), String(item.status || "ACTIVE").replaceAll("_", " ")]));
         setRecordIds({});
       } else {
         const records = Array.isArray(body.payments) ? body.payments : [];

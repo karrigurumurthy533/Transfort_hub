@@ -5,6 +5,7 @@ const { Schema } = mongoose;
 const vehicleSchema = new Schema(
   {
     driver_id: { type: Schema.Types.ObjectId, ref: 'Driver', default: null },
+    owner_type: { type: String, enum: ['COMPANY', 'CEMENT_FACTORY'], default: 'COMPANY', index: true },
     vehicle_number: {
       type: String,
       required: true,
@@ -29,7 +30,7 @@ const vehicleSchema = new Schema(
   },
 );
 
-vehicleSchema.index({ driver_id: 1 }, {
+vehicleSchema.index({ driver_id: 1, owner_type: 1 }, {
   unique: true,
   partialFilterExpression: { driver_id: { $type: 'objectId' } },
 });

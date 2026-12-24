@@ -20,6 +20,8 @@ export const registerVehicle = asyncHandler(async (req, res) => {
     if (vehicleType.length > 60) throw new ApiError(400, 'vehicle_type must be at most 60 characters');
     const vehicleModel = String(req.body?.vehicle_model ?? '').trim();
     if (vehicleModel.length > 120) throw new ApiError(400, 'vehicle_model must be at most 120 characters');
+    const ownerType = String(req.body?.owner_type ?? 'COMPANY').trim().toUpperCase();
+    if (!['COMPANY', 'CEMENT_FACTORY'].includes(ownerType)) throw new ApiError(400, 'owner_type must be COMPANY or CEMENT_FACTORY');
     if (await Vehicle.exists({ vehicle_number: vehicleNumber })) throw new ApiError(409, 'vehicle_number is already registered');
     const driverId = String(req.body?.driver_id ?? '').trim();
     let driver = null;
@@ -28,7 +30,7 @@ export const registerVehicle = asyncHandler(async (req, res) => {
       driver = await Driver.findOne({ _id: driverId, status: 'active' });
       if (!driver) throw new ApiError(404, 'Active driver not found');
       if (driver.kyc_status !== 'APPROVED') throw new ApiError(409, 'Driver KYC must be approved before assignment');
-      if (await Vehicle.exists({ driver_id: driver._id })) throw new ApiError(409, 'Driver already has an assigned vehicle');
+      if (await Vehicle.exists({ driver_id: driver._id, owner_type: ownerType === 'COMPANY' ? { $in: ['COMPANY', null] } : ownerType })) throw new ApiError(409, `Driver already has an assigned ${ownerType === 'CEMENT_FACTORY' ? 'cement factory' : 'company'} vehicle`);
       const verifiedDocuments = await Upload.find({
         user_id: driver._id,
         verification_status: 'APPROVED',
@@ -43,6 +45,7 @@ export const registerVehicle = asyncHandler(async (req, res) => {
     uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
     const vehicle = await Vehicle.create({
       driver_id: driver?._id ?? null,
+      owner_type: ownerType,
       vehicle_number: vehicleNumber,
       vehicle_type: vehicleType || null,
       vehicle_model: vehicleModel || null,
@@ -59,16 +62,16 @@ export const registerVehicle = asyncHandler(async (req, res) => {
     void recordAuditLog({
       actorUserId: req.authUser.id,
       actorModel: 'Admin',
-      action: 'ADMIN_VEHICLE_REGISTERED',
+      action: ownerType === 'CEMENT_FACTORY' ? 'ADMIN_CEMENT_VEHICLE_REGISTERED' : 'ADMIN_VEHICLE_REGISTERED',
       entityType: 'Vehicle',
       entityId: vehicle._id,
-      metadata: { vehicle_number: vehicle.vehicle_number, vehicle_model: vehicle.vehicle_model, driver_id: driver ? String(driver._id) : null },
+      metadata: { vehicle_number: vehicle.vehicle_number, vehicle_model: vehicle.vehicle_model, owner_type: ownerType, driver_id: driver ? String(driver._id) : null },
     }).catch((error) => console.error('Vehicle audit log failed:', error));
     res.status(201).json({
       message: 'Vehicle registered and ready for assignment',
       vehicle: {
         id: String(vehicle._id), driver_id: driver ? String(driver._id) : null, driver_name: driver?.full_name ?? null,
-        vehicle_number: vehicle.vehicle_number, vehicle_type: vehicle.vehicle_type, vehicle_model: vehicle.vehicle_model,
+        vehicle_number: vehicle.vehicle_number, vehicle_type: vehicle.vehicle_type, vehicle_model: vehicle.vehicle_model, owner_type: vehicle.owner_type,
         rc_document_url: vehicle.rc_document_url, rc_file_name: vehicle.rc_file_name,
         status: vehicle.status, created_at: vehicle.created_at,
       },
@@ -90,7 +93,7 @@ export const listVehicles = asyncHandler(async (_req, res) => {
     maintenance: vehicles.filter((vehicle) => ['NEEDS_INSPECTION', 'OUT_OF_SERVICE'].includes(vehicle.status)).length,
   };
   res.json({ summary, vehicles: vehicles.map((vehicle) => ({
-    id: String(vehicle._id), vehicle_number: vehicle.vehicle_number,
+    id: String(vehicle._id), vehicle_number: vehicle.vehicle_number, owner_type: vehicle.owner_type,
     vehicle_model: vehicle.vehicle_model ?? null, vehicle_type: vehicle.vehicle_type ?? null,
     rc_document_url: vehicle.rc_document_url, rc_file_name: vehicle.rc_file_name,
     rc_mime_type: vehicle.rc_mime_type, status: vehicle.status,
@@ -102,13 +105,15 @@ export const listVehicles = asyncHandler(async (_req, res) => {
   })) });
 });
 
-export const listDriversForVehicleAssignment = asyncHandler(async (_req, res) => {
+export const listDriversForVehicleAssignment = asyncHandler(async (req, res) => {
+  const ownerType = String(req.query.owner_type ?? 'COMPANY').trim().toUpperCase();
+  if (!['COMPANY', 'CEMENT_FACTORY'].includes(ownerType)) throw new ApiError(400, 'owner_type must be COMPANY or CEMENT_FACTORY');
   const [drivers, assignedDriverIds] = await Promise.all([
     Driver.find({ status: 'active' })
     .select('_id user_code full_name email gender mobile_number kyc_status status joined_at')
     .sort({ full_name: 1 })
     .lean(),
-    Vehicle.distinct('driver_id', { driver_id: { $ne: null } }),
+    Vehicle.distinct('driver_id', { driver_id: { $ne: null }, owner_type: ownerType === 'COMPANY' ? { $in: ['COMPANY', null] } : ownerType }),
   ]);
   const assignedDriverSet = new Set(assignedDriverIds.map(String));
   res.json({ drivers: drivers.map((driver) => ({
@@ -141,7 +146,7 @@ export const assignVehicleToDriver = asyncHandler(async (req, res) => {
   if (!verifiedDocuments.includes('driving_license') || !verifiedDocuments.some((type) => ['aadhaar', 'pan'].includes(type))) {
     throw new ApiError(409, 'Driver must have an approved Driving License and ID proof before vehicle assignment');
   }
-  if (await Vehicle.exists({ driver_id: driver._id })) throw new ApiError(409, 'Driver already has an assigned vehicle');
+  if (await Vehicle.exists({ driver_id: driver._id, owner_type: vehicle.owner_type === 'CEMENT_FACTORY' ? 'CEMENT_FACTORY' : { $in: ['COMPANY', null] } })) throw new ApiError(409, `Driver already has an assigned ${vehicle.owner_type === 'CEMENT_FACTORY' ? 'cement factory' : 'company'} vehicle`);
 
   vehicle.driver_id = driver._id;
   try {
@@ -165,7 +170,7 @@ export const assignVehicleToDriver = asyncHandler(async (req, res) => {
     vehicle: {
       id: String(vehicle._id), driver_id: String(driver._id), driver_name: driver.full_name,
       vehicle_number: vehicle.vehicle_number, vehicle_model: vehicle.vehicle_model,
-      vehicle_type: vehicle.vehicle_type, rc_document_url: vehicle.rc_document_url,
+      vehicle_type: vehicle.vehicle_type, owner_type: vehicle.owner_type, rc_document_url: vehicle.rc_document_url,
       rc_file_name: vehicle.rc_file_name, status: vehicle.status,
     },
   });
