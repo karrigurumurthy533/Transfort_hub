@@ -1,4 +1,4 @@
-﻿import { Activity, Bell, Bus, Check, Clock3, CreditCard, FileBarChart2, Gift, ChevronLeft, ChevronRight, PackagePlus, Search, Truck, Users } from "lucide-react";
+import { Activity, Bell, Bus, Check, Clock3, CreditCard, FileBarChart2, Gift, ChevronLeft, ChevronRight, PackagePlus, Search, Truck, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { UserPlus } from "lucide-react";
 
@@ -16,7 +16,7 @@ const sectionData: Record<string, SectionData> = {
 
     description: "Review and manage shipment orders across your network.",
     columns: ["Order ID", "Customer", "Driver", "Route", "Status"],
-    rows: [["ORD-1248", "Aarav Stores", "Ramesh Kumar", "Chennai → Salem", "Delivered"], ["ORD-1247", "Metro Supplies", "Suresh Babu", "Coimbatore → Erode", "On Route"], ["ORD-1246", "Green Mart", "Mahesh Naidu", "Madurai → Trichy", "Pending"], ["ORD-1245", "City Traders", "Raj Kumar", "Chennai → Vellore", "Delivered"], ["ORD-1244", "Fresh Basket", "Venkatesh", "Salem → Chennai", "Processing"]],
+    rows: [["ORD-1248", "Aarav Stores", "Ramesh Kumar", "Chennai to Salem", "Delivered"], ["ORD-1247", "Metro Supplies", "Suresh Babu", "Coimbatore to Erode", "On Route"], ["ORD-1246", "Green Mart", "Mahesh Naidu", "Madurai to Trichy", "Pending"], ["ORD-1245", "City Traders", "Raj Kumar", "Chennai to Vellore", "Delivered"], ["ORD-1244", "Fresh Basket", "Venkatesh", "Salem to Chennai", "Processing"]],
   },
   Drivers: {
     metrics: [{ label: "Total Drivers", value: "0", icon: Users }, { label: "Active", value: "0", icon: Truck }, { label: "Inactive", value: "0", icon: Check }, { label: "On Leave Today", value: "0", icon: Clock3 }],
@@ -29,7 +29,7 @@ const sectionData: Record<string, SectionData> = {
     description: "Track daily attendance and working hours across your network.",
     metrics: [{ label: "Present Today", value: "0", icon: Check }, { label: "Absent", value: "0", icon: Users }, { label: "On Leave", value: "0", icon: Clock3 }, { label: "Late Check-ins", value: "0", icon: Activity }],
     columns: ["Driver ID", "Driver", "Check In", "Check Out", "Hours", "Status"],
-    rows: [["DRV-1001", "Ramesh Kumar", "08:42 AM", "05:18 PM", "8h 36m", "Present"], ["DRV-1002", "Suresh Babu", "09:12 AM", "05:30 PM", "8h 18m", "Late"], ["DRV-1003", "Mahesh Naidu", "08:55 AM", "05:10 PM", "8h 15m", "Present"], ["DRV-1004", "Raj Kumar", "—", "—", "—", "Absent"], ["DRV-1005", "Venkatesh", "—", "—", "—", "On Leave"]],
+    rows: [["DRV-1001", "Ramesh Kumar", "08:42 AM", "05:18 PM", "8h 36m", "Present"], ["DRV-1002", "Suresh Babu", "09:12 AM", "05:30 PM", "8h 18m", "Late"], ["DRV-1003", "Mahesh Naidu", "08:55 AM", "05:10 PM", "8h 15m", "Present"], ["DRV-1004", "Raj Kumar", "N/A", "N/A", "N/A", "Absent"], ["DRV-1005", "Venkatesh", "N/A", "N/A", "N/A", "On Leave"]],
   },  Leaves: {
     description: "Review leave requests and approvals across your network.",
     metrics: [{ label: "Leave Requests", value: "38", icon: Users }, { label: "Approved", value: "24", icon: Check }, { label: "Pending Review", value: "8", icon: Clock3 }, { label: "Declined", value: "6", icon: Activity }],
@@ -40,7 +40,7 @@ const sectionData: Record<string, SectionData> = {
     description: "Track payment processing and settlement status.",
     metrics: [{ label: "Total Payments", value: "0", icon: CreditCard }, { label: "Paid", value: "0", icon: Check }, { label: "Processing", value: "0", icon: Clock3 }, { label: "Needs Review", value: "0", icon: Activity }],
     columns: ["Payment ID", "Recipient", "Payment Date", "Method", "Amount", "Status"],
-    rows: [["PAY-2048", "Ramesh Kumar", "20 Dec 2026", "Bank Transfer", "₹25,000", "Paid"], ["PAY-2047", "Suresh Babu", "20 Dec 2026", "UPI", "₹22,000", "Paid"], ["PAY-2046", "Mahesh Naidu", "19 Dec 2026", "Bank Transfer", "₹20,000", "Processing"], ["PAY-2045", "Raj Kumar", "19 Dec 2026", "UPI", "₹18,000", "Pending"], ["PAY-2044", "Venkatesh", "18 Dec 2026", "Bank Transfer", "₹16,000", "Paid"]],
+    rows: [["PAY-2048", "Ramesh Kumar", "20 Dec 2026", "Bank Transfer", "INR 25,000", "Paid"], ["PAY-2047", "Suresh Babu", "20 Dec 2026", "UPI", "INR 22,000", "Paid"], ["PAY-2046", "Mahesh Naidu", "19 Dec 2026", "Bank Transfer", "INR 20,000", "Processing"], ["PAY-2045", "Raj Kumar", "19 Dec 2026", "UPI", "INR 18,000", "Pending"], ["PAY-2044", "Venkatesh", "18 Dec 2026", "Bank Transfer", "INR 16,000", "Paid"]],
   },  "Project Managers": {
     description: "Manage project managers and their operational teams.",
     metrics: [{ label: "Total Managers", value: "0", icon: Users }, { label: "Active", value: "0", icon: Check }, { label: "Inactive", value: "0", icon: Clock3 }, { label: "Recently Added", value: "0", icon: Activity }],
@@ -140,16 +140,16 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
       if (title === "Orders") {
         const records = Array.isArray(body.orders) ? body.orders : [];
         setOrdersSummary(body.summary ?? null);
-        setLiveRows(records.map((item: any) => [String(item.external_order_id || item._id), String(item.recipient_name || "—"), String(item.driver_name || "Unassigned"), `${item.pickup_location || "—"} → ${item.drop_location || "—"}`, String(item.status || "Pending")]));
+        setLiveRows(records.map((item: any) => [String(item.external_order_id || item._id), String(item.recipient_name || "N/A"), String(item.driver_name || "Unassigned"), `${item.pickup_location || "N/A"} to ${item.drop_location || "N/A"}`, String(item.status || "Pending")]));
         setRecordIds(Object.fromEntries(records.map((item: any) => [String(item.external_order_id || item._id), String(item._id)])));
       } else if (title === "Drivers") {
         const records = Array.isArray(body.drivers) ? body.drivers : [];
         setDriversSummary(body.summary ?? null);
-        setLiveRows(records.map((item: any) => [String(item.user_code || item.id), String(item.full_name || "—"), String(item.mobile_number || "—"), String(item.vehicle?.vehicle_number || "—"), String(item.deliveries_count ?? "—"), String(item.status || "Active")]));
+        setLiveRows(records.map((item: any) => [String(item.user_code || item.id), String(item.full_name || "N/A"), String(item.mobile_number || "N/A"), String(item.vehicle?.vehicle_number || "N/A"), String(item.deliveries_count ?? "0"), String(item.status || "Active")]));
         setRecordIds(Object.fromEntries(records.map((item: any) => [String(item.user_code || item.id), String(item.id)])));
       } else if (title === "Leaves") {
         const records = Array.isArray(body.leaves) ? body.leaves : [];
-        setLiveRows(records.map((item: any) => [String(item.applicant_name || item.driver_name || "Unknown"), `${new Date(item.start_date).toLocaleDateString("en-IN")} – ${new Date(item.end_date).toLocaleDateString("en-IN")}`, String(item.leave_type || "Other"), String(item.reason || "—"), String(item.status || "pending").toLowerCase(), "Actions", String(item.id)]));
+        setLiveRows(records.map((item: any) => [String(item.applicant_name || item.driver_name || "Unknown"), `${new Date(item.start_date).toLocaleDateString("en-IN")} to ${new Date(item.end_date).toLocaleDateString("en-IN")}`, String(item.leave_type || "Other"), String(item.reason || "N/A"), String(item.status || "pending").toLowerCase(), "Actions", String(item.id)]));
         setRecordIds({});
       } else if (title === "Attendance") {
         setAttendanceSummary(body.summary ?? null);
@@ -158,15 +158,15 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
           const checkedIn = item.check_in_at ? new Date(item.check_in_at) : null;
           const checkedOut = item.check_out_at ? new Date(item.check_out_at) : null;
           const duration = Number(item.duration_seconds);
-          const hours = Number.isFinite(duration) ? `${Math.floor(duration / 3600)}h ${Math.floor((duration % 3600) / 60)}m` : "—";
+          const hours = Number.isFinite(duration) ? `${Math.floor(duration / 3600)}h ${Math.floor((duration % 3600) / 60)}m` : "N/A";
           const [checkInHour = "0", checkInMinute = "0"] = checkedIn ? new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(checkedIn).split(":") : [];
           const late = checkedIn && (Number(checkInHour) > 9 || (Number(checkInHour) === 9 && Number(checkInMinute) > 0));
-          return [String(item.driver?.user_code || item.driver?.id || "—"), String(item.driver?.full_name || "Unknown"), checkedIn?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) || "—", checkedOut?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) || "—", hours, late ? "Late" : checkedOut ? "Present" : "Checked In"];
+          return [String(item.driver?.user_code || item.driver?.id || "N/A"), String(item.driver?.full_name || "Unknown"), checkedIn?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) || "N/A", checkedOut?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) || "N/A", hours, late ? "Late" : checkedOut ? "Present" : "Checked In"];
         }));
       } else if (title === "Vehicles") {
         const records = Array.isArray(body.vehicles) ? body.vehicles : [];
         setVehiclesSummary(body.summary ?? null);
-        setLiveRows(records.map((item: any) => [String(item.vehicle_number || "—"), String(item.vehicle_type || "—"), String(item.driver?.full_name || "Unassigned"), String(item.vehicle_model || "—"), String(item.status || "ACTIVE").replaceAll("_", " ")]));
+        setLiveRows(records.map((item: any) => [String(item.vehicle_number || "N/A"), String(item.vehicle_type || "N/A"), String(item.driver?.full_name || "Unassigned"), String(item.vehicle_model || "N/A"), String(item.status || "ACTIVE").replaceAll("_", " ")]));
         setRecordIds({});
       } else if (title === "Payments") {
         const records = Array.isArray(body.payments) ? body.payments : [];
@@ -187,7 +187,7 @@ export function SectionPage({ title, search = "", onSearch, onAssignOrder, onAss
   const rows = liveRows ?? data.rows;
   const filteredRows = rows.filter((row) => !search || row.join(" ").toLowerCase().includes(search.toLowerCase()));
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 3;
+  const pageSize = ["Orders", "Payments", "Drivers", "Attendance", "Leaves", "Vehicles", "Project Managers", "Unit Managers", "Driver Incentives", "Complaints", "Support"].includes(title) ? 10 : 3;
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const activePage = Math.min(currentPage, pageCount);
   const pageRows = filteredRows.slice((activePage - 1) * pageSize, activePage * pageSize);

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, Building2, CreditCard, Package, Truck } from "lucide-react";
+import { Bell, Building2, CreditCard, Package, ShieldAlert, Truck } from "lucide-react";
 
 type Preferences = {
   emailAlerts: boolean;
@@ -16,7 +16,7 @@ type Preferences = {
 };
 const defaults: Preferences = { emailAlerts: true, orderUpdates: true, driverUpdates: true, weeklySummary: false, autoAssign: false, requireKyc: true, defaultPriority: "Standard", payoutCycle: "Weekly", workspaceName: "Srirangam Bulk Delivery", contactEmail: "admin@gmail.com", timeZone: "Asia/Colombo" };
 
-export function SettingsPage() {
+export function SettingsPage({ onOpenSystemLogs, canViewSystemLogs }: { onOpenSystemLogs: () => void; canViewSystemLogs: boolean }) {
   const [settings, setSettings] = useState<Preferences>(defaults);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -41,6 +41,7 @@ export function SettingsPage() {
       <div className="space-y-4">
         {section("Workspace profile", "Basic information for your operations workspace.", Building2, "bg-violet-50 text-violet-600", <div className="grid gap-3 py-4 sm:grid-cols-2"><label className="grid gap-1.5 sm:col-span-2"><span className="text-xs font-bold text-[#18365d]">Workspace name</span><input value={settings.workspaceName} onChange={(event) => update("workspaceName", event.target.value)} className="h-10 rounded-lg border border-[#dfe6f1] px-3 text-xs text-[#344b6c] outline-none focus:border-blue-400"/></label><label className="grid gap-1.5"><span className="text-xs font-bold text-[#18365d]">Contact email</span><input type="email" value={settings.contactEmail} onChange={(event) => update("contactEmail", event.target.value)} className="h-10 rounded-lg border border-[#dfe6f1] px-3 text-xs text-[#344b6c] outline-none focus:border-blue-400"/></label>{select("Time zone", "timeZone", ["Asia/Colombo", "Asia/Kolkata", "UTC"])}</div>)}
         {section("Payments", "Configure the default driver payout schedule.", CreditCard, "bg-amber-50 text-amber-600", <div className="space-y-3 py-4">{select("Payout cycle", "payoutCycle", ["Weekly", "Bi-weekly", "Monthly"])}<div className="rounded-lg border border-[#e9eef5] bg-[#f8faff] p-3"><p className="text-xs font-bold text-[#18365d]">Default currency</p><p className="mt-1 text-xs text-[#71819d]">Indian Rupee (INR - ₹)</p></div></div>)}
+        {canViewSystemLogs && section("System Logs", "Review application, access, error and audit events.", ShieldAlert, "bg-rose-50 text-rose-600", <div className="py-4"><button type="button" onClick={onOpenSystemLogs} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-700">Open System Logs</button></div>)}
         {section("Fleet preferences", "Set fleet management defaults.", Truck, "bg-cyan-50 text-cyan-600", <div className="py-4"><p className="text-xs font-bold text-[#18365d]">Vehicle assignment</p><p className="mt-1 text-[10px] leading-4 text-[#71819d]">Vehicle availability and driver eligibility are checked when assigning a vehicle.</p></div>)}
       </div>
     </div>
