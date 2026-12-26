@@ -60,27 +60,27 @@ export default function DocumentsScreen() {
       return <View key={key} style={{ gap: spacing.sm, padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
           <AppText variant="subtitle" style={{ flex: 1, color: '#111827' }}>{title}</AppText>
-          <View style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: colors.brandRedSoft }}><AppText variant="caption" style={{ color: colors.brandRedDark, fontWeight: '700' }}>Required</AppText></View>
+          <View style={{ paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: colors.goldLight }}><AppText variant="caption" style={{ color: colors.primaryDark, fontWeight: '700' }}>Required</AppText></View>
         </View>
         <AppText variant="caption" muted>{file ? file.name : description}</AppText>
         {file && imageFile ? <Image source={{ uri: file.uri }} accessibilityLabel={`${title} photo preview`} resizeMode="cover" style={{ width: '100%', height: 180, borderRadius: 14, backgroundColor: colors.white }} /> : <View style={{ minHeight: 126, alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border, borderRadius: 14, backgroundColor: colors.white }}>
           <SymbolView name={{ ios: file ? 'doc.text' : 'camera', android: file ? 'description' : 'photo_camera', web: file ? 'description' : 'photo_camera' }} tintColor={colors.textMuted} size={30} />
           <AppText variant="caption" muted>{file ? 'Document selected' : 'Photo placeholder'}</AppText>
         </View>}
-        <Pressable accessibilityRole="button" onPress={() => takePhoto(key)} style={({ pressed }) => ({ minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 13, backgroundColor: pressed ? colors.brandRedDark : colors.brandRed })}>
+        <Pressable accessibilityRole="button" onPress={() => takePhoto(key)} style={({ pressed }) => ({ minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 13, backgroundColor: pressed ? colors.primaryDark : colors.primary })}>
           <SymbolView name={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.white} size={18} />
           <AppText variant="label" style={{ color: colors.white }}>{file ? 'Retake Photo' : 'Take Photo'}</AppText>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => void chooseDocument(key)} disabled={busyDocument !== null} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: colors.brandRed, backgroundColor: colors.surface }}>
-          <AppText variant="label" style={{ color: colors.brandRed }}>{busyDocument === key ? 'Opening files…' : file ? 'Choose another file' : `Choose ${title} file`}</AppText>
+        <Pressable accessibilityRole="button" onPress={() => void chooseDocument(key)} disabled={busyDocument !== null} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.surface }}>
+          <AppText variant="label" style={{ color: colors.primary }}>{busyDocument === key ? 'Opening files…' : file ? 'Choose another file' : `Choose ${title} file`}</AppText>
         </Pressable>
         <View style={{ gap: spacing.xxs }}>
-          <AppText variant="label" style={{ color: colors.brandRedDark }}>Photo rules</AppText>
-          {rules.map((rule) => <View key={rule} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs }}><AppText style={{ color: colors.brandRed, fontWeight: '800' }}>•</AppText><AppText variant="caption" muted style={{ flex: 1 }}>{rule}</AppText></View>)}
+          <AppText variant="label" style={{ color: colors.primaryDark }}>Photo rules</AppText>
+          {rules.map((rule) => <View key={rule} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs }}><AppText style={{ color: colors.gold, fontWeight: '800' }}>•</AppText><AppText variant="caption" muted style={{ flex: 1 }}>{rule}</AppText></View>)}
         </View>
         <Pressable accessibilityRole="link" onPress={() => openPhotoGuide(key)} style={{ minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <AppText variant="label" style={{ color: colors.brandRed, textDecorationLine: 'underline' }}>View Photo Guidelines</AppText>
-          <SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new', web: 'open_in_new' }} tintColor={colors.brandRed} size={15} />
+          <AppText variant="label" style={{ color: colors.primaryDark, textDecorationLine: 'underline' }}>View Photo Guidelines</AppText>
+          <SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new', web: 'open_in_new' }} tintColor={colors.primaryDark} size={15} />
         </Pressable>
       </View>;
     })}
