@@ -11,7 +11,7 @@ export default function PermissionsScreen() {
   const router = useRouter();
   const { mobile } = useLocalSearchParams<{ mobile?: string }>();
   const continueSetup = () => router.push({ pathname: '/(auth)/documents', params: { mobile: mobile ?? '' } });
-  return <AppScreen><AppText variant="eyebrow" style={{ color: colors.navy }}>SET UP YOUR APP</AppText><AppText variant="title" style={{ color: '#111827' }}>Allow permissions</AppText><AppText muted>These settings support trip updates and location-based driver services.</AppText>
+  return <AppScreen><AppText variant="eyebrow" style={{ color: colors.brandRed }}>SET UP YOUR APP</AppText><AppText variant="title" style={{ color: '#111827' }}>Allow permissions</AppText><AppText muted>These settings support trip updates and location-based driver services.</AppText>
     <SurfaceCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}><FeatureIcon symbol="âŒ–"/><View style={{ flex: 1, gap: spacing.xs }}><AppText variant="subtitle" style={{ color: '#111827' }}>Location</AppText><AppText variant="caption" muted>Used for driver trip services while using the app.</AppText></View></SurfaceCard>
     <SurfaceCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}><FeatureIcon symbol="â™§"/><View style={{ flex: 1, gap: spacing.xs }}><AppText variant="subtitle" style={{ color: '#111827' }}>Notifications</AppText><AppText variant="caption" muted>Receive important trip and account updates.</AppText></View></SurfaceCard>
     <PrimaryButton brand title="Allow & continue" onPress={continueSetup} /><AppText variant="caption" muted style={{ textAlign: 'center' }}>Static onboarding preview. Device permission prompts are not connected.</AppText>

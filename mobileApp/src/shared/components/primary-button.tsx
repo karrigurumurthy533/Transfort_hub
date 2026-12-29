@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { AppText } from '@/shared/components/app-text';
 import { colors } from '@/theme/colors';
@@ -10,7 +10,7 @@ type PrimaryButtonProps = Omit<PressableProps, 'style'> & {
   secondary?: boolean;
   brand?: boolean;
   style?: StyleProp<ViewStyle>;
-  labelStyle?: React.ComponentProps<typeof AppText>['style'];
+  labelStyle?: StyleProp<TextStyle>;
 };
 
 export function PrimaryButton({ title, secondary = false, brand = false, disabled, style, labelStyle, ...props }: PrimaryButtonProps) {
@@ -31,7 +31,7 @@ export function PrimaryButton({ title, secondary = false, brand = false, disable
       <View>
         <AppText
           variant="label"
-          style={[{ color: secondary ? (brand ? colors.navyDark : colors.primaryDark) : colors.white, textAlign: 'center' }, labelStyle]}
+          style={[{ color: secondary ? (brand ? colors.brandRedDark : colors.primaryDark) : colors.white, textAlign: 'center' }, labelStyle]}
         >
           {title}
         </AppText>
@@ -52,10 +52,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   brandPrimary: {
-    backgroundColor: colors.navy,
+    backgroundColor: colors.brandRed,
   },
   brandSecondary: {
-    borderColor: colors.yellow,
+    borderColor: colors.brandRedSoft,
     backgroundColor: colors.surface,
   },
   secondary: {

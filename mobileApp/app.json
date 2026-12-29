@@ -32,7 +32,7 @@
       "favicon": "./assets/images/AppIcon.png",
       "splash": {
         "backgroundColor": "#FFFFFF",
-        "image": "./assets/images/AppIcon.png",
+        "image": "./assets/images/SPLASH.png",
         "resizeMode": "contain"
       }
     },
@@ -43,7 +43,7 @@
         {
           "imageWidth": 220,
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/AppIcon.png"
+          "image": "./assets/images/SPLASH.png"
         }
       ],
       "expo-secure-store",
@@ -83,8 +83,7 @@
       "expo-status-bar",
       "expo-asset",
       "./plugins/with-vivo-location-notification-channel",
-      "expo-sharing",
-      "./plugins/with-local-http-development"
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

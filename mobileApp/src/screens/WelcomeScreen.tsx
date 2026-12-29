@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   orRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   rule: { flex: 1, height: 1, backgroundColor: '#E4E4E7' },
   orText: { color: '#727582', fontSize: 13 },
-  loginButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 30, borderWidth: 1.5, borderColor: NAVY, backgroundColor: colors.white },
+  loginButton: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 30, backgroundColor: '#F3A638' },
   loginText: { color: NAVY, fontSize: 17, fontWeight: '700' },
   dots: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 9, marginTop: 'auto', paddingTop: spacing.md },
   activeDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: NAVY },

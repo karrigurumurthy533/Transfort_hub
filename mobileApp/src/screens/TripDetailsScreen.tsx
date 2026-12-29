@@ -141,7 +141,7 @@ export default function TripDetailsScreen() {
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: pickupPhotos.length === 0 }} disabled={pickupPhotos.length === 0} onPress={startDelivery} style={({ pressed }) => ({ minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: pickupPhotos.length === 0 ? colors.goldSoft : pressed ? colors.primaryDark : colors.primary })}>
         <AppText variant="label" style={{ color: pickupPhotos.length === 0 ? colors.textMuted : colors.white, fontSize: 15, fontWeight: '700' }}>Start</AppText>
       </Pressable>
-      <Pressable accessibilityRole="button" onPress={cancelDelivery} style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 13, borderWidth: 1, borderColor: colors.danger, backgroundColor: pressed ? '#FFF0D9' : colors.surface })}>
+      <Pressable accessibilityRole="button" onPress={cancelDelivery} style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 13, borderWidth: 1, borderColor: colors.danger, backgroundColor: pressed ? '#FCEAEA' : colors.surface })}>
         <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} tintColor={colors.danger} size={17} />
         <AppText variant="label" style={{ color: colors.danger, fontSize: 15, fontWeight: '700' }}>Cancel Order</AppText>
       </Pressable>
