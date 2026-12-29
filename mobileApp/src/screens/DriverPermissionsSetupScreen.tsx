@@ -75,7 +75,6 @@ export default function DriverPermissionsSetupScreen() {
   return (
     <AppScreen backgroundColor={colors.navy} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: colors.white }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }}>
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xl, backgroundColor: colors.navy, gap: spacing.xs }}>
-        <AppText variant="eyebrow" style={{ color: colors.yellow }}>ONE LAST STEP</AppText>
         <AppText variant="title" style={{ color: colors.white }}>Set up permissions</AppText>
         <AppText variant="caption" style={{ color: '#F2F5FC' }}>Allow the features you need for deliveries.</AppText>
       </View>
@@ -84,7 +83,7 @@ export default function DriverPermissionsSetupScreen() {
           const status = permissionStatus[item.key];
           const allowed = status === 'allowed';
           return (
-            <SurfaceCard key={item.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderColor: allowed ? colors.orange : colors.border, backgroundColor: colors.white }}>
+            <SurfaceCard key={item.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderWidth: 0, shadowColor: colors.white, shadowOpacity: 0.8, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: 3, backgroundColor: colors.white }}>
               <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#FFF3D8' }}>
                 <SymbolView name={item.icon} tintColor={colors.navy} size={21} />
               </View>

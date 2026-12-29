@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useAuth } from '@/core/auth/auth-provider';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
@@ -18,6 +18,7 @@ const languages = [
 
 export default function LanguageSelectScreen() {
   const { completeFirstLoginSetup } = useAuth();
+  const { returnToLogin } = useLocalSearchParams<{ returnToLogin?: string }>();
   const [selectedLanguage, setSelectedLanguage] = useState<(typeof languages)[number]['id'] | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -27,7 +28,7 @@ export default function LanguageSelectScreen() {
     setError('');
     try {
       const destination = await completeFirstLoginSetup(selectedLanguage);
-      router.replace(destination as Href);
+      router.replace(returnToLogin === 'true' ? '/(auth)/login' : destination as Href);
     } catch {
       setError('Could not save your setup. Please try again.');
     } finally {
@@ -38,7 +39,6 @@ export default function LanguageSelectScreen() {
   return (
     <AppScreen backgroundColor={colors.navy} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: colors.white }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }}>
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xl, backgroundColor: colors.navy, gap: spacing.xs }}>
-        <AppText variant="eyebrow" style={{ color: colors.yellow }}>PERSONALIZE YOUR APP</AppText>
         <AppText variant="title" style={{ color: colors.white }}>Choose your language</AppText>
         <AppText variant="caption" style={{ color: '#F2F5FC' }}>Select a language to continue to your dashboard.</AppText>
       </View>
@@ -58,7 +58,7 @@ export default function LanguageSelectScreen() {
         })}
         {error ? <AppText variant="caption" style={{ color: colors.danger }}>{error}</AppText> : null}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !selectedLanguage || saving }} disabled={!selectedLanguage || saving} onPress={() => void continueToDashboard()} style={({ pressed }) => ({ minHeight: 54, marginTop: spacing.sm, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: !selectedLanguage ? '#D9DEE8' : pressed ? '#0B1732' : colors.navy })}>
-          <AppText variant="label" style={{ color: selectedLanguage ? colors.white : colors.textMuted, fontSize: 16, fontWeight: '700' }}>{saving ? 'Saving…' : 'Continue to dashboard'}</AppText>
+          <AppText variant="label" style={{ color: selectedLanguage ? colors.white : colors.textMuted, fontSize: 16, fontWeight: '700' }}>{saving ? 'Saving…' : returnToLogin === 'true' ? 'Save and return to login' : 'Continue to dashboard'}</AppText>
         </Pressable>
       </View>
     </AppScreen>
