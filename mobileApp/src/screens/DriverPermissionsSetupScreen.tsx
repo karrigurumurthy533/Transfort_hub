@@ -73,33 +73,33 @@ export default function DriverPermissionsSetupScreen() {
   };
 
   return (
-    <AppScreen backgroundColor={colors.primaryDark} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: colors.surface }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }}>
-      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xl, backgroundColor: colors.primaryDark, gap: spacing.xs }}>
-        <AppText variant="eyebrow" style={{ color: colors.goldSoft }}>ONE LAST STEP</AppText>
+    <AppScreen backgroundColor={colors.navy} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: colors.white }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0 }}>
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xl, backgroundColor: colors.navy, gap: spacing.xs }}>
+        <AppText variant="eyebrow" style={{ color: colors.yellow }}>ONE LAST STEP</AppText>
         <AppText variant="title" style={{ color: colors.white }}>Set up permissions</AppText>
-        <AppText variant="caption" style={{ color: colors.goldSoft }}>Allow the features you need for deliveries.</AppText>
+        <AppText variant="caption" style={{ color: '#F2F5FC' }}>Allow the features you need for deliveries.</AppText>
       </View>
-      <View style={{ flexGrow: 1, marginTop: -18, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: colors.surface, gap: spacing.sm }}>
+      <View style={{ flexGrow: 1, marginTop: -18, paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xl, borderTopLeftRadius: 30, borderTopRightRadius: 30, backgroundColor: colors.white, gap: spacing.sm }}>
         {permissionItems.map((item) => {
           const status = permissionStatus[item.key];
           const allowed = status === 'allowed';
           return (
-            <SurfaceCard key={item.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderColor: allowed ? colors.gold : colors.border }}>
-              <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: colors.goldLight }}>
-                <SymbolView name={item.icon} tintColor={colors.primary} size={21} />
+            <SurfaceCard key={item.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderColor: allowed ? colors.orange : colors.border, backgroundColor: colors.white }}>
+              <View style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: '#FFF3D8' }}>
+                <SymbolView name={item.icon} tintColor={colors.navy} size={21} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
-                <AppText variant="label" style={{ color: colors.primaryDark }}>{item.title}</AppText>
+                <AppText variant="label" style={{ color: colors.navy }}>{item.title}</AppText>
                 <AppText variant="caption" muted>{item.detail}</AppText>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel={"Allow " + item.title} disabled={requesting !== null || allowed} onPress={() => void requestPermission(item.key)} style={{ minWidth: 70, alignItems: 'center', paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: allowed ? colors.goldLight : colors.primary }}>
-                <AppText variant="caption" style={{ color: allowed ? colors.primary : colors.white, fontWeight: '700' }}>{requesting === item.key ? '...' : allowed ? 'Allowed' : status === 'denied' ? 'Retry' : 'Allow'}</AppText>
+              <Pressable accessibilityRole="button" accessibilityLabel={"Allow " + item.title} disabled={requesting !== null || allowed} onPress={() => void requestPermission(item.key)} style={{ minWidth: 70, alignItems: 'center', paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: allowed ? '#FFF3D8' : colors.navy }}>
+                <AppText variant="caption" style={{ color: allowed ? colors.navy : colors.white, fontWeight: '700' }}>{requesting === item.key ? '...' : allowed ? 'Allowed' : status === 'denied' ? 'Retry' : 'Allow'}</AppText>
               </Pressable>
             </SurfaceCard>
           );
         })}
         <AppText variant="caption" muted style={{ textAlign: 'center' }}>Speaker playback needs no permission. You can change permissions any time in device settings.</AppText>
-        <Pressable accessibilityRole="button" onPress={() => router.replace('/(driver)/select-language')} style={({ pressed }) => ({ minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: pressed ? colors.primaryDark : colors.primary })}>
+        <Pressable accessibilityRole="button" onPress={() => router.replace('/(driver)/select-language')} style={({ pressed }) => ({ minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: pressed ? '#D97F00' : colors.orange })}>
           <AppText variant="label" style={{ color: colors.white, fontSize: 16, fontWeight: '700' }}>Continue to language</AppText>
         </Pressable>
       </View>

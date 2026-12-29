@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import {
   approveOrderImport,
+  completeAssignedDriverOrder,
   createManualOrder,
   extractOrderDocument,
   getOrderImport,
@@ -10,6 +11,7 @@ import {
   listAllOrders,
   listOrderImports,
   respondToAssignedDriverOrder,
+  uploadOrderDestinationPhotos,
   uploadOrderPickupPhotos,
 } from '../controllers/orderController.js';
 import { authenticate, authorizeRoles } from '../middlewares/authMiddleware.js';
@@ -45,6 +47,16 @@ const uploadPickupPhotos = multer({
     callback(null, true);
   },
 }).array('pickup_photos', 6);
+const uploadDestinationPhotos = multer({
+  storage: multer.memoryStorage(),
+  limits: { files: 6, fileSize: 5 * 1024 * 1024 },
+  fileFilter(_req, file, callback) {
+    if (!['image/jpeg', 'image/png'].includes(file.mimetype)) {
+      return callback(new ApiError(400, 'Destination photos must be JPG or PNG images'));
+    }
+    callback(null, true);
+  },
+}).array('destination_photos', 6);
 
 function handleDocumentUpload(req, res, next) {
   uploadDocument(req, res, (error) => {
@@ -69,6 +81,19 @@ function handlePickupPhotoUpload(req, res, next) {
   });
 }
 
+function handleDestinationPhotoUpload(req, res, next) {
+  uploadDestinationPhotos(req, res, (error) => {
+    if (!error) return next();
+    if (error instanceof multer.MulterError) {
+      const message = error.code === 'LIMIT_FILE_SIZE'
+        ? 'Each destination photo must be 5 MB or smaller'
+        : 'Upload up to 6 images using the destination_photos field';
+      return next(new ApiError(400, message));
+    }
+    next(error);
+  });
+}
+
 router.use(authenticate);
 router.get('/getAllOrders', authorizeRoles('admin', 'project_manager', 'unit_manager'), listAllOrders);
 router.get('/getOrder/:orderId', authorizeRoles('admin', 'project_manager', 'unit_manager'), getOrderDetails);
@@ -80,5 +105,7 @@ router.post('/createManualOrder', authorizeRoles('unit_manager'), createManualOr
 router.get('/getDriverOrders', authorizeRoles('driver'), listDriverOrders);
 router.post('/:orderId/driverResponse', authorizeRoles('driver'), respondToAssignedDriverOrder);
 router.post('/:orderId/pickupPhotos', authorizeRoles('driver'), handlePickupPhotoUpload, uploadOrderPickupPhotos);
+router.post('/:orderId/destinationPhotos', authorizeRoles('driver'), handleDestinationPhotoUpload, uploadOrderDestinationPhotos);
+router.post('/:orderId/completeDelivery', authorizeRoles('driver'), completeAssignedDriverOrder);
 
 export default router;

@@ -299,6 +299,22 @@ export async function stopTracking(rideId: string, status: TrackingStopStatus): 
   }
 }
 
+export async function stopTrackingLocally(rideId: string): Promise<void> {
+  foregroundSubscription?.remove();
+  foregroundSubscription = null;
+  if (Platform.OS !== 'web' && TaskManager && await TaskManager.isAvailableAsync().catch(() => false) && await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK_NAME)) {
+    await Location.stopLocationUpdatesAsync(LOCATION_TASK_NAME);
+  }
+  await SecureStore.deleteItemAsync(ACTIVE_TRACKING_RIDE_KEY);
+  await SecureStore.deleteItemAsync(PENDING_TRACKING_STOP_KEY);
+  if (socket?.connected) socket.disconnect();
+  if (activeRideId === rideId) activeRideId = null;
+  started = false;
+  paused = false;
+  appStateSubscription?.remove();
+  appStateSubscription = null;
+}
+
 export async function resumeActiveTracking(): Promise<void> {
   if (Platform.OS === 'web') return;
   const rideId = await SecureStore.getItemAsync(ACTIVE_TRACKING_RIDE_KEY);

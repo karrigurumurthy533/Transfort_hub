@@ -224,7 +224,7 @@ export default function DashboardScreen() {
   };
 
   const openOrder = (order: AssignedDriverOrder) => {
-    router.push({ pathname: '/(driver)/(tabs)/live-tracking', params: { tripId: order._id } });
+    router.push({ pathname: '/(driver)/(tabs)/trip-details', params: { tripId: order._id } });
   };
 
   const dashboardHeader = <DriverHeader mode="menu" rightAction="notifications" onMenuPress={() => setMenuOpen(true)} />;
@@ -408,7 +408,7 @@ export default function DashboardScreen() {
               <View style={styles.drawerDivider} />
               <Pressable accessibilityRole="button" onPress={() => void logout()} style={({ pressed }) => [styles.drawerMenuItem, styles.drawerLogoutItem, pressed && styles.drawerMenuItemPressed]}>
                 <View style={styles.drawerLogoutIcon}><SymbolView name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} tintColor={'#F2A51A'} size={19} /></View>
-                <AppText variant="label" style={{ color: '#101F42' }}>Log out</AppText>
+                <AppText variant="label" style={{ color: '#101F42', fontSize: 15, fontWeight: '700', letterSpacing: 1.1 }}>Logout</AppText>
               </Pressable>
             </View>
           </Animated.View>

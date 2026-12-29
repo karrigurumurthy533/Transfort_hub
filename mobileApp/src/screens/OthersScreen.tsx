@@ -92,7 +92,7 @@ export default function OthersScreen() {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
             <SymbolView name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} tintColor="#F2A51A" size={18} />
-            <AppText variant="label" style={{ color: '#101F42' }}>Log out</AppText>
+            <AppText variant="label" style={{ color: '#101F42', fontSize: 15, fontWeight: '700', letterSpacing: 1.1 }}>Logout</AppText>
           </View>
         </Pressable>
       </View>

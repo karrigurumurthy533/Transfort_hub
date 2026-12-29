@@ -273,7 +273,7 @@ export const registerDriver = asyncHandler(async (req, res) => {
       ...(photo ? [{ file: photo, document_type: 'profile_photo' }] : []),
       { file: aadhaar, document_type: 'aadhaar' },
       { file: pan, document_type: 'pan' },
-      { file: drivingLicense, document_type: 'driving_license' },
+      ...(drivingLicense ? [{ file: drivingLicense, document_type: 'driving_license' }] : []),
     ];
 
     createdDriverId = driver._id;

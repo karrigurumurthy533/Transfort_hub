@@ -111,7 +111,7 @@ export default function ProfileScreen() {
 
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: loggingOut }} disabled={loggingOut} onPress={() => void logout()} style={({ pressed }) => [styles.logout, pressed && styles.logoutPressed, loggingOut && styles.logoutDisabled]}>
           <View style={styles.logoutIcon}><SymbolView name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} tintColor="#F2A51A" size={22} /></View>
-          <AppText style={styles.logoutLabel}>{loggingOut ? 'Please wait...' : 'Log out'}</AppText>
+          <AppText style={styles.logoutLabel}>{loggingOut ? 'Please wait...' : 'Logout'}</AppText>
           <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor="#747B8A" size={18} />
         </Pressable>
       </View>
@@ -153,5 +153,5 @@ const styles = StyleSheet.create({
   logoutPressed: { backgroundColor: '#FFF8ED' },
   logoutDisabled: { opacity: 0.65 },
   logoutIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFF3DF' },
-  logoutLabel: { flex: 1, color: '#202331', fontSize: 15, fontWeight: '600' },
+  logoutLabel: { flex: 1, color: '#101F42', fontSize: 15, fontWeight: '700', letterSpacing: 1.1 },
 });

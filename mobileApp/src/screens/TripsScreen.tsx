@@ -87,7 +87,7 @@ export default function TripsScreen() {
         {ordersLoading && orders.length === 0 ? <View style={{ paddingVertical: spacing.xl, alignItems: 'center' }}><AppText style={{ color: '#687084', fontSize: 12 }}>Loading your orders…</AppText></View> : null}
         {visibleOrders.map((order, index) => (
           <ScreenEntry key={order.key} index={index}>
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/(driver)/(tabs)/live-tracking', params: { tripId: order.key } })} style={{ padding: spacing.md, gap: spacing.xs, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9' }}>
+          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/(driver)/(tabs)/trip-details', params: { tripId: order.key } })} style={{ padding: spacing.md, gap: spacing.xs, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs }}>
               <AppText numberOfLines={1} style={{ flex: 1, color: '#101F42', fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{order.id}</AppText>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 18, backgroundColor: statusTone(order.status) === 'success' ? '#DDF5E7' : statusTone(order.status) === 'danger' ? '#FCE6E8' : '#E7EDFF' }}>

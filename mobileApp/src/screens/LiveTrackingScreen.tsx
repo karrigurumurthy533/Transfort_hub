@@ -11,7 +11,7 @@ import { listAssignedDriverOrders, type AssignedDriverOrder } from '@/features/t
 import { getDriverProfile } from '@/features/driver-profile/driver-profile-api';
 import { getDrivingRoute, getRouteProgress, type RouteProgress } from '@/features/tracking/routing-service';
 import { TrackingMap } from '@/features/tracking/TrackingMap';
-import { startTracking, stopTracking, subscribeTracking, type TrackingLocation } from '@/services/tracking-service';
+import { startTracking, subscribeTracking, type TrackingLocation } from '@/services/tracking-service';
 
 const panelCollapsedHeight = 286;
 const panelMaximumRatio = 0.66;
@@ -109,7 +109,6 @@ export default function LiveTrackingScreen() {
   const [expanded, setExpanded] = useState(false);
   const [trackingReadyRideId, setTrackingReadyRideId] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState('');
   const [clockNow, setClockNow] = useState(0);
   const [panelTranslateY] = useState(() => new Animated.Value(0));
@@ -196,21 +195,6 @@ export default function LiveTrackingScreen() {
       });
     return () => { cancelled = true; };
   }, [orderId, queryClient, retryCount, trackingStatus]);
-
-  const finishDelivery = async () => {
-    if (!order) return;
-    setFinishing(true);
-    setError('');
-    try {
-      await stopTracking(order._id, 'COMPLETED');
-      await queryClient.invalidateQueries({ queryKey: ['driver-orders'] });
-      router.replace('/(driver)/(tabs)');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not complete this delivery.');
-    } finally {
-      setFinishing(false);
-    }
-  };
 
   const openContact = async (scheme: 'tel' | 'sms') => {
     const phone = order?.recipient_phone?.replace(/[^\d+]/g, '');
@@ -402,9 +386,9 @@ export default function LiveTrackingScreen() {
             {location?.accuracy != null ? <AppText variant="caption" muted style={{ marginTop: 7, fontSize: 10 }}>GPS accuracy ~{Math.round(location.accuracy)} m{offline ? ' · Last update ' + (formatTime(location.recordedAt) || 'unknown') : ''}</AppText> : null}
 
             {!closed ? (
-              <Pressable accessibilityRole="button" accessibilityState={{ disabled: finishing || (!active && trackingReadyRideId !== order._id) }} disabled={finishing || (!active && trackingReadyRideId !== order._id)} onPress={() => void finishDelivery()} style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, marginBottom: 4, borderRadius: 15, backgroundColor: finishing || pressed ? NAVY_DARK : NAVY, opacity: active || trackingReadyRideId === order._id ? 1 : 0.55 })}>
-                {finishing ? <ActivityIndicator size="small" color="#ffffff" /> : <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'task_alt', web: 'task_alt' }} tintColor="#ffffff" size={18} />}
-                <AppText variant="label" style={{ color: '#ffffff' }}>{finishing ? 'Completing delivery…' : 'Complete delivery'}</AppText>
+              <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/(driver)/(tabs)/destination-photos', params: { tripId: order._id } })} style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12, marginBottom: 4, borderRadius: 15, backgroundColor: pressed ? NAVY_DARK : NAVY })}>
+                <SymbolView name={{ ios: 'camera.fill', android: 'photo_camera', web: 'photo_camera' }} tintColor="#ffffff" size={18} />
+                <AppText variant="label" style={{ color: '#ffffff' }}>Upload Destination Photos</AppText>
               </Pressable>
             ) : <AppText variant="caption" style={{ marginTop: 10, color: order.tracking_status === 'COMPLETED' ? '#267d5b' : '#b34249', fontWeight: '800' }}>This delivery is {order.tracking_status.toLowerCase()}.</AppText>}
           </ScrollView>

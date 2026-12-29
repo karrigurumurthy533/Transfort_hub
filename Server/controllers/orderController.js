@@ -843,3 +843,78 @@ export const uploadOrderPickupPhotos = asyncHandler(async (req, res) => {
     throw error;
   }
 });
+
+export const uploadOrderDestinationPhotos = asyncHandler(async (req, res) => {
+  const { orderId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(orderId)) throw new ApiError(400, 'orderId must be a valid order id');
+  const files = req.files ?? [];
+  if (!files.length) throw new ApiError(400, 'Add at least one destination photo using the destination_photos field');
+  if (!mongoose.Types.ObjectId.isValid(req.authUser.id)) throw new ApiError(401, 'Invalid driver account');
+
+  const driverId = new mongoose.Types.ObjectId(req.authUser.id);
+  const importRecord = await Order.findOne({
+    status: 'APPROVED',
+    orders: { $elemMatch: { _id: orderId, assigned_driver_id: driverId, order_status: 'APPROVED' } },
+  });
+  const order = importRecord?.orders.id(orderId);
+  if (!order) throw new ApiError(404, 'Assigned order not found');
+
+  for (const file of files) await validateUploadedFileSignature(file);
+
+  const uploadedAssets = [];
+  try {
+    const records = await Promise.all(files.map(async (file) => {
+      const asset = await uploadBufferToCloudinary(
+        file.buffer,
+        file.mimetype,
+        `transforthub/orders/${orderId}/destination`,
+      );
+      uploadedAssets.push({ public_id: asset.public_id, resource_type: asset.resource_type });
+      return {
+        user_id: driverId,
+        order_import_id: importRecord._id,
+        order_id: order._id,
+        document_type: 'destination_photo',
+        file_name: file.originalname.replaceAll('\\', '/').split('/').pop().slice(0, 255),
+        mime_type: file.mimetype,
+        storage_path: asset.secure_url,
+        cloudinary_public_id: asset.public_id,
+        verification_status: 'PENDING',
+      };
+    }));
+    const saved = await Upload.insertMany(records);
+    res.status(201).json({
+      message: 'Destination photos uploaded successfully',
+      order_id: String(order._id),
+      photos: saved.map((photo) => ({ id: String(photo._id), url: photo.storage_path, uploaded_at: photo.created_at })),
+    });
+  } catch (error) {
+    await deleteCloudinaryAssets(uploadedAssets);
+    throw error;
+  }
+});
+
+export const completeAssignedDriverOrder = asyncHandler(async (req, res) => {
+  const { orderId } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(orderId)) throw new ApiError(400, 'orderId must be a valid order id');
+  if (!mongoose.Types.ObjectId.isValid(req.authUser.id)) throw new ApiError(401, 'Invalid driver account');
+
+  const driverId = new mongoose.Types.ObjectId(req.authUser.id);
+  const importRecord = await Order.findOne({
+    status: 'APPROVED',
+    orders: { $elemMatch: { _id: orderId, assigned_driver_id: driverId, order_status: 'APPROVED' } },
+  });
+  const order = importRecord?.orders.id(orderId);
+  if (!order) throw new ApiError(404, 'Assigned order not found');
+  if (order.tracking_status === 'CANCELLED') throw new ApiError(409, 'Cancelled deliveries cannot be completed');
+
+  const hasDestinationPhoto = await Upload.exists({ order_id: order._id, user_id: driverId, document_type: 'destination_photo' });
+  if (!hasDestinationPhoto) throw new ApiError(409, 'Upload destination photos before completing this delivery');
+
+  if (order.tracking_status !== 'COMPLETED') {
+    order.tracking_status = 'COMPLETED';
+    order.tracking_stopped_at = new Date();
+    await importRecord.save();
+  }
+  res.json({ message: 'Delivery completed successfully', order_id: String(order._id), tracking_status: order.tracking_status });
+});

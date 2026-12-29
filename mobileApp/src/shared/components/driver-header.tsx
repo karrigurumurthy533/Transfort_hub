@@ -8,18 +8,19 @@ type DriverHeaderProps = {
   mode?: 'back' | 'menu' | 'brand';
   rightAction?: 'tools' | 'notifications' | 'tools-and-notifications';
   onMenuPress?: () => void;
+  onBack?: () => void;
   title?: string;
   rightAccessory?: ReactNode;
 };
 
-export function DriverHeader({ mode = 'back', rightAction = 'notifications', onMenuPress, title, rightAccessory }: DriverHeaderProps) {
+export function DriverHeader({ mode = 'back', rightAction = 'notifications', onMenuPress, onBack, title, rightAccessory }: DriverHeaderProps) {
   const router = useRouter();
   return (
     <View style={styles.header}>
       {mode !== 'brand' ? <Pressable
         accessibilityRole="button"
         accessibilityLabel={mode === 'menu' ? 'Open menu' : 'Go back'}
-        onPress={mode === 'menu' ? onMenuPress : () => router.back()}
+        onPress={mode === 'menu' ? onMenuPress : onBack ?? (() => router.back())}
         style={styles.leadingButton}
       >
         <SymbolView name={mode === 'menu' ? { ios: 'line.3.horizontal', android: 'menu', web: 'menu' } : { ios: 'arrow.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={NAVY} size={21} />

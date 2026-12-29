@@ -61,6 +61,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="settings" options={{ href: null }} />
       <Tabs.Screen name="support" options={{ href: null }} />
       <Tabs.Screen name="live-tracking" options={{ href: null }} />
+      <Tabs.Screen name="destination-photos" options={{ href: null }} />
       <Tabs.Screen name="trip-details" options={{ href: null }} />
     </Tabs>
   );
