@@ -83,15 +83,15 @@ export default function TripsScreen() {
           ))}
         </View>
 
-        {ordersError ? <Pressable accessibilityRole="button" onPress={() => void refetch()} style={{ padding: spacing.md, alignItems: 'center' }}><AppText style={{ color: '#C62836', fontSize: 12 }}>Could not load orders. Tap to retry.</AppText></Pressable> : null}
+        {ordersError ? <Pressable accessibilityRole="button" onPress={() => void refetch()} style={{ padding: spacing.md, alignItems: 'center' }}><AppText style={{ color: '#D86A00', fontSize: 12 }}>Could not load orders. Tap to retry.</AppText></Pressable> : null}
         {ordersLoading && orders.length === 0 ? <View style={{ paddingVertical: spacing.xl, alignItems: 'center' }}><AppText style={{ color: '#687084', fontSize: 12 }}>Loading your orders…</AppText></View> : null}
         {visibleOrders.map((order) => (
           <Pressable key={order.key} accessibilityRole="button" onPress={() => router.push({ pathname: '/(driver)/(tabs)/live-tracking', params: { tripId: order.key } })} style={{ padding: spacing.md, gap: spacing.xs, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9', elevation: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs }}>
               <AppText numberOfLines={1} style={{ flex: 1, color: '#101F42', fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{order.id}</AppText>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 18, backgroundColor: statusTone(order.status) === 'success' ? '#DDF5E7' : statusTone(order.status) === 'danger' ? '#FCE6E8' : '#E7EDFF' }}>
-                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: statusTone(order.status) === 'success' ? '#168447' : statusTone(order.status) === 'danger' ? '#C62836' : '#365FB5' }} />
-                <AppText style={{ color: statusTone(order.status) === 'success' ? '#168447' : statusTone(order.status) === 'danger' ? '#C62836' : '#365FB5', fontSize: 11, fontWeight: '700' }}>{order.status}</AppText>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 18, backgroundColor: statusTone(order.status) === 'success' ? '#DDF5E7' : statusTone(order.status) === 'danger' ? '#FFF0D9' : '#E7EDFF' }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: statusTone(order.status) === 'success' ? '#168447' : statusTone(order.status) === 'danger' ? '#D86A00' : '#365FB5' }} />
+                <AppText style={{ color: statusTone(order.status) === 'success' ? '#168447' : statusTone(order.status) === 'danger' ? '#D86A00' : '#365FB5', fontSize: 11, fontWeight: '700' }}>{order.status}</AppText>
               </View>
             </View>
             <AppText style={{ color: '#555D6B', fontSize: 12 }}>{order.date}{order.time ? ' \u00b7 ' + order.time : ''}</AppText>

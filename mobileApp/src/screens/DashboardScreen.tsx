@@ -370,20 +370,20 @@ export default function DashboardScreen() {
               </View>
             )}
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('camera')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.brandRedSoft, backgroundColor: colors.white }}>
-                <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.brandRed} size={17} />
-                <AppText style={{ color: colors.brandRedDark, fontSize: 12, fontWeight: '700' }}>Take photo</AppText>
+              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('camera')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.yellow, backgroundColor: colors.white }}>
+                <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} tintColor={colors.navy} size={17} />
+                <AppText style={{ color: colors.navyDark, fontSize: 12, fontWeight: '700' }}>Take photo</AppText>
               </Pressable>
-              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('library')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.brandRedSoft, backgroundColor: colors.white }}>
-                <SymbolView name={{ ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' }} tintColor={colors.brandRed} size={17} />
-                <AppText style={{ color: colors.brandRedDark, fontSize: 12, fontWeight: '700' }}>Choose photo</AppText>
+              <Pressable accessibilityRole="button" disabled={photoPickerBusy} onPress={() => void chooseOfficePickupPhoto('library')} style={{ flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 14, borderWidth: 1, borderColor: colors.yellow, backgroundColor: colors.white }}>
+                <SymbolView name={{ ios: 'photo.on.rectangle', android: 'photo_library', web: 'photo_library' }} tintColor={colors.navy} size={17} />
+                <AppText style={{ color: colors.navyDark, fontSize: 12, fontWeight: '700' }}>Choose photo</AppText>
               </Pressable>
             </View>
             {photoPickerBusy ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Opening photos�</AppText> : null}
             {photoPickerError ? <AppText style={{ color: colors.danger, fontSize: 12 }}>{photoPickerError}</AppText> : null}
             {checkInMutation.error ? <AppText style={{ color: colors.danger, fontSize: 12 }}>{checkInMutation.error.message}</AppText> : null}
             {!officePickupPhoto ? <AppText variant="caption" muted style={{ textAlign: 'center' }}>Choose a photo to enable check-in.</AppText> : null}
-            <Pressable accessibilityRole="button" disabled={!officePickupPhoto || attendanceBusy} onPress={() => officePickupPhoto && checkInMutation.mutate({ uri: officePickupPhoto.uri, name: officePickupPhoto.fileName || 'office-pickup-photo.jpg' })} style={({ pressed }) => ({ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: !officePickupPhoto || attendanceBusy ? '#D7D9E0' : colors.brandRed, opacity: pressed ? 0.88 : 1 })}>
+            <Pressable accessibilityRole="button" disabled={!officePickupPhoto || attendanceBusy} onPress={() => officePickupPhoto && checkInMutation.mutate({ uri: officePickupPhoto.uri, name: officePickupPhoto.fileName || 'office-pickup-photo.jpg' })} style={({ pressed }) => ({ minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 26, backgroundColor: !officePickupPhoto || attendanceBusy ? '#D7D9E0' : colors.navy, opacity: pressed ? 0.88 : 1 })}>
               {attendanceBusy ? <ActivityIndicator color={colors.white} /> : <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>Check In</AppText>}
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => setCheckInSheetVisible(false)} style={{ alignItems: 'center', paddingVertical: spacing.xs }}>
@@ -479,7 +479,7 @@ const styles = {
   attendanceError: { flex: 1, color: colors.danger, fontSize: 9, lineHeight: 12 },
   attendanceButton: { minHeight: 27, flexShrink: 0, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, paddingHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: '#D6DCE8', backgroundColor: '#E1E6EF' },
   attendanceButtonText: { color: '#101F42', fontSize: 10, fontWeight: '700' as const },
-  shipmentCard: { marginHorizontal: 15, marginTop: 2, marginBottom: 14, padding: 15, borderRadius: 19, backgroundColor: colors.brandRed, elevation: 3, shadowColor: '#A91A2B', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
+  shipmentCard: { marginHorizontal: 15, marginTop: 2, marginBottom: 14, padding: 15, borderRadius: 19, backgroundColor: colors.navy, elevation: 3, shadowColor: '#0B1F33', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
   shipmentTop: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
   shipmentEyebrow: { color: '#FFE6E9', fontSize: 11, fontWeight: '800' as const, letterSpacing: 0.7 },
   shipmentStatus: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: colors.white },
@@ -503,7 +503,7 @@ const styles = {
   newOrderBadgePulse: { position: 'absolute' as const, width: 24, height: 24, borderRadius: 12, backgroundColor: '#F1A51B' },
   newOrderBadge: { position: 'relative' as const, zIndex: 2, elevation: 3, minWidth: 24, height: 24, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: 6, borderRadius: 12, backgroundColor: '#F1A51B', borderWidth: 1, borderColor: colors.white },
   newOrderBadgeText: { color: '#101F42', fontSize: 11, lineHeight: 14, fontWeight: '800' as const },
-  quickIcon: { width: 31, height: 31, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: '#FFF0F3' },
+  quickIcon: { width: 31, height: 31, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: '#FFF7DB' },
   quickLabel: { color: '#101F42', fontSize: 12, lineHeight: 16, fontWeight: '600' as const, textAlign: 'center' as const },
   quickLabelPressed: { color: '#101F42' },
   sectionHeading: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, paddingHorizontal: 19, marginBottom: 8 },
@@ -515,14 +515,14 @@ const styles = {
   metricTop: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
   metricIcon: { width: 25, height: 25, borderRadius: 9, alignItems: 'center' as const, justifyContent: 'center' as const },
   metricValue: { color: '#111827', marginTop: 3, fontSize: 23, lineHeight: 28, fontWeight: '800' as const },
-  logisticsBanner: { minHeight: 174, marginHorizontal: 12, marginTop: 16, marginBottom: 17, paddingHorizontal: 10, paddingVertical: 14, borderRadius: 22, overflow: 'hidden' as const, flexDirection: 'row' as const, alignItems: 'center' as const, backgroundColor: colors.white, borderWidth: 1, borderColor: '#F1E5E8', elevation: 4, shadowColor: '#8C1D2C', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
+  logisticsBanner: { minHeight: 174, marginHorizontal: 12, marginTop: 16, marginBottom: 17, paddingHorizontal: 10, paddingVertical: 14, borderRadius: 22, overflow: 'hidden' as const, flexDirection: 'row' as const, alignItems: 'center' as const, backgroundColor: colors.white, borderWidth: 1, borderColor: '#F1E5E8', elevation: 4, shadowColor: '#0B1F33', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 5 } },
   logisticsBannerCopy: { zIndex: 1, flex: 1 },
   logisticsHeadline: { color: '#202333', fontSize: 16, lineHeight: 21, fontWeight: '700' as const },
-  logisticsAccent: { color: colors.brandRed, fontSize: 24, lineHeight: 28, fontWeight: '900' as const },
-  logisticsRule: { width: 28, height: 2, marginVertical: 4, borderRadius: 1, backgroundColor: colors.brandRed },
+  logisticsAccent: { color: colors.navy, fontSize: 24, lineHeight: 28, fontWeight: '900' as const },
+  logisticsRule: { width: 28, height: 2, marginVertical: 4, borderRadius: 1, backgroundColor: colors.navy },
   logisticsCaption: { color: '#3E4354', fontSize: 11, lineHeight: 15 },
   logisticsTruckImage: { width: 218, height: 126, marginLeft: 2, borderRadius: 16, backgroundColor: colors.white },
-  logisticsRoad: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, height: 6, backgroundColor: colors.brandRed },
+  logisticsRoad: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, height: 6, backgroundColor: colors.navy },
   recentList: { marginHorizontal: 15, marginBottom: 8, gap: 9 },
   recentRow: { minHeight: 72, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.white, borderWidth: 1, borderColor: '#DDE2E9', elevation: 2, shadowColor: '#101F42', shadowOpacity: 0.06, shadowRadius: 5, shadowOffset: { width: 0, height: 2 } },
   recentRowBorder: {},

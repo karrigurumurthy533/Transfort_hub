@@ -31,7 +31,7 @@ export function PrimaryButton({ title, secondary = false, brand = false, disable
       <View>
         <AppText
           variant="label"
-          style={[{ color: secondary ? (brand ? colors.brandRedDark : colors.primaryDark) : colors.white, textAlign: 'center' }, labelStyle]}
+          style={[{ color: secondary ? (brand ? colors.navyDark : colors.primaryDark) : colors.white, textAlign: 'center' }, labelStyle]}
         >
           {title}
         </AppText>
@@ -52,10 +52,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   brandPrimary: {
-    backgroundColor: colors.brandRed,
+    backgroundColor: colors.navy,
   },
   brandSecondary: {
-    borderColor: colors.brandRedSoft,
+    borderColor: colors.yellow,
     backgroundColor: colors.surface,
   },
   secondary: {

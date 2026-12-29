@@ -26,37 +26,37 @@ export default function LegalAgreementsScreen() {
     else router.push('/(auth)/personal-details');
   };
 
-  return <LegalPage title="Legal & Agreements" subtitle="Please review the following documents before completing your registration." eyebrow="SRIRANGAM LOGISTICS" footer={<PrimaryButton brand title={returnTo === 'confirmation' ? 'Return to Review' : 'Continue'} disabled={!allAccepted} onPress={continueRegistration} />}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 16, backgroundColor: colors.brandRedPale }}>
+  return <LegalPage title="Legal & Agreements" subtitle="Please review the following documents before completing your registration." eyebrow="" footer={<PrimaryButton brand title={returnTo === 'confirmation' ? 'Return to Review' : 'Continue'} disabled={!allAccepted} onPress={continueRegistration} />}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 16, backgroundColor: colors.yellowSoft }}>
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <AppText variant="label" style={{ color: colors.brandRedDark }}>Document progress</AppText>
-        <AppText variant="heading" style={{ color: '#111827' }}>{completed} of 4 documents completed</AppText>
+        <AppText variant="label" style={{ color: colors.navyDark }}>Document progress</AppText>
+        <AppText variant="heading" style={{ color: colors.navyDark }}>{completed} of 4 documents completed</AppText>
       </View>
       <View style={{ width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
-        <SymbolView name={{ ios: 'checklist', android: 'fact_check', web: 'fact_check' }} tintColor={colors.brandRed} size={24} />
+        <SymbolView name={{ ios: 'checklist', android: 'fact_check', web: 'fact_check' }} tintColor={colors.navy} size={24} />
       </View>
     </View>
 
     {documents.map((document) => {
       const isAccepted = accepted[document.id];
-      return <Pressable key={document.id} accessibilityRole="button" onPress={() => router.push(document.route)} style={({ pressed }) => ({ padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: pressed ? colors.brandRedPale : colors.surface, gap: spacing.md })}>
+      return <Pressable key={document.id} accessibilityRole="button" onPress={() => router.push(document.route)} style={({ pressed }) => ({ padding: spacing.md, borderRadius: 18, borderWidth: 1, borderColor: colors.border, backgroundColor: pressed ? colors.yellowSoft : colors.surface, gap: spacing.md })}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md }}>
-          <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandRedPale }}>
-            <SymbolView name={document.icon} tintColor={colors.brandRed} size={22} />
+          <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.yellowSoft }}>
+            <SymbolView name={document.icon} tintColor={colors.navy} size={22} />
           </View>
           <View style={{ flex: 1, gap: spacing.xxs }}>
-            <AppText variant="subtitle" style={{ color: '#111827' }}>{document.title}</AppText>
+            <AppText variant="subtitle" style={{ color: colors.navyDark }}>{document.title}</AppText>
             <AppText variant="caption" muted>{document.description}</AppText>
           </View>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: isAccepted ? '#E7F3EA' : colors.brandRedPale }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, borderRadius: 999, backgroundColor: isAccepted ? '#E7F3EA' : colors.yellowSoft }}>
             <SymbolView name={{ ios: isAccepted ? 'checkmark.circle.fill' : 'clock', android: isAccepted ? 'check_circle' : 'schedule', web: isAccepted ? 'check_circle' : 'schedule' }} tintColor={isAccepted ? colors.success : colors.textMuted} size={15} />
             <AppText variant="caption" style={{ color: isAccepted ? colors.success : colors.textMuted, fontWeight: '700' }}>{isAccepted ? 'Accepted' : 'Pending'}</AppText>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-            <AppText variant="label" style={{ color: colors.brandRed }}>{document.action}</AppText>
-            <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.brandRed} size={15} />
+            <AppText variant="label" style={{ color: colors.navy }}>{document.action}</AppText>
+            <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} tintColor={colors.navy} size={15} />
           </View>
         </View>
       </Pressable>;

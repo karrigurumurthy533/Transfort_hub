@@ -19,7 +19,7 @@ export function TextField({ label, icon, style, multiline, labelStyle, container
     <View style={styles.field}>
       <AppText variant="label" style={labelStyle}>{label}</AppText>
       <View style={[styles.inputContainer, multiline && styles.multilineContainer, containerStyle]}>
-        {icon ? <SymbolView name={icon} tintColor={iconTintColor ?? colors.brandRedDark} size={19} /> : null}
+        {icon ? <SymbolView name={icon} tintColor={iconTintColor ?? colors.navyDark} size={19} /> : null}
         <TextInput {...props} multiline={multiline} placeholderTextColor={colors.textMuted} style={[styles.input, multiline && styles.multilineInput, style]} />
       </View>
     </View>

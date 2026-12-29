@@ -54,13 +54,13 @@ export default function RegistrationSuccessScreen() {
       <View style={{ width: Math.min(width * 0.68, 300), height: Math.min(height * 0.32, 250), alignItems: 'center', justifyContent: 'center' }}>
         <Image source={require('../../assets/images/STARTED.png')} resizeMode="contain" accessibilityLabel="Delivery driver" style={{ width: Math.min(width * 0.48, 220), height: Math.min(height * 0.28, 220) }} />
         <Animated.View style={[styles.star, styles.starTopLeft, { transform: [{ rotate: starSpinOne.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
-          <Text style={[styles.starGlyph, { color: '#F3A7B2', fontSize: 22 }]}>✦</Text>
+          <Text style={[styles.starGlyph, { color: '#F5CF7A', fontSize: 22 }]}>✦</Text>
         </Animated.View>
         <Animated.View style={[styles.star, styles.starTopRight, { transform: [{ rotate: starSpinTwo.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-360deg'] }) }] }]}>
-          <Text style={[styles.starGlyph, { color: '#D91F32', fontSize: 17 }]}>✧</Text>
+          <Text style={[styles.starGlyph, { color: '#102A43', fontSize: 17 }]}>✧</Text>
         </Animated.View>
         <Animated.View style={[styles.star, styles.starBottomRight, { transform: [{ rotate: starSpinThree.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }]}>
-          <Text style={[styles.starGlyph, { color: '#B7192B', fontSize: 14 }]}>✦</Text>
+          <Text style={[styles.starGlyph, { color: '#0B1F33', fontSize: 14 }]}>✦</Text>
         </Animated.View>
       </View>
     </Animated.View>

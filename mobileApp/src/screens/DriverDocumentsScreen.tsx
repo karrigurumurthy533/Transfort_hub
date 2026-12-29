@@ -2,7 +2,6 @@ import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { Image } from 'expo-image';
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { AppScreen } from '@/shared/components/app-screen';
 import { AppText } from '@/shared/components/app-text';
 import { StatusPill } from '@/shared/components/status-pill';
@@ -36,11 +35,8 @@ export default function DriverDocumentsScreen() {
   };
 
   return (
-    <AppScreen backgroundColor={colors.brandRed} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F5F6F8' }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0, backgroundColor: '#F5F6F8' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: colors.brandRed }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-          <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} tintColor={colors.white} size={20} />
-        </Pressable>
+    <AppScreen backgroundColor={colors.navy} edges={['top', 'left', 'right']} scrollContentStyle={{ paddingHorizontal: 0, paddingTop: 0, paddingBottom: spacing.lg, backgroundColor: '#F5F6F8' }} contentStyle={{ flex: 1, maxWidth: 600, gap: 0, backgroundColor: '#F5F6F8' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, backgroundColor: colors.navy }}>
         <View style={{ flex: 1 }}>
           <AppText variant="title" style={{ color: colors.white }}>Documents</AppText>
           <AppText variant="caption" style={{ color: 'rgba(255,255,255,0.82)' }}>Your verification files</AppText>
@@ -51,8 +47,8 @@ export default function DriverDocumentsScreen() {
       </View>
       <View style={{ flexGrow: 1, marginTop: -18, paddingHorizontal: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.xl, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#F5F6F8', gap: spacing.md }}>
         <SurfaceCard style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderColor: '#E7E9EE', backgroundColor: colors.white }}>
-          <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#FFF0F3' }}>
-            <SymbolView name={{ ios: 'checkmark.shield.fill', android: 'verified_user', web: 'verified_user' }} tintColor={colors.brandRed} size={24} />
+          <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#FFF7DB' }}>
+            <SymbolView name={{ ios: 'checkmark.shield.fill', android: 'verified_user', web: 'verified_user' }} tintColor={colors.navy} size={24} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <AppText variant="label" style={{ color: '#252A38' }}>Verification documents</AppText>
@@ -62,7 +58,7 @@ export default function DriverDocumentsScreen() {
         </SurfaceCard>
 
         <View accessibilityLabel={`${uploadedCount} of 3 documents uploaded`} style={{ height: 5, overflow: 'hidden', borderRadius: 5, backgroundColor: '#E7E9EE' }}>
-          <View style={{ width: `${(uploadedCount / 3) * 100}%`, height: '100%', borderRadius: 5, backgroundColor: colors.brandRed }} />
+          <View style={{ width: `${(uploadedCount / 3) * 100}%`, height: '100%', borderRadius: 5, backgroundColor: colors.navy }} />
         </View>
 
         <View style={{ gap: spacing.xs }}>
@@ -77,8 +73,8 @@ export default function DriverDocumentsScreen() {
           const isImage = Boolean(file?.mime_type?.startsWith('image/'));
           return <SurfaceCard key={item.title} style={{ gap: spacing.sm, padding: spacing.md, borderColor: '#E7E9EE', backgroundColor: colors.white }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#FFF0F3' }}>
-                <SymbolView name={item.icon} tintColor={colors.brandRed} size={23} />
+              <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: '#FFF7DB' }}>
+                <SymbolView name={item.icon} tintColor={colors.navy} size={23} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="label" style={{ color: '#252A38' }}>{item.title}</AppText>
@@ -88,19 +84,19 @@ export default function DriverDocumentsScreen() {
             </View>
             {file?.url && isImage ? <Image source={{ uri: file.url }} contentFit="contain" accessibilityLabel={`${item.title} preview`} style={{ width: '100%', height: 180, borderRadius: 12, backgroundColor: '#F5F6F8' }} /> : null}
             {file?.url ? <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-              <Pressable accessibilityRole="button" onPress={() => void previewDocument(file)} style={{ flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 12, borderWidth: 1, borderColor: colors.brandRed }}>
-                <SymbolView name={{ ios: 'eye', android: 'visibility', web: 'visibility' }} tintColor={colors.brandRed} size={17} />
-                <AppText variant="label" style={{ color: colors.brandRed }}>Preview</AppText>
+              <Pressable accessibilityRole="button" onPress={() => void previewDocument(file)} style={{ flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 12, borderWidth: 1, borderColor: colors.navy }}>
+                <SymbolView name={{ ios: 'eye', android: 'visibility', web: 'visibility' }} tintColor={colors.navy} size={17} />
+                <AppText variant="label" style={{ color: colors.navy }}>Preview</AppText>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => void downloadDocument(file)} style={{ flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 12, backgroundColor: colors.brandRed }}>
+              <Pressable accessibilityRole="button" onPress={() => void downloadDocument(file)} style={{ flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: 12, backgroundColor: colors.navy }}>
                 <SymbolView name={{ ios: 'arrow.down.to.line', android: 'download', web: 'download' }} tintColor={colors.white} size={17} />
                 <AppText variant="label" style={{ color: colors.white }}>Download</AppText>
               </Pressable>
             </View> : null}
           </SurfaceCard>;
         })}
-        {isLoading ? <ActivityIndicator color={colors.brandRed} /> : null}
-        {isError ? <View style={{ gap: spacing.sm }}><AppText style={{ color: colors.danger }}>{error instanceof Error ? error.message : 'Could not load driver documents.'}</AppText><Pressable accessibilityRole="button" onPress={() => void refetch()}><AppText variant="label" style={{ color: colors.brandRed }}>Retry</AppText></Pressable></View> : null}
+        {isLoading ? <ActivityIndicator color={colors.navy} /> : null}
+        {isError ? <View style={{ gap: spacing.sm }}><AppText style={{ color: colors.danger }}>{error instanceof Error ? error.message : 'Could not load driver documents.'}</AppText><Pressable accessibilityRole="button" onPress={() => void refetch()}><AppText variant="label" style={{ color: colors.navy }}>Retry</AppText></Pressable></View> : null}
       </View>
     </AppScreen>
   );

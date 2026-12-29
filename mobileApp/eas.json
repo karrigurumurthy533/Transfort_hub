@@ -18,7 +18,19 @@
         "buildType": "apk"
       }
     },
-    "preview": {
+    "development-phone": {
+      "environment": "development",
+      "env": {
+        "APP_ENV": "development",
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "EXPO_PUBLIC_API_URL": "https://transfort-server.onrender.com"
+      },
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },    "preview": {
       "environment": "preview",
       "env": {
         "APP_ENV": "production",

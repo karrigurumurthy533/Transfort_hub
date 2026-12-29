@@ -25,20 +25,15 @@ export default function DriverPrivacyPolicyScreen() {
   const { accepted, setAccepted } = useLegalAgreements();
   const isAccepted = accepted.privacy;
 
-  return <LegalPage title="Privacy Policy" eyebrow="DOCUMENT 4 OF 4" onBack={() => router.back()} footer={<>
+  return <LegalPage title="Privacy Policy" subtitle="Learn how your information is used and protected." footer={<>
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: isAccepted }} onPress={() => setAccepted('privacy', !isAccepted)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.brandRed : colors.border, backgroundColor: isAccepted ? colors.brandRed : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
+      <View style={{ width: 23, height: 23, borderRadius: 6, borderWidth: 1.5, borderColor: isAccepted ? colors.navy : colors.border, backgroundColor: isAccepted ? colors.navy : colors.surface, alignItems: 'center', justifyContent: 'center' }}>{isAccepted ? <AppText style={{ color: colors.white, fontSize: 14, fontWeight: '800' }}>✓</AppText> : null}</View>
       <AppText style={{ flex: 1 }}>I have read and understood the Privacy Policy.</AppText>
     </Pressable>
     <PrimaryButton brand title="Accept Privacy Policy" disabled={!isAccepted} onPress={() => isAccepted && router.back()} />
   </>}>
-    <View style={{ padding: spacing.md, borderRadius: 16, backgroundColor: colors.brandRedPale, gap: spacing.xxs }}>
-      <AppText variant="subtitle" style={{ color: '#111827' }}>Srirangam Logistics Privacy Policy</AppText>
-      <AppText variant="caption" muted>Version 1.0  ·  Last updated 11 December 2026</AppText>
-    </View>
-    <AppText muted>This policy describes the information that may be handled when you apply for or use Srirangam Logistics services.</AppText>
     {sections.map((section) => <View key={section.title} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.md, borderRadius: 17, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }}>
-      <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandRedPale }}><SymbolView name={section.icon} tintColor={colors.brandRed} size={20} /></View>
+      <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.yellowSoft }}><SymbolView name={section.icon} tintColor={colors.navy} size={20} /></View>
       <View style={{ flex: 1, gap: spacing.xs }}>
         <AppText variant="subtitle" style={{ color: '#111827' }}>{section.title}</AppText>
         <AppText variant="caption" muted>{section.detail}</AppText>

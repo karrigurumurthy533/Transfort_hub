@@ -10,7 +10,6 @@ import { resumeActiveTracking } from '@/services/tracking-service';
 import { NewOrderAssignmentDrawer } from '@/features/tracking/new-order-assignment-drawer';
 
 const splashBackground = '#FFFFFF';
-const riderImage = require('../assets/images/driver-rider.png');
 const appLogo = require('../assets/images/AppIcon.png');
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -28,7 +27,7 @@ function BrandedSplash({ onRiderLoaded, onLogoLoaded, active }: { onRiderLoaded:
   return <View style={styles.splash}>
     
     <View style={styles.brandLockup}><View style={styles.logoFrame}><Image source={appLogo} resizeMode="contain" style={styles.logo} onLoad={onLogoLoaded} onError={onLogoLoaded} /></View><View style={styles.brandCopy}><AppText style={styles.brandName}>Srirangam</AppText><AppText style={styles.brandSubtitle}>DRIVER PARTNER</AppText></View></View>
-    <Animated.View style={[styles.riderWrap, { opacity: fadeIn, transform: [{ scale: scaleIn }] }]}><Image source={riderImage} resizeMode="contain" accessibilityLabel="Srirangam delivery rider" onLoad={onRiderLoaded} onError={onRiderLoaded} style={{ width: Math.min(width * 0.88, 420), height: Math.min(height * 0.57, 480) }} /></Animated.View>
+    <Animated.View style={[styles.riderWrap, { opacity: fadeIn, transform: [{ scale: scaleIn }] }]}><Image source={appLogo} resizeMode="contain" accessibilityLabel="Srirangam app icon" onLoad={onRiderLoaded} onError={onRiderLoaded} style={{ width: Math.min(width * 0.88, 420), height: Math.min(height * 0.57, 480) }} /></Animated.View>
     <View style={styles.footer}><View style={styles.footerRule} /><AppText style={styles.footerText}>DELIVERING TRUST, EVERY MILE</AppText></View>
   </View>;
 }
@@ -72,9 +71,9 @@ const styles = StyleSheet.create({
   logo: { width: 38, height: 38 },
   brandCopy: { gap: 3 },
   brandName: { color: '#111827', fontSize: 18, fontWeight: '700', letterSpacing: 0.2 },
-  brandSubtitle: { color: '#B7192B', fontSize: 9, fontWeight: '700', letterSpacing: 2.1 },
+  brandSubtitle: { color: '#0B1F33', fontSize: 9, fontWeight: '700', letterSpacing: 2.1 },
   riderWrap: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', paddingTop: 25 },
   footer: { position: 'absolute', bottom: 48, alignItems: 'center', gap: 14 },
-  footerRule: { width: 38, height: 2, borderRadius: 1, backgroundColor: '#B7192B' },
+  footerRule: { width: 38, height: 2, borderRadius: 1, backgroundColor: '#0B1F33' },
   footerText: { color: '#68715D', fontSize: 9, fontWeight: '600', letterSpacing: 2 },
 });

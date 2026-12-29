@@ -32,7 +32,7 @@ export default function ProfileScreen() {
   const user = data?.user;
   const name = user?.full_name || 'Driver';
   const kycStatus = user?.kyc_status || 'PENDING';
-  const pillTheme = kycStatus === 'APPROVED' ? { background: '#FFF3DF', foreground: '#A76811' } : kycStatus === 'REJECTED' || kycStatus === 'NEEDS_CORRECTION' ? { background: '#FDECEC', foreground: colors.danger } : { background: '#FFF3DC', foreground: '#A76811' };
+  const pillTheme = kycStatus === 'APPROVED' ? { background: '#FFF3DF', foreground: '#A76811' } : kycStatus === 'REJECTED' || kycStatus === 'NEEDS_CORRECTION' ? { background: '#FFF0D9', foreground: colors.danger } : { background: '#FFF3DC', foreground: '#A76811' };
   const stats = [
     { value: ordersLoading ? '—' : String(orders.length), label: 'Total Orders' },
     { value: ordersLoading ? '—' : String(orders.filter((order) => order.tracking_status === 'ACTIVE').length), label: 'In Transit' },
