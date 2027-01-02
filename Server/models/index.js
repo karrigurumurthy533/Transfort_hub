@@ -15,3 +15,5 @@ export { Order } from './Order.js';
 export { DriverLocation } from './DriverLocation.js';
 export { DriverLocationHistory } from './DriverLocationHistory.js';
 export { Transaction } from './Transaction.js';
+export { Vendor } from './Vendor.js';
+export { VendorDispatch } from './VendorDispatch.js';

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import env from '../config/env.js';
-import { Admin, Driver, Session } from '../models/index.js';
+import { Admin, Driver, Session, Vendor } from '../models/index.js';
 import ApiError from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -45,7 +45,9 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
   });
 
   const user = session
-    ? session.role === 'driver'
+      ? session.role === 'vendor' && session.account_model === 'Vendor'
+        ? await Vendor.findById(session.user_id)
+        : session.role === 'driver'
       ? await Driver.findById(session.user_id)
       : ADMIN_ROLES.has(session.role) && session.account_model === 'Admin'
         ? await Admin.findOne({ _id: session.user_id, role: session.role })
